@@ -114,6 +114,38 @@ summary { font-weight: 700; cursor: pointer; }
 details p, details ul { margin-top: 8px; font-size: 15px; }
 details ul { padding-left: 18px; }
 
+/* Cibo */
+.meal { padding: 8px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.meal:first-child { border-top: 0; padding-top: 0; }
+.mh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.meal ul, .advice ul, .advice ol { margin: 4px 0 0; padding-left: 18px; font-size: 15px; }
+.meal ul { color: var(--muted); }
+.meal details { border: 0; padding: 0; }
+.meal details summary { font-weight: 400; }
+.meal details ul { margin-top: 4px; }
+.meal label { display: flex; flex-direction: column; gap: 4px; }
+.meal label select { width: 100%; min-width: 0; font-size: 16px; }
+.advice ol li, .advice ul li { margin-top: 3px; }
+.macro { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mbar { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bar > i.over { background: var(--yellow); }
+.addx { display: grid; grid-template-columns: 1fr 76px auto; gap: 8px; align-items: center; }
+.addx select, .addx input { width: 100%; min-width: 0; }
+.xrow { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.xrow .macro { display: block; }
+.dayblock { display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.dayblock:first-child { border-top: 0; }
+.dayblock.today { background: var(--accent-soft); border-radius: 10px; padding: 10px; border-top-color: transparent; }
+.dayblock .dh { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.dayblock select { width: 100%; min-width: 0; font-size: 16px; min-height: 40px; padding: 6px 8px; }
+h4 { margin: 10px 0 0; font-size: 16px; }
+ul.shop li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
+ul.shop label { display: flex; gap: 10px; align-items: center; }
+ul.shop input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0; }
+ul.shop li.done label span { text-decoration: line-through; color: var(--muted); }
+.shopcat { margin-top: 8px; }
+.formgrid input[type=text] { font-size: 17px; }
+
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 15px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 10; max-width: calc(100% - 32px); text-align: center; }
 .toast.show { opacity: 1; }
 .banner { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
@@ -135,6 +167,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 <nav aria-label="Sezioni">
   <a href="#oggi">Oggi</a>
+  <a href="#cibo">Cibo</a>
   <a href="#sedute">Sedute</a>
   <a href="#andamento">Andamento</a>
   <a href="#settimana">Settimana</a>
@@ -143,6 +176,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 </nav>
 
 <div id="backupBanner" class="banner hidden" style="margin-top:14px"></div>
+<div id="foodBanner" class="banner hidden" style="margin-top:10px"></div>
 
 <!-- OGGI -->
 <section id="oggi">
@@ -214,6 +248,65 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   <div class="card">
     <h3>Note</h3>
     <textarea id="note" placeholder="Alcol, cena tardiva, influenza in arrivo, stress…"></textarea>
+  </div>
+</section>
+
+<!-- CIBO -->
+<section id="cibo">
+  <h2 style="order:-1">Cibo</h2>
+  <div class="card" id="cardOggi" style="order:1">
+    <div class="row between"><h3 id="foodTodayTitle">Oggi</h3><span class="small muted" id="foodTodayPlan"></span></div>
+    <div id="foodToday"></div>
+    <div id="foodExtra"></div>
+    <div class="addx">
+      <select id="xFood" aria-label="Alimento da aggiungere"></select>
+      <input id="xQ" type="text" inputmode="decimal" placeholder="g" aria-label="Grammi">
+      <button class="small" id="btnX">Aggiungi</button>
+    </div>
+    <div id="foodTotals" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+  <div class="card" id="cardDomani" style="order:2">
+    <div class="row between"><h3 id="foodTomTitle">Domani</h3><span class="small muted" id="foodTomPlan"></span></div>
+    <div id="foodTomorrow" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+  <div class="card" id="cardMenu" style="order:3">
+    <h3>Menu della settimana</h3>
+    <div class="chips" id="menuWeekSel"><button type="button" data-w="0">Questa settimana</button><button type="button" data-w="1">La prossima</button></div>
+    <p class="small muted" id="menuRange"></p>
+    <div id="menuBox"></div>
+    <p class="small" id="menuInfo"></p>
+    <button id="btnReroll">Nuova proposta</button>
+    <p class="small muted">La proposta cambia da sola ogni settimana. Per cambiare un pasto sceglilo dal menu a tendina; "Nuova proposta" rimescola i giorni che devono ancora venire.</p>
+  </div>
+  <div class="card" id="cardSpesa" style="order:4">
+    <h3>Spesa</h3>
+    <p class="small muted" id="shopRange"></p>
+    <div id="shopBox"></div>
+    <button class="small" id="btnShopCopy">Copia la lista</button>
+  </div>
+  <div class="card" id="cardFoods" style="order:5">
+    <h3>I tuoi alimenti</h3>
+    <p class="small muted">Per quello che mangi fuori dal piano. Valori per 100 g, come sull'etichetta; poi li trovi in "Aggiungi".</p>
+    <details>
+      <summary>Leggi un'etichetta</summary>
+      <p>Tocca il riquadro qui sotto, poi toccalo di nuovo e scegli "Scansiona testo": inquadra la tabella dei valori nutrizionali e premi Inserisci. Se l'opzione non c'è, fai una foto all'etichetta, tieni premuto sul testo nella foto, Copia e incolla qui.</p>
+      <textarea id="lblText" placeholder="Testo della tabella nutrizionale"></textarea>
+      <div class="row" style="margin-top:8px"><button class="small" id="btnLbl">Leggi i valori</button><button class="small" id="btnLblClear">Svuota</button></div>
+    </details>
+    <div class="formgrid">
+      <label style="grid-column:1/-1">Nome<input id="fName" type="text" maxlength="60" placeholder="Per esempio: mandorle tostate"></label>
+      <label>Energia, kcal<input id="fKcal" type="text" inputmode="decimal"></label>
+      <label>Proteine, g<input id="fPro" type="text" inputmode="decimal"></label>
+      <label>Grassi, g<input id="fFat" type="text" inputmode="decimal"></label>
+      <label>di cui saturi, g<input id="fSat" type="text" inputmode="decimal"></label>
+      <label>Carboidrati, g<input id="fCarb" type="text" inputmode="decimal"></label>
+      <label>di cui zuccheri, g<input id="fSug" type="text" inputmode="decimal"></label>
+      <label>Fibre, g<input id="fFib" type="text" inputmode="decimal"></label>
+      <label>Sale, g<input id="fSalt" type="text" inputmode="decimal"></label>
+      <label>Porzione, g<input id="fPor" type="text" inputmode="decimal" placeholder="facoltativa"></label>
+    </div>
+    <button class="primary" id="btnFoodSave">Salva alimento</button>
+    <div id="foodsList"></div>
   </div>
 </section>
 
@@ -342,6 +435,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
       <p>L'Instinct il carico non lo calcola. La somma della settimana mostra quando il lavoro sale: nelle settimane con un salto grande, guarda il semaforo con più attenzione.</p>
     </details>
     <details>
+      <summary>Cibo: menu, domani e spesa</summary>
+      <p>Ogni settimana la webapp propone un menu diverso, sempre dentro le regole del piano:</p>
+      <ul>
+        <li>lunedì la colazione con i frutti di bosco, dopo il 4x4;</li>
+        <li>giovedì e domenica 2 pasti, con la colazione grande; giovedì la schiscetta, a rotazione;</li>
+        <li>nei giorni di pesi la cena leggera con le verdure dolci; sabato le verdure dolci a pranzo, dopo il circuito, e la sera le cozze;</li>
+        <li>brodo e pollo e gli avanzi del brasato entro mercoledì, perché si cucinano la domenica; il cartoccio il venerdì, con il pesce fresco comprato giovedì;</li>
+        <li>domenica il maiale, una settimana sì e una no il fegato.</li>
+      </ul>
+      <p>Puoi cambiare ogni pasto dal menu a tendina. La sera, la scheda "Domani" ti dice cosa mangi il giorno dopo e cosa preparare; il sabato e la domenica c'è anche la preparazione della settimana. La spesa si calcola dal menu: dei pranzi al ristorante conta solo la frutta secca da portare.</p>
+    </details>
+    <details>
+      <summary>Macro: cosa segnare</summary>
+      <p>Per ogni pasto tocca "Mangiato" (le macro sono già calcolate), "Diverso" (scegli cosa hai mangiato, oppure aggiungi gli alimenti) o "Saltato". Quello che mangi in più lo aggiungi in grammi, da un alimento di base o da uno tuo.</p>
+      <p>Obiettivo: proteine circa 130 g, grassi circa 200 g e carboidrati netti 45–55 g nei giorni di pesi; giovedì e domenica proteine circa 120 g e carboidrati circa 30 g. I pranzi al ristorante sono stime, con un margine di circa il 20%.</p>
+      <p>Etichette: nelle etichette europee i carboidrati non comprendono le fibre, quindi sono già i netti. Controlla sempre i valori letti prima di salvare.</p>
+    </details>
+    <details>
       <summary>La misura con la fascia</summary>
       <p>Appena sveglio, dopo il bagno. Inumidisci gli elettrodi, metti la fascia, sdraiati o siediti e premi Misura. La webapp aspetta 45 secondi che il battito si assesti, poi registra 1 minuto e calcola l'rMSSD, scartando i battiti anomali. Sempre stessa ora e stessa posizione.</p>
       <p>Su iPhone il Bluetooth funziona solo in Bluefy, non in Safari.</p>
@@ -377,6 +488,7 @@ var DEFAULT_SESSION = { 1: "Upper A", 2: "Lower A", 3: "Upper B", 4: "Reformer",
 
 /* ---------- Dati ---------- */
 var state = load();
+initFood();
 function load() {
   try {
     var s = JSON.parse(localStorage.getItem(KEY));
@@ -749,7 +861,504 @@ function renderWeek() {
   html += "</tbody>";
   t.innerHTML = html;
   $("weekInfo").textContent = "Medie: HRV " + fmt(w.hrv, 0) + " ms · FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0) + " · come stai " + fmt(w.well) + "/20" +
-    ". Giorni: " + w.counts.green + " verdi, " + w.counts.yellow + " gialli, " + w.counts.red + " rossi.";
+    ". Giorni: " + w.counts.green + " verdi, " + w.counts.yellow + " gialli, " + w.counts.red + " rossi." + foodLine(w.keys, " Cibo, ");
+}
+function foodLine(keys, pre) {
+  var f = foodStats(keys);
+  if (!f.n) return "";
+  return pre + f.n + (f.n === 1 ? " giorno segnato" : " giorni segnati") + ": media " + mLong(f.avg) + "; pasti come da piano " + f.st.ok + ", diversi " + f.st.alt + ", saltati " + f.st.no + ".";
+}
+
+/* ---------- Cibo: alimenti di base ---------- */
+// Per 100 g di parte edibile: proteine, grassi, carboidrati netti, grassi saturi (tabelle CREA e USDA, arrotondati).
+// cat: reparto della spesa. pz: grammi di un pezzo. raw: per la spesa, alimento crudo e fattore cotto → crudo.
+var FOOD = {
+  crudo: { n: "Prosciutto crudo", v: [26.0, 18.0, 0, 6.5], cat: 0 },
+  manzo_crudo: { n: "Manzo da brasato (spezzatino, spalla)", v: [20.5, 6.0, 0, 2.4], cat: 0, fresh: 1 },
+  macinato: { n: "Macinato di manzo", v: [20.0, 10.0, 0, 4.0], cat: 0, fresh: 1 },
+  maiale_spalla: { n: "Spalla di maiale", v: [18.0, 10.0, 0, 3.6], cat: 0, fresh: 1 },
+  pollo_sovracoscia: { n: "Sovracosce di pollo", v: [19.5, 5.0, 0, 1.4], cat: 0, fresh: 1 },
+  fegato: { n: "Fegato di vitello", v: [19.9, 4.9, 2.9, 1.6], cat: 0, fresh: 1 },
+  manzo_cotto: { n: "Manzo cotto (brasato, bollito, arrosto)", v: [28.0, 11.0, 0, 4.4], cat: 0, raw: ["manzo_crudo", 1.4] },
+  pollo_cotto: { n: "Pollo cotto", v: [26.0, 9.0, 0, 2.5], cat: 0, raw: ["pollo_sovracoscia", 1.35] },
+  merluzzo: { n: "Merluzzo o nasello, anche surgelato", v: [17.0, 0.3, 0, 0.1], cat: 1, fresh: 1 },
+  orata: { n: "Orata o branzino", v: [19.5, 7.5, 0, 2.0], cat: 1, fresh: 1, pz: 175, pzt: ["pesce da circa 350 g", "pesci da circa 350 g"] },
+  salmone: { n: "Salmone", v: [20.4, 13.4, 0, 3.0], cat: 1, fresh: 1 },
+  salmone_cotto: { n: "Salmone cotto", v: [22.0, 12.0, 0, 2.7], cat: 1, raw: ["salmone", 1.25] },
+  sgombro_olio: { n: "Sgombro all'olio, sgocciolato", v: [22.0, 14.0, 0, 3.0], cat: 1, pz: 90, pzt: ["scatoletta", "scatolette"] },
+  tonno_olio: { n: "Tonno all'olio, sgocciolato", v: [25.2, 8.1, 0, 1.5], cat: 1, pz: 80, pzt: ["scatoletta", "scatolette"] },
+  gamberi: { n: "Gamberi, anche surgelati", v: [18.0, 1.0, 0, 0.2], cat: 1, fresh: 1 },
+  cozze: { n: "Cozze", v: [11.7, 2.7, 3.4, 0.6], cat: 1, fresh: 1, shell: 4 },
+  uovo: { n: "Uova", v: [12.4, 8.7, 0.5, 3.2], cat: 2, pz: 50 },
+  yogurt: { n: "Yogurt greco 5%", v: [9.0, 5.0, 3.8, 3.3], cat: 2 },
+  parmigiano: { n: "Parmigiano", v: [33.5, 28.1, 0, 18.0], cat: 2 },
+  pecorino: { n: "Pecorino", v: [26.0, 32.0, 0, 20.0], cat: 2 },
+  feta: { n: "Feta", v: [15.0, 21.0, 1.5, 15.0], cat: 2 },
+  foglia: { n: "Insalata e rucola", v: [2.0, 0.3, 2.0, 0], cat: 3 },
+  spinaci: { n: "Spinaci", v: [3.4, 0.7, 2.9, 0.1], cat: 3 },
+  verdure: { n: "Verdure verdi e crucifere", v: [2.0, 0.3, 4.0, 0], cat: 3 },
+  zucchine: { n: "Zucchine", v: [1.3, 0.1, 1.4, 0], cat: 3 },
+  finocchi: { n: "Finocchi", v: [1.2, 0, 1.0, 0], cat: 3 },
+  verdure_dolci: { n: "Verdure dolci (zucca, carote, barbabietola, cipolla, sedano rapa)", v: [1.3, 0.2, 7.5, 0], cat: 3 },
+  crauti: { n: "Crauti", v: [1.1, 0, 3.0, 0], cat: 3 },
+  avocado: { n: "Avocado", v: [2.0, 14.7, 1.8, 2.1], cat: 3, pz: 150 },
+  bosco: { n: "Frutti di bosco, anche surgelati", v: [0.9, 0.3, 6.5, 0], cat: 3 },
+  noci: { n: "Noci", v: [14.3, 68.1, 5.1, 6.1], cat: 4 },
+  mandorle: { n: "Mandorle", v: [22.0, 55.3, 4.6, 4.0], cat: 4 },
+  fsecca: { n: "Frutta secca mista", v: [17.0, 61.0, 5.0, 5.5], cat: 4 },
+  lino: { n: "Semi di lino", v: [18.3, 42.2, 1.6, 3.7], cat: 4 },
+  zucca_semi: { n: "Semi di zucca", v: [30.0, 49.0, 5.0, 8.7], cat: 4 },
+  olio: { n: "Olio EVO", v: [0, 100, 0, 14.5], cat: 4, ml: 1 }
+};
+var CATS = ["Carne", "Pesce", "Uova e latticini", "Verdure", "Frutta secca, semi, olio"];
+var SLOTS = [{ k: "col", t: "Colazione", h: "8:00" }, { k: "pra", t: "Pranzo", h: "13:00" }, { k: "cen", t: "Cena", h: "19:45" }];
+
+/* ---------- Cibo: i pasti del piano ---------- */
+// Le schiscette sono per il giovedì, giorno da 2 pasti: porzioni da circa 70 g di proteine.
+// s: colazione, pranzo o cena. w: dove. it: cosa mangi. ing: alimenti e grammi per le macro (terzo valore 1 = da casa
+// anche al ristorante). prep: da fare la sera prima. brodo e brasato: si cucinano la domenica.
+var OUT = ["doppio contorno: una crucifera cotta e un'insalata", "4 cucchiai di olio in tutto, contando quello del piatto", "40 g di frutta secca da casa, a fine pasto"];
+var MEALS = {
+  C1: { s: "col", n: "Classica, dopo il 4x4",
+    it: ["4 uova sode", "100 g di yogurt greco 5% con 1 cucchiaio di lino e 80 g di frutti di bosco", "40 g di noci", "rucola con 1 avocado e 3 cucchiai di olio"],
+    ing: [["uovo", 200], ["yogurt", 100], ["lino", 10], ["bosco", 80], ["noci", 40], ["foglia", 60], ["avocado", 150], ["olio", 30]],
+    prep: "4 uova sode pronte; se i frutti di bosco sono surgelati, spostali in frigo." },
+  C2: { s: "col", n: "Classica grande",
+    it: ["5 uova sode", "100 g di yogurt greco 5% con 1 cucchiaio di lino macinato", "40 g di noci", "rucola con 1 avocado e 3 cucchiai di olio"],
+    ing: [["uovo", 250], ["yogurt", 100], ["lino", 10], ["noci", 40], ["foglia", 60], ["avocado", 150], ["olio", 30]],
+    prep: "5 uova sode pronte." },
+  C3: { s: "col", n: "Uova e crudo",
+    it: ["3 uova strapazzate a fuoco basso", "50 g di prosciutto crudo", "150 g di spinaci e 1 avocado", "40 g di mandorle", "3 cucchiai di olio"],
+    ing: [["uovo", 150], ["crudo", 50], ["spinaci", 150], ["avocado", 150], ["mandorle", 40], ["olio", 30]],
+    prep: "Controlla che ci siano crudo e spinaci." },
+  C4: { s: "col", n: "Avanzi", brasato: 1,
+    it: ["100 g di brasato della domenica (peso cotto)", "2 uova", "200 g di verdure cotte", "40 g di noci", "4 cucchiai di olio"],
+    ing: [["manzo_cotto", 100], ["uovo", 100], ["verdure", 200], ["noci", 40], ["olio", 40]],
+    prep: "100 g di brasato e 200 g di verdure cotte pronti in frigo." },
+  C5: { s: "col", n: "Frittata",
+    it: ["frittata al forno basso: 4 uova, 150 g di zucchine, 20 g di parmigiano", "1 avocado", "40 g di mandorle", "3 cucchiai di olio, uno nella frittata"],
+    ing: [["uovo", 200], ["zucchine", 150], ["parmigiano", 20], ["avocado", 150], ["mandorle", 40], ["olio", 30]],
+    prep: "Se al mattino hai poco tempo, cuoci la frittata stasera." },
+  C6: { s: "col", n: "Pesce",
+    it: ["1 scatoletta di sgombro all'olio (circa 90 g sgocciolato)", "2 uova", "rucola con 1 avocado e 3 cucchiai di olio", "40 g di noci"],
+    ing: [["sgombro_olio", 90], ["uovo", 100], ["foglia", 60], ["avocado", 150], ["noci", 40], ["olio", 30]],
+    prep: "Una scatoletta di sgombro e 2 uova sode." },
+
+  R1: { s: "pra", w: "Ristorante", out: 1, n: "Carne rossa",
+    it: ["brasato, bollito, arrosto, spezzatino o polpette al sugo, circa 150 g cotto"].concat(OUT),
+    ing: [["manzo_cotto", 150], ["verdure", 300], ["olio", 40], ["fsecca", 40, 1]] },
+  R2: { s: "pra", w: "Ristorante", out: 1, n: "Pesce grasso",
+    it: ["salmone, sgombro o alici, al forno o al cartoccio, circa 160 g cotto"].concat(OUT),
+    ing: [["salmone_cotto", 160], ["verdure", 300], ["olio", 40], ["fsecca", 40, 1]] },
+  R3: { s: "pra", w: "Ristorante", out: 1, n: "Carne bianca",
+    it: ["pollo o tacchino in umido, circa 160 g cotto"].concat(OUT),
+    ing: [["pollo_cotto", 160], ["verdure", 300], ["olio", 40], ["fsecca", 40, 1]] },
+  S1: { s: "pra", w: "Schiscetta", n: "Brasato", brasato: 1,
+    it: ["220 g di spezzatino (peso crudo) con 350 g di verdure stufate", "60 g di crauti", "40 g di pecorino", "4 cucchiai di olio", "40 g di frutta secca"],
+    ing: [["manzo_crudo", 220], ["verdure", 350], ["crauti", 60], ["pecorino", 40], ["olio", 40], ["fsecca", 40]],
+    prep: "Prepara la schiscetta con il brasato della domenica (dal freezer, se serve) e le verdure stufate." },
+  S2: { s: "pra", w: "Schiscetta", n: "Pollo", brodo: 1,
+    it: ["220 g di pollo cotto, sfilacciato", "300 g di verdure al vapore", "4 cucchiai di olio, limone", "40 g di frutta secca"],
+    ing: [["pollo_cotto", 220], ["verdure", 300], ["olio", 40], ["fsecca", 40]],
+    prep: "Prepara la schiscetta: il pollo del brodo sfilacciato e le verdure al vapore." },
+  S3: { s: "pra", w: "Schiscetta", n: "Insalatona",
+    it: ["2 scatolette di tonno all'olio (160 g sgocciolato)", "2 uova sode", "50 g di feta", "350 g di verdure crude", "4 cucchiai di olio", "30 g di frutta secca"],
+    ing: [["tonno_olio", 160], ["uovo", 100], ["feta", 50], ["foglia", 200], ["verdure", 150], ["olio", 40], ["fsecca", 30]],
+    prep: "Prepara l'insalatona: verdure lavate, 2 uova sode, tonno e feta. L'olio in un vasetto a parte." },
+  S4: { s: "pra", w: "Schiscetta", n: "Polpette",
+    it: ["260 g di macinato (peso crudo) con 20 g di parmigiano, in umido, senza pane", "350 g di verza stufata", "3 cucchiai di olio", "40 g di frutta secca"],
+    ing: [["macinato", 260], ["parmigiano", 20], ["verdure", 350], ["olio", 30], ["fsecca", 40]],
+    prep: "Polpette nella passata (20 minuti) e verza stufata, poi la schiscetta." },
+  H1: { s: "pra", w: "Casa", n: "Salmone e verdure dolci",
+    it: ["180 g di salmone (peso crudo) al cartoccio", "300 g di barbabietola e carote al vapore, 100 g di insalata", "60 g di crauti, 30 g di feta, 20 g di semi di zucca", "4 cucchiai di olio"],
+    ing: [["salmone", 180], ["verdure_dolci", 300], ["foglia", 100], ["crauti", 60], ["feta", 30], ["zucca_semi", 20], ["olio", 40]] },
+  H2: { s: "pra", w: "Casa", n: "Maiale in pressione",
+    it: ["250 g di spalla di maiale (peso crudo) in pentola a pressione, 25–30 minuti", "350 g di verdure e 60 g di crauti", "30 g di parmigiano", "4 cucchiai di olio", "40 g di frutta secca"],
+    ing: [["maiale_spalla", 250], ["verdure", 350], ["crauti", 60], ["parmigiano", 30], ["olio", 40], ["fsecca", 40]],
+    prep: "Se la spalla di maiale è in freezer, spostala in frigo." },
+  H3: { s: "pra", w: "Casa", n: "Fegato alla veneziana",
+    it: ["150 g di fegato di vitello su 100 g di cipolle stufate", "2 uova sode", "150 g di insalata e 100 g di verdure cotte", "40 g di parmigiano", "5 cucchiai di olio in tutto", "40 g di frutta secca"],
+    ing: [["fegato", 150], ["verdure_dolci", 100], ["uovo", 100], ["foglia", 150], ["verdure", 100], ["parmigiano", 40], ["olio", 50], ["fsecca", 40]],
+    prep: "Se il fegato è in freezer, spostalo in frigo." },
+
+  D1: { s: "cen", n: "Pesce e verdure dolci",
+    it: ["180 g di merluzzo o nasello al vapore", "300 g di zucca e carote al vapore", "1 cucchiaio di olio, limone"],
+    ing: [["merluzzo", 180], ["verdure_dolci", 300], ["olio", 10]],
+    prep: "Se il pesce è surgelato, spostalo dal freezer al frigo." },
+  D2: { s: "cen", n: "Brodo e pollo", brodo: 1,
+    it: ["1 tazza di brodo", "160 g di sovracoscia di pollo (peso crudo), sfilacciata", "400 g di carote, porri e sedano rapa cotti nel brodo", "1 cucchiaio di olio"],
+    ing: [["pollo_sovracoscia", 160], ["verdure_dolci", 400], ["olio", 10]],
+    prep: "Controlla che ci siano il brodo e il pollo della domenica." },
+  D3: { s: "cen", n: "Uova e verdure dolci",
+    it: ["3 uova in camicia", "30 g di parmigiano", "300 g di zucca o barbabietola al vapore", "1 cucchiaino di olio"],
+    ing: [["uovo", 150], ["parmigiano", 30], ["verdure_dolci", 300], ["olio", 5]],
+    prep: "Verdure dolci cotte pronte in frigo." },
+  D4: { s: "cen", n: "Cartoccio",
+    it: ["1 orata o branzino da circa 350 g (circa 175 g di polpa)", "400 g di zucca e cipolle nello stesso cartoccio", "1 cucchiaio di olio"],
+    ing: [["orata", 175], ["verdure_dolci", 400], ["olio", 10]],
+    prep: "Il pesce fresco per il cartoccio: si compra giovedì." },
+  D5: { s: "cen", n: "Gamberi",
+    it: ["180 g di gamberi al vapore", "300 g di carote e cipolle stufate", "1 cucchiaio di olio"],
+    ing: [["gamberi", 180], ["verdure_dolci", 300], ["olio", 10]],
+    prep: "Se i gamberi sono surgelati, spostali in frigo." },
+  D6: { s: "cen", n: "Mare",
+    it: ["1 kg di cozze in umido (circa 250 g di mollusco)", "200 g di finocchi stufati", "1 cucchiaio di olio"],
+    ing: [["cozze", 250], ["finocchi", 200], ["olio", 10]],
+    prep: "Le cozze si comprano fresche: giovedì o sabato mattina." }
+};
+var PLAN_SHORT = { 1: "4x4 e Upper A", 2: "Lower A", 3: "Upper B", 4: "Reformer", 5: "Lower B", 6: "Circuito", 0: "Riposo" };
+var NO_DINNER = { 4: "Reformer a stomaco vuoto. Se dopo hai fame vera: una tazza di brodo.", 0: "Se la sera hai fame vera: una tazza di brodo caldo o una tisana." };
+
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function zeroM() { return { p: 0, g: 0, c: 0, k: 0 }; }
+function addM(a, b) { if (b) { a.p += b.p; a.g += b.g; a.c += b.c; a.k += b.k; } return a; }
+function per100(v) { return { p: v[0], g: v[1], c: v[2], k: 4 * v[0] + 9 * v[1] + 4 * v[2] }; }
+var macroCache = {};
+function mealMacro(id) {
+  if (!MEALS[id]) return null;
+  if (!macroCache[id]) {
+    var m = zeroM();
+    MEALS[id].ing.forEach(function (x) { var f = per100(FOOD[x[0]].v), q = x[1] / 100; m.p += f.p * q; m.g += f.g * q; m.c += f.c * q; m.k += f.k * q; });
+    macroCache[id] = m;
+  }
+  return macroCache[id];
+}
+function r1(x) { return Math.round(x * 10) / 10; }
+function snap(m) { return { p: r1(m.p), g: r1(m.g), c: r1(m.c), k: Math.round(m.k) }; }
+function mShort(m) { return "P " + fmt(m.p, 0) + " · G " + fmt(m.g, 0) + " · C " + fmt(m.c, 0); }
+function mLong(m) { return mShort(m) + " · " + fmt(Math.round(m.k / 10) * 10, 0) + " kcal"; }
+function target(k) { var dow = parseKey(k).getDay(); return dow === 4 || dow === 0 ? { p: 120, g: 200, c: 30 } : { p: 130, g: 200, c: 50 }; }
+function mealLabel(id) { var M = MEALS[id]; return M ? M.n + (M.w ? " (" + M.w.toLowerCase() + ")" : "") : ""; }
+
+/* ---------- Cibo: il menu della settimana ---------- */
+function initFood() { var f = state.food = state.food || {}; f.menu = f.menu || {}; f.foods = f.foods || []; f.shop = f.shop || {}; }
+function weekOf(k) { return addDays(k, -((parseKey(k).getDay() + 6) % 7)); }
+function weekIndex(wk) { var p = wk.split("-").map(Number); return Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(2026, 0, 5)) / 6048e5); }
+function rngFrom(str) {
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return function () { h = (h + 0x6D2B79F5) | 0; var t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function shuffled(a, rnd) { var b = a.slice(); for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
+// Rimescola finché le regole sono rispettate; l'ordine di partenza le rispetta già.
+function arrange(a, rnd, ok) { for (var i = 0; i < 300; i++) { var b = shuffled(a, rnd); if (ok(b)) return b; } return a.slice(); }
+
+function generateWeek(wk, n) {
+  var rnd = rngFrom(wk + "#" + n), wi = weekIndex(wk);
+  // colazioni di martedì, mercoledì, venerdì, sabato: gli avanzi del brasato entro mercoledì
+  var col = arrange(["C4", "C3", "C5", "C6"], rnd, function (b) { return b.indexOf("C4") <= 1; });
+  // pranzi al ristorante di lunedì, martedì, mercoledì, venerdì: mai la stessa cosa due giorni di fila
+  var ris = arrange(["R1", "R2", "R1", "R3"], rnd, function (b) { return b[0] !== b[1] && b[1] !== b[2]; });
+  // cene di lunedì, martedì, mercoledì, venerdì: brodo e pollo entro mercoledì, il cartoccio solo venerdì
+  var cen = arrange(["D1", "D2", "D3", "D4", "D5"], rnd, function (b) { return b[3] !== "D2" && b.indexOf("D4") >= 3; });
+  var sch = ["S1", "S2", "S3", "S4"][(((wi + n) % 4) + 4) % 4];
+  var dom = (((wi % 2) + 2) % 2) ? "H3" : "H2";
+  return { n: n, d: [
+    { col: "C1", pra: ris[0], cen: cen[0] },
+    { col: col[0], pra: ris[1], cen: cen[1] },
+    { col: col[1], pra: ris[2], cen: cen[2] },
+    { col: "C2", pra: sch, cen: "" },
+    { col: col[2], pra: ris[3], cen: cen[3] },
+    { col: col[3], pra: "H1", cen: "D6" },
+    { col: "C2", pra: dom, cen: "" }
+  ] };
+}
+// Nessuna colazione o cena ripetuta nei giorni da 3 pasti, nessun pranzo uguale due giorni di fila.
+function weekOk(d) {
+  var seen = {}, i;
+  for (i = 0; i < 6; i++) {
+    if (i === 3) continue;
+    if (i > 0 && d[i].col !== "C1" && seen["c" + d[i].col]) return false;
+    if (d[i].cen && seen["d" + d[i].cen]) return false;
+    seen["c" + d[i].col] = seen["d" + d[i].cen] = 1;
+    if (i > 0 && i < 3 && d[i].pra === d[i - 1].pra) return false;
+  }
+  return true;
+}
+function menuWeek(wk) {
+  var m = state.food.menu;
+  if (!m[wk]) { m[wk] = generateWeek(wk, 0); save(); }
+  return m[wk];
+}
+function menuDay(k) { return menuWeek(weekOf(k)).d[(parseKey(k).getDay() + 6) % 7]; }
+function dayPlanMacro(k) { var x = menuDay(k), m = zeroM(); SLOTS.forEach(function (s) { addM(m, mealMacro(x[s.k])); }); return m; }
+
+/* ---------- Cibo: cosa hai mangiato ---------- */
+function dayFood(k) {
+  var plan = menuDay(k), log = day(k).cibo || {}, eaten = zeroM(), proj = zeroM(), r = { ok: 0, alt: 0, no: 0, planned: 0, marked: 0 };
+  SLOTS.forEach(function (s) {
+    var id = plan[s.k], L = log[s.k];
+    if (id) r.planned++;
+    if (L) { r.marked++; r[L.st]++; addM(eaten, L.m); }
+    else if (id) addM(proj, mealMacro(id));
+  });
+  (log.x || []).forEach(function (x) { addM(eaten, x.m); });
+  addM(proj, eaten);
+  r.eaten = eaten; r.proj = proj;
+  return r;
+}
+function foodStats(keys) {
+  var n = 0, sum = zeroM(), st = { ok: 0, alt: 0, no: 0 };
+  keys.forEach(function (k) { if (!day(k).cibo) return; var f = dayFood(k); n++; addM(sum, f.proj); st.ok += f.ok; st.alt += f.alt; st.no += f.no; });
+  return { n: n, avg: n ? { p: sum.p / n, g: sum.g / n, c: sum.c / n, k: sum.k / n } : null, st: st };
+}
+function slotText(k, s) {
+  var L = (day(k).cibo || {})[s.k];
+  if (!L) return "";
+  if (L.st === "ok") return MEALS[L.id] ? MEALS[L.id].n : "come da piano";
+  if (L.st === "no") return "saltato";
+  return "diverso" + (L.id && MEALS[L.id] ? ": " + MEALS[L.id].n : "");
+}
+function extrasText(k) { return ((day(k).cibo || {}).x || []).map(function (x) { return fmt(x.q, 0) + " g " + x.n; }).join(", "); }
+
+/* ---------- Cibo: spesa e preparazione ---------- */
+function shopList(wk) {
+  var W = menuWeek(wk).d, main = {}, thu = {};
+  W.forEach(function (x, i) {
+    SLOTS.forEach(function (s) {
+      var M = MEALS[x[s.k]]; if (!M) return;
+      M.ing.forEach(function (it) {
+        if (M.out && !it[2]) return;
+        var key = it[0], g = it[1], F = FOOD[key];
+        if (F.raw) { g *= F.raw[1]; key = F.raw[0]; F = FOOD[key]; }
+        var b = F.fresh && i >= 4 ? thu : main;
+        b[key] = (b[key] || 0) + g;
+      });
+    });
+  });
+  return { main: main, thu: thu };
+}
+function qtyTxt(key, g) {
+  var F = FOOD[key];
+  if (F.pz) { var n = Math.max(1, Math.ceil(g / F.pz - 0.1)); return F.pzt ? n + " " + F.pzt[n === 1 ? 0 : 1] : String(n); }
+  if (F.shell) return "circa " + fmt(g * F.shell / 1000, 1) + " kg con il guscio";
+  if (F.ml) return "circa " + fmt(Math.round(g / 0.92 / 10) * 10, 0) + " ml";
+  return g >= 1000 ? fmt(g / 1000, 2) + " kg" : fmt(Math.round(g / 10) * 10, 0) + " g";
+}
+function shopGroups(wk) {
+  var L = shopList(wk);
+  return [{ id: "m", t: "Sabato o domenica", items: L.main }, { id: "t", t: "Giovedì: il fresco per venerdì–domenica", items: L.thu }];
+}
+function shopText(wk) {
+  var out = ["Spesa per il menu dal " + dm(wk) + " al " + dmy(addDays(wk, 6))];
+  shopGroups(wk).forEach(function (g) {
+    var keys = Object.keys(g.items); if (!keys.length) return;
+    out.push("", g.t);
+    CATS.forEach(function (c, ci) { keys.forEach(function (k) { if (FOOD[k].cat === ci) out.push("- " + FOOD[k].n + ": " + qtyTxt(k, g.items[k])); }); });
+  });
+  return out.join("\n");
+}
+function sundayPrep(wk) {
+  var W = menuWeek(wk).d, L = [];
+  var need = function (flag) {
+    var out = [];
+    W.forEach(function (x, i) { SLOTS.forEach(function (s) { var M = MEALS[x[s.k]]; if (M && M[flag]) out.push(M.n.toLowerCase() + " di " + DOW_LONG[(i + 1) % 7]); }); });
+    return out;
+  };
+  var dolci = 0;
+  for (var i = 0; i < 3; i++) { var M = MEALS[W[i].cen]; if (M) M.ing.forEach(function (it) { if (it[0] === "verdure_dolci") dolci += it[1]; }); }
+  var br = need("brodo"), bs = need("brasato");
+  L.push("Brodo di pollo in pentola a pressione, 25–30 minuti dal fischio" + (br.length ? ": il pollo serve per " + br.join(", ") : "") + ". Il brodo che avanza va in freezer, a cubetti.");
+  if (bs.length) L.push("Brasato o spezzatino di 1–1,2 kg in pressione, 25–45 minuti secondo il taglio: serve per " + bs.join(", ") + ". Le porzioni in più vanno in freezer.");
+  L.push("12 uova sode.");
+  L.push("Verdure: lava l'insalata per 3–4 giorni; 2 teglie al vapore (broccoli, cavolfiore, finocchi); una verza o le cime di rapa stufate" +
+    (dolci ? "; " + qtyTxt("verdure_dolci", Math.round(dolci / 50) * 50) + " di verdure dolci al vapore per le cene da lunedì a mercoledì" : "") + ".");
+  L.push("Dividi in porzioni nei contenitori di vetro, con la data.");
+  return L;
+}
+
+/* ---------- Cibo: lettura dell'etichetta ---------- */
+var LBL = [["sat", /saturi|saturat/i], ["zuc", /zuccher|sugar/i], ["fib", /fibr/i], ["pro", /protein/i], ["sale", /\bsale\b|\bsalt\b/i],
+  ["carb", /carboidrat|carbohydrat/i], ["fat", /grass|\bfat\b|lipid/i]];
+function lnum(s) { return Number(String(s).replace(",", ".")); }
+function parseLabel(text) {
+  var out = {}, lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean), order = [], last = -1, m;
+  var flat = lines.join(" ");
+  if ((m = flat.match(/kj\s*\/\s*kcal[^\d]{0,8}(\d[\d.]*(?:,\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/i))) out.en = lnum(m[2]);
+  else if ((m = flat.match(/(\d+(?:[.,]\d+)?)\s*kcal/i))) out.en = lnum(m[1]);
+  else if ((m = flat.match(/kcal[^\d]{0,6}(\d+(?:[.,]\d+)?)/i))) out.en = lnum(m[1]);
+  else if ((m = flat.match(/(\d{1,2}\.\d{3}|\d+(?:,\d+)?)\s*kj/i))) out.en = Math.round(lnum(m[1].replace(".", "")) / 4.184);
+  lines.forEach(function (l, li) {
+    if (/insatur|unsatur/i.test(l)) return;
+    for (var i = 0; i < LBL.length; i++) {
+      var mm = l.match(LBL[i][1]);
+      if (!mm) continue;
+      last = li;
+      var key = LBL[i][0];
+      if (out[key] != null || order.indexOf(key) >= 0) return;
+      var v = l.slice(mm.index + mm[0].length).match(/(\d+(?:[.,]\d+)?)/);
+      if (v) out[key] = lnum(v[1]); else order.push(key);
+      return;
+    }
+  });
+  // Tabella letta a colonne: prima tutti i nomi, poi tutti i numeri. La prima colonna è quella per 100 g.
+  if (order.length >= 2) {
+    var nums = [];
+    lines.slice(last + 1).forEach(function (l) {
+      if (/per|porzion|valori|medi|100\s*(g|ml)/i.test(l)) return;
+      var re = /(\d+(?:[.,]\d+)?)\s*(kj|kcal)?/gi, x;
+      while ((x = re.exec(l))) if (!x[2]) nums.push(lnum(x[1]));
+    });
+    order.forEach(function (k, i) { if (nums[i] != null) out[k] = nums[i]; });
+  }
+  return out;
+}
+
+/* ---------- Cibo: rendering ---------- */
+var menuSel = null;
+function defaultMenuWeek() { var wk = weekOf(todayKey), dow = parseKey(todayKey).getDay(); return dow === 6 || dow === 0 ? addDays(wk, 7) : wk; }
+function chipB(st, t, L) { return "<button type='button' data-st='" + st + "'" + (L && L.st === st ? " class='on'" : "") + ">" + t + "</button>"; }
+function itemsHtml(M) { return "<ul>" + M.it.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"; }
+function mealOptions(slot, sel, empty) {
+  var h = empty ? "<option value=''>" + empty + "</option>" : "";
+  Object.keys(MEALS).forEach(function (id) { if (MEALS[id].s === slot) h += "<option value='" + id + "'" + (id === sel ? " selected" : "") + ">" + esc(mealLabel(id)) + "</option>"; });
+  return h;
+}
+function altOptions(sel) {
+  var h = "<option value=''>Altro: lo aggiungo qui sotto</option>";
+  SLOTS.forEach(function (s) { h += "<optgroup label='" + s.t + "'>" + mealOptions(s.k, sel) + "</optgroup>"; });
+  return h;
+}
+function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function renderFoodToday() {
+  var k = cur, plan = menuDay(k), log = day(k).cibo || {}, dow = parseKey(k).getDay(), h = "";
+  $("foodTodayTitle").textContent = k === todayKey ? "Oggi" : capital(DOW_LONG[dow]) + " " + dm(k);
+  $("foodTodayPlan").textContent = PLAN_SHORT[dow];
+  SLOTS.forEach(function (s) {
+    var id = plan[s.k], M = MEALS[id], L = log[s.k];
+    h += "<div class='meal'><div class='mh'><strong>" + s.t + (M && M.w ? " · " + M.w : "") + "</strong>" + (M ? "<span class='macro'>" + mShort(mealMacro(id)) + "</span>" : "") + "</div>";
+    h += M ? "<details><summary>" + esc(M.n) + "</summary>" + itemsHtml(M) + "</details>" : "<div class='small muted'>Niente, da piano</div>";
+    h += "<div class='chips' data-slot='" + s.k + "'>" + (M ? chipB("ok", "Mangiato", L) : "") + chipB("alt", M ? "Diverso" : "Ho mangiato", L) + (M ? chipB("no", "Saltato", L) : "") + "</div>";
+    if (L && L.st === "alt") h += "<label class='small muted'>Cosa hai mangiato<select class='altsel' data-slot='" + s.k + "'>" + altOptions(L.id) + "</select></label>";
+    h += "</div>";
+  });
+  $("foodToday").innerHTML = h;
+  var xs = log.x || [], xh = "";
+  if (xs.length) {
+    xh = "<div class='small muted' style='margin-top:4px'>Aggiunte</div>";
+    xs.forEach(function (x, i) { xh += "<div class='xrow'><span>" + fmt(x.q, 0) + " g " + esc(x.n) + "<span class='macro'>" + mLong(x.m) + "</span></span><button class='small' data-i='" + i + "'>Togli</button></div>"; });
+  }
+  $("foodExtra").innerHTML = xh;
+  var f = dayFood(k), t = target(k), th = "";
+  [["Proteine", "p", t.p], ["Grassi", "g", t.g], ["Carboidrati", "c", t.c]].forEach(function (r) {
+    var v = f.eaten[r[1]], over = r[1] === "c" && v > r[2] * 1.15;
+    th += "<div class='mbar'><span>" + r[0] + "</span><div class='bar'><i" + (over ? " class='over'" : "") + " style='width:" + Math.min(100, v / r[2] * 100).toFixed(0) + "%'></i></div><span>" + fmt(v, 0) + " / " + r[2] + " g</span></div>";
+  });
+  var txt = "Segnato finora: " + fmt(Math.round(f.eaten.k / 10) * 10, 0) + " kcal.";
+  if (f.marked < f.planned) txt += " Con il resto del piano: " + mLong(f.proj) + ".";
+  th += "<p class='small muted'>" + txt + "</p>";
+  $("foodTotals").innerHTML = th;
+}
+
+function renderFoodTomorrow() {
+  var k = addDays(cur, 1), dow = parseKey(k).getDay(), plan = menuDay(k), tot = zeroM(), h = "", prep = [], out = false;
+  $("foodTomTitle").textContent = (cur === todayKey ? "Domani, " : "") + DOW_LONG[dow] + " " + dm(k);
+  $("foodTomPlan").textContent = PLAN_SHORT[dow];
+  h += "<div>";
+  SLOTS.forEach(function (s) {
+    var id = plan[s.k], M = MEALS[id];
+    if (!M) { h += "<div class='meal'><div class='mh'><strong>" + s.t + "</strong></div><div class='small muted'>Niente. " + (NO_DINNER[dow] && s.k === "cen" ? NO_DINNER[dow] : "") + "</div></div>"; return; }
+    var m = mealMacro(id); addM(tot, m);
+    if (M.out) out = true;
+    if (M.prep) prep.push(M.prep);
+    h += "<div class='meal'><div class='mh'><strong>" + s.h + " · " + s.t + (M.w ? " · " + M.w : "") + "</strong><span class='macro'>" + mShort(m) + "</span></div><div><strong>" + esc(M.n) + "</strong></div>" + itemsHtml(M) + "</div>";
+  });
+  h += "</div><p class='small'>In tutto: " + mLong(tot) + "</p>";
+  if (out) prep.push("Metti 40 g di frutta secca nello zaino per il pranzo fuori.");
+  if (dow === 4) prep.push("Domani, prima del reformer (30 minuti): uova sode e verdure per venerdì–domenica, e la spesa del fresco (la trovi in Spesa).");
+  if (prep.length) h += "<div class='advice'><strong>" + (cur === todayKey ? "Stasera" : "La sera prima") + "</strong><ul>" + prep.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>";
+  if (dow === 0 || dow === 1) {
+    var wk = weekOf(dow === 0 ? addDays(k, 1) : k);
+    h += "<div class='advice'><strong>" + (dow === 0 ? "Domenica pomeriggio" : "Se non l'hai ancora fatta") + ": la preparazione della settimana, circa 2 ore</strong><ol>" +
+      sundayPrep(wk).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol></div>";
+  }
+  $("foodTomorrow").innerHTML = h;
+}
+
+function renderMenu() {
+  if (!menuSel) menuSel = defaultMenuWeek();
+  var wk = menuSel, W = menuWeek(wk), h = "", sum = zeroM(), az = 0, thisWk = weekOf(todayKey);
+  Array.prototype.forEach.call($("menuWeekSel").children, function (b) { b.className = addDays(thisWk, 7 * Number(b.dataset.w)) === wk ? "on" : ""; });
+  $("menuRange").textContent = "Dal " + dm(wk) + " al " + dmy(addDays(wk, 6));
+  W.d.forEach(function (x, i) {
+    var k = addDays(wk, i), dow = parseKey(k).getDay(), m = dayPlanMacro(k);
+    addM(sum, m);
+    h += "<div class='dayblock" + (k === todayKey ? " today" : "") + "'><div class='dh'><span><strong>" + DOW[dow] + " " + dm(k) + "</strong> <span class='small muted'>" + PLAN_SHORT[dow] + "</span></span><span class='macro'>" + mShort(m) + "</span></div>";
+    SLOTS.forEach(function (s) {
+      if (MEALS[x[s.k]] && /^(C6|R2|H1)$/.test(x[s.k])) az++;
+      h += "<span class='small muted'>" + s.t + "</span><select data-k='" + k + "' data-slot='" + s.k + "' aria-label='" + s.t + " di " + DOW_LONG[dow] + "'>" + mealOptions(s.k, x[s.k], s.k === "cen" ? "Niente cena" : "Niente") + "</select>";
+    });
+    h += "</div>";
+  });
+  $("menuBox").innerHTML = h;
+  $("menuInfo").textContent = "Media al giorno: " + mLong({ p: sum.p / 7, g: sum.g / 7, c: sum.c / 7, k: sum.k / 7 }) + " · P/G " + fmt(sum.p / sum.g, 2) + ". Pesce grasso " + az + " volte (almeno 2).";
+  $("btnReroll").classList.remove("armed"); $("btnReroll").textContent = "Nuova proposta";
+}
+
+function renderShop() {
+  var wk = menuSel, chk = state.food.shop[wk] || {}, h = "";
+  $("shopRange").textContent = "Per il menu dal " + dm(wk) + " al " + dmy(addDays(wk, 6)) + ". Dei pranzi al ristorante conta solo la frutta secca da portare.";
+  shopGroups(wk).forEach(function (g) {
+    var keys = Object.keys(g.items); if (!keys.length) return;
+    h += "<h4>" + g.t + "</h4>";
+    CATS.forEach(function (cat, ci) {
+      var ks = keys.filter(function (k) { return FOOD[k].cat === ci; });
+      if (!ks.length) return;
+      h += "<div class='small muted shopcat'>" + cat + "</div><ul class='plain shop'>";
+      ks.forEach(function (k) {
+        var id = g.id + ":" + k, on = !!chk[id];
+        h += "<li" + (on ? " class='done'" : "") + "><label><input type='checkbox' data-id='" + id + "'" + (on ? " checked" : "") + "><span>" + esc(FOOD[k].n) + "</span></label><span class='macro'>" + qtyTxt(k, g.items[k]) + "</span></li>";
+      });
+      h += "</ul>";
+    });
+  });
+  h += "<p class='small muted' style='margin-top:8px'>Sempre in casa: sale iodato, limoni, aglio, spezie, passata di pomodoro senza zuccheri, acciughe, capperi, caffè e tè. Per il brodo: carota, sedano e cipolla.</p>";
+  $("shopBox").innerHTML = h;
+}
+
+function foodByVal(v) {
+  if (!v) return null;
+  if (v.indexOf("u:") === 0) {
+    var f = state.food.foods.filter(function (x) { return x.id === v.slice(2); })[0];
+    return f ? { n: f.n, por: f.por || null, per: { p: f.p, g: f.g, c: f.c, k: f.k } } : null;
+  }
+  var F = FOOD[v.slice(2)];
+  return F ? { n: F.n, por: F.pz || null, per: per100(F.v) } : null;
+}
+function renderFoods() {
+  var F = state.food.foods, h = "";
+  if (F.length) {
+    h = "<div class='small muted' style='margin-top:6px'>Salvati, valori per 100 g</div>";
+    F.forEach(function (f, i) { h += "<div class='xrow'><span>" + esc(f.n) + (f.por ? " <span class='small muted'>· porzione " + fmt(f.por, 0) + " g</span>" : "") + "<span class='macro'>" + mShort(f) + " · " + fmt(f.k, 0) + " kcal</span></span><button class='small' data-i='" + i + "'>Togli</button></div>"; });
+  }
+  $("foodsList").innerHTML = h;
+  var sel = $("xFood"), old = sel.value, o = "<option value=''>Alimento…</option>";
+  if (F.length) o += "<optgroup label='I tuoi alimenti'>" + F.map(function (f) { return "<option value='u:" + f.id + "'>" + esc(f.n) + "</option>"; }).join("") + "</optgroup>";
+  o += "<optgroup label='Alimenti di base'>" + Object.keys(FOOD).map(function (k) { return "<option value='b:" + k + "'>" + esc(FOOD[k].n) + "</option>"; }).join("") + "</optgroup>";
+  sel.innerHTML = o; sel.value = old; if (sel.value !== old) sel.value = "";
+  syncXPlaceholder();
+}
+function syncXPlaceholder() { var f = foodByVal($("xFood").value); $("xQ").placeholder = f && f.por ? "g (" + fmt(f.por, 0) + ")" : "g"; }
+
+function renderFoodBanner() {
+  var b = $("foodBanner");
+  if (cur !== todayKey || new Date().getHours() < 17) { b.classList.add("hidden"); return; }
+  var k = addDays(todayKey, 1), plan = menuDay(k), names = [];
+  SLOTS.forEach(function (s) { if (MEALS[plan[s.k]]) names.push(mealLabel(plan[s.k])); });
+  b.innerHTML = "";
+  var s = document.createElement("span"); s.textContent = "Domani: " + names.join(" · ") + ". ";
+  var a = document.createElement("a"); a.href = "#cibo"; a.textContent = "Cosa preparare stasera"; a.style.color = "var(--accent)"; a.style.fontWeight = "700";
+  b.appendChild(s); b.appendChild(a); b.classList.remove("hidden");
+}
+function orderFood() { $("cardDomani").style.order = cur === todayKey && new Date().getHours() >= 16 ? "0" : "2"; }
+function renderFoodAll() { renderFoodToday(); renderFoodTomorrow(); renderMenu(); renderShop(); renderFoods(); renderFoodBanner(); orderFood(); }
+
+function tidyCibo(k) {
+  var d = state.days[k]; if (!d || !d.cibo) return;
+  if (d.cibo.x && !d.cibo.x.length) delete d.cibo.x;
+  if (!Object.keys(d.cibo).length) delete d.cibo;
+  cleanDay(k);
 }
 
 /* ---------- Testi per backup ---------- */
@@ -774,6 +1383,10 @@ function summaryText() {
     if (cmjMean(d) != null) p.push("salto " + fmt(cmjMean(d)) + " cm");
     lines.push("  " + (p.length ? p.join(" · ") : "nessun dato del mattino"));
     (d.sessions || []).forEach(function (s) { lines.push("  " + s.type + " " + s.min + "′ × " + fmt(s.rpe) + " = " + fmt(s.min * s.rpe, 0) + (s.cont ? " · " + s.cont + " contatti" : "")); });
+    if (d.cibo) {
+      var f = dayFood(k), ex = extrasText(k);
+      lines.push("  Cibo: " + mLong(f.proj) + " · come da piano " + f.ok + " su " + f.planned + (f.alt ? ", diversi " + f.alt : "") + (f.no ? ", saltati " + f.no : "") + (ex ? " · aggiunte: " + ex : ""));
+    }
     if (d.note) lines.push("  Nota: " + d.note);
   });
   lines.push("");
@@ -782,6 +1395,8 @@ function summaryText() {
   lines.push("  FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0) + " · come stai " + fmt(w.well) + "/20");
   lines.push("  Carico " + fmt(w.load, 0) + (w.prevLoad ? " (settimana prima " + fmt(w.prevLoad, 0) + ")" : "") + " · contatti " + w.cont);
   lines.push("  Giorni: " + w.counts.green + " verdi, " + w.counts.yellow + " gialli, " + w.counts.red + " rossi");
+  var fl = foodLine(w.keys, "  Cibo, ");
+  if (fl) lines.push(fl);
   return lines.join("\n");
 }
 
@@ -798,6 +1413,30 @@ function backupMd() {
     L.push("| " + dmy(k) + " | " + LABEL[color(k).c] + " | " + (d.hrv ? fmt(d.hrv.rmssd, 0) : "") + " | " + (d.rhr != null ? d.rhr : "") + " | " + (d.sleep != null ? fmtSleep(d.sleep) : "") +
       " | " + (d.bb != null ? d.bb : "") + " | " + (wellSum(d) != null ? wellSum(d) + "/20" : "") + " | " + (d.tend != null ? d.tend : "") + " | " + (cm != null ? fmt(cm) : "") + " | " + sess + " | " + (dayLoad(d) ? fmt(dayLoad(d), 0) : "") + " | " + (dayContacts(d) || "") + " |");
   });
+  var fk = keys.filter(function (k) { return state.days[k].cibo; });
+  if (fk.length) {
+    L.push("");
+    L.push("## Cibo");
+    L.push("");
+    L.push("| Data | Colazione | Pranzo | Cena | Aggiunte | P | G | C | kcal |");
+    L.push("|---|---|---|---|---|---|---|---|---|");
+    fk.forEach(function (k) {
+      var f = dayFood(k);
+      L.push("| " + dmy(k) + " | " + SLOTS.map(function (s) { return slotText(k, s); }).join(" | ") + " | " + extrasText(k) + " | " + fmt(f.proj.p, 0) + " | " + fmt(f.proj.g, 0) + " | " + fmt(f.proj.c, 0) + " | " + fmt(f.proj.k, 0) + " |");
+    });
+    L.push("");
+    L.push("I pasti non segnati contano come da piano.");
+  }
+  var mw = weekOf(addDays(todayKey, 1));
+  L.push("");
+  L.push("## Menu dal " + dm(mw) + " al " + dmy(addDays(mw, 6)));
+  L.push("");
+  L.push("| Giorno | Colazione | Pranzo | Cena | P | G | C |");
+  L.push("|---|---|---|---|---|---|---|");
+  menuWeek(mw).d.forEach(function (x, i) {
+    var k = addDays(mw, i), m = dayPlanMacro(k);
+    L.push("| " + DOW[parseKey(k).getDay()] + " " + dm(k) + " | " + SLOTS.map(function (s) { return mealLabel(x[s.k]) || "—"; }).join(" | ") + " | " + fmt(m.p, 0) + " | " + fmt(m.g, 0) + " | " + fmt(m.c, 0) + " |");
+  });
   L.push("");
   L.push("## Riepilogo dell'ultima settimana");
   L.push("");
@@ -810,7 +1449,7 @@ function backupMd() {
   L.push("Non modificare il blocco qui sotto: la webapp lo rilegge per il ripristino.");
   L.push("");
   L.push("```json");
-  L.push(JSON.stringify({ v: 1, days: state.days }));
+  L.push(JSON.stringify({ v: 2, days: state.days, food: state.food }));
   L.push("```");
   return L.join("\n");
 }
@@ -856,7 +1495,7 @@ function restoreFrom(text) {
   if (start < 0 || end < 0) throw new Error("Nel testo non trovo il blocco dei dati.");
   var obj = JSON.parse(raw.slice(start, end + 1));
   if (!obj || typeof obj.days !== "object") throw new Error("Il blocco dei dati non è valido.");
-  return obj.days;
+  return { days: obj.days, food: obj.food && typeof obj.food === "object" ? obj.food : null };
 }
 
 /* ---------- Misura con la fascia ---------- */
@@ -1071,26 +1710,123 @@ $("restoreFile").addEventListener("change", function () {
 $("btnRestore").addEventListener("click", function () {
   var b = this, txt = $("restoreText").value;
   if (!txt.trim()) { toast("Incolla il backup o scegli il file"); return; }
-  var days;
-  try { days = restoreFrom(txt); } catch (e) { toast(e.message); return; }
+  var r;
+  try { r = restoreFrom(txt); } catch (e) { toast(e.message); return; }
   if (!b.classList.contains("armed")) {
     b.classList.add("armed"); b.textContent = "Sostituisce i dati attuali: tocca di nuovo";
     setTimeout(function () { b.classList.remove("armed"); b.textContent = "Ripristina dal testo incollato"; }, 4000);
     return;
   }
-  state.days = days; save(); $("restoreText").value = ""; $("restoreFile").value = "";
+  state.days = r.days;
+  if (r.food) { state.food = r.food; initFood(); }
+  save(); $("restoreText").value = ""; $("restoreFile").value = "";
   b.classList.remove("armed"); b.textContent = "Ripristina dal testo incollato";
-  renderAll(); toast("Ripristinati " + Object.keys(days).length + " giorni");
+  renderAll(); toast("Ripristinati " + Object.keys(r.days).length + " giorni");
 });
 
 $("setEmail").addEventListener("change", function () { state.settings.email = this.value.trim(); save(); });
 $("setSigla").addEventListener("input", function () { state.settings.sigla = this.value.trim(); save(); renderBackupInfo(); });
 
+/* ---------- Eventi: cibo ---------- */
+$("foodToday").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b || !b.dataset.st) return;
+  var slot = b.parentNode.dataset.slot, st = b.dataset.st, c = day(cur, true), plan = menuDay(cur)[slot];
+  c.cibo = c.cibo || {};
+  var L = c.cibo[slot];
+  if (L && L.st === st) delete c.cibo[slot];
+  else if (st === "ok") c.cibo[slot] = { st: "ok", id: plan, m: snap(mealMacro(plan)) };
+  else c.cibo[slot] = { st: st };
+  tidyCibo(cur); save(); renderFoodToday(); renderWeek();
+});
+$("foodToday").addEventListener("change", function (e) {
+  var s = e.target; if (!s.classList.contains("altsel")) return;
+  var c = day(cur, true); c.cibo = c.cibo || {};
+  c.cibo[s.dataset.slot] = s.value ? { st: "alt", id: s.value, m: snap(mealMacro(s.value)) } : { st: "alt" };
+  save(); renderFoodToday(); renderWeek();
+});
+$("xFood").addEventListener("change", syncXPlaceholder);
+$("btnX").addEventListener("click", function () {
+  var f = foodByVal($("xFood").value), q = num($("xQ").value);
+  if (!f) { toast("Scegli un alimento"); return; }
+  if (q === null && f.por) q = f.por;
+  if (q === null || q <= 0 || q > 3000) { toast("Scrivi i grammi"); return; }
+  var c = day(cur, true); c.cibo = c.cibo || {}; c.cibo.x = c.cibo.x || [];
+  c.cibo.x.push({ n: f.n, q: q, m: snap({ p: f.per.p * q / 100, g: f.per.g * q / 100, c: f.per.c * q / 100, k: f.per.k * q / 100 }) });
+  save(); $("xQ").value = ""; renderFoodToday(); renderWeek(); toast("Aggiunto: " + fmt(q, 0) + " g " + f.n);
+});
+$("foodExtra").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  var c = day(cur).cibo; if (!c || !c.x) return;
+  c.x.splice(Number(b.dataset.i), 1); tidyCibo(cur); save(); renderFoodToday(); renderWeek();
+});
+$("menuWeekSel").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  menuSel = addDays(weekOf(todayKey), 7 * Number(b.dataset.w)); renderMenu(); renderShop();
+});
+$("menuBox").addEventListener("change", function (e) {
+  var s = e.target; if (!s.dataset.slot) return;
+  var k = s.dataset.k, W = menuWeek(weekOf(k));
+  W.d[(parseKey(k).getDay() + 6) % 7][s.dataset.slot] = s.value; W.edited = true;
+  save(); renderFoodAll(); toast("Menu aggiornato");
+});
+$("btnReroll").addEventListener("click", function () {
+  var b = this, wk = menuSel, old = menuWeek(wk);
+  if (old.edited && !b.classList.contains("armed")) {
+    b.classList.add("armed"); b.textContent = "Perdi i cambi fatti a mano: tocca di nuovo";
+    setTimeout(function () { b.classList.remove("armed"); b.textContent = "Nuova proposta"; }, 4000);
+    return;
+  }
+  var kept = 0;
+  while (kept < 7 && addDays(wk, kept) <= todayKey) kept++;
+  if (kept === 7) { toast("Questa settimana è già passata"); return; }
+  // I giorni già passati restano; si cerca una proposta che non ripeta i loro pasti.
+  var nw, n = old.n || 0;
+  for (var t = 1; t <= 40; t++) {
+    nw = generateWeek(wk, n + t);
+    for (var i = 0; i < kept; i++) nw.d[i] = old.d[i];
+    if (weekOk(nw.d)) break;
+  }
+  state.food.menu[wk] = nw; save(); renderFoodAll(); toast(kept ? "Nuova proposta da " + DOW_LONG[parseKey(addDays(wk, kept)).getDay()] : "Nuova proposta");
+});
+$("shopBox").addEventListener("change", function (e) {
+  var c = e.target; if (!c.dataset.id) return;
+  var s = state.food.shop[menuSel] = state.food.shop[menuSel] || {};
+  if (c.checked) s[c.dataset.id] = 1; else delete s[c.dataset.id];
+  if (!Object.keys(s).length) delete state.food.shop[menuSel];
+  save(); c.closest("li").className = c.checked ? "done" : "";
+});
+$("btnShopCopy").addEventListener("click", function () { copyText(shopText(menuSel), "Lista copiata: incollala in Note o Promemoria"); });
+var LBL_FIELDS = { en: "fKcal", pro: "fPro", fat: "fFat", sat: "fSat", carb: "fCarb", zuc: "fSug", fib: "fFib", sale: "fSalt" };
+$("btnLbl").addEventListener("click", function () {
+  var r = parseLabel($("lblText").value), n = 0;
+  Object.keys(LBL_FIELDS).forEach(function (k) { if (r[k] != null) { $(LBL_FIELDS[k]).value = String(r[k]).replace(".", ","); n++; } });
+  toast(n ? "Letti " + n + " valori: controllali e scrivi il nome" : "Non trovo i valori: scrivili a mano");
+});
+$("btnLblClear").addEventListener("click", function () { $("lblText").value = ""; });
+$("btnFoodSave").addEventListener("click", function () {
+  var n = $("fName").value.trim(), p = num($("fPro").value), g = num($("fFat").value), c = num($("fCarb").value), k = num($("fKcal").value);
+  if (!n) { toast("Scrivi il nome"); return; }
+  if (p === null || g === null || c === null) { toast("Servono almeno proteine, grassi e carboidrati"); return; }
+  var calc = 4 * p + 9 * g + 4 * c + 2 * (num($("fFib").value) || 0);
+  var f = { id: "f" + Date.now().toString(36), n: n, p: p, g: g, c: c, k: Math.round(k !== null ? k : calc) };
+  [["s", "fSat"], ["z", "fSug"], ["fi", "fFib"], ["sa", "fSalt"], ["por", "fPor"]].forEach(function (x) { var v = num($(x[1]).value); if (v !== null && v >= 0) f[x[0]] = v; });
+  state.food.foods.push(f); save();
+  ["fName", "fKcal", "fPro", "fFat", "fSat", "fCarb", "fSug", "fFib", "fSalt", "fPor"].forEach(function (id) { $(id).value = ""; });
+  $("lblText").value = "";
+  renderFoods();
+  toast(k !== null && Math.abs(k - calc) > Math.max(25, k * 0.2) ? "Salvato, ma le kcal non tornano con i grammi: ricontrolla" : "Salvato: lo trovi in Aggiungi");
+});
+$("foodsList").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Sicuro?"; setTimeout(function () { b.classList.remove("armed"); b.textContent = "Togli"; }, 3000); return; }
+  state.food.foods.splice(Number(b.dataset.i), 1); save(); renderFoods();
+});
+
 var toastTimer = null;
 function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200); }
 
 /* ---------- Avvio ---------- */
-function renderAll() { renderDate(); renderForm(); renderLight(); renderCharts(); renderWeek(); renderBackupInfo(); }
+function renderAll() { renderDate(); renderForm(); renderLight(); renderFoodAll(); renderCharts(); renderWeek(); renderBackupInfo(); }
 
 $("setEmail").value = state.settings.email || "";
 $("setSigla").value = state.settings.sigla || "";
@@ -1098,9 +1834,13 @@ $("btNote").textContent = DEMO ? "Modalità prova: fascia simulata, tempi accorc
   : (btAvailable() ? "Metti la fascia inumidita, poi premi Misura." : "Questo browser non ha il Bluetooth per le pagine web. Su iPhone apri la webapp in Bluefy; intanto puoi inserire l'HRV a mano.");
 if (!btAvailable()) $("btnMeasure").disabled = true;
 renderAll();
-if (DEMO) window.__prova = { summaryText: summaryText, backupMd: backupMd, restoreFrom: restoreFrom, color: color };
+if (DEMO) window.__prova = { summaryText: summaryText, backupMd: backupMd, restoreFrom: restoreFrom, color: color, parseLabel: parseLabel,
+  generateWeek: generateWeek, mealMacro: mealMacro, dayPlanMacro: dayPlanMacro, shopText: shopText, MEALS: MEALS };
 document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible") { var nk = keyOf(new Date()); if (nk !== todayKey) { if (cur === todayKey) cur = nk; todayKey = nk; renderAll(); } }
+  if (document.visibilityState !== "visible") return;
+  var nk = keyOf(new Date());
+  if (nk !== todayKey) { if (cur === todayKey) cur = nk; todayKey = nk; menuSel = null; renderAll(); }
+  else { renderFoodBanner(); orderFood(); }
 });
 window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderCharts);
 })();
