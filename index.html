@@ -194,6 +194,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   </div>
 
   <div class="card">
+    <h3>Come stai</h3>
+    <p class="small muted">Da 1 a 5, dove 5 è il meglio. Rispondi d'istinto, in pochi secondi.</p>
+    <div id="wellBox"></div>
+    <p id="wellInfo" class="small"></p>
+  </div>
+
+  <div class="card">
     <div class="row between"><h3>Salto verticale</h3><span class="small muted">lunedì e mercoledì</span></div>
     <p class="small muted">3 salti con le mani sui fianchi, in centimetri. Conta la media.</p>
     <div class="row">
@@ -248,6 +255,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   <div class="card">
     <h3>Body Battery al risveglio</h3>
     <div id="chartBb"></div>
+  </div>
+  <div class="card">
+    <h3>Come stai (da 4 a 20)</h3>
+    <div id="chartWell"></div>
   </div>
   <div class="card">
     <h3>Carico (fatica × minuti)</h3>
@@ -309,6 +320,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
       </ul>
       <p><strong>Verde</strong>: nessun segnale, come da programma. <strong>Giallo</strong>: un segnale, il 4x4 con 3 ripetute. <strong>Rosso</strong>: media HRV sotto la fascia insieme alla FC alta, oppure 3 segnali, oppure 2 segnali per 2 giorni di fila. Il lunedì rosso il 4x4 va a giovedì mattina.</p>
       <p>Le prime 2–3 settimane la fascia HRV non c'è ancora (servono 14 misure): il semaforo usa solo FC a riposo e sonno. La Body Battery non entra nel semaforo.</p>
+    </details>
+    <details>
+      <summary>Come stai</summary>
+      <p>Quattro domande al mattino, da 1 a 5, dove 5 è il meglio: energia, qualità del sonno (come hai dormito, non quanto), muscoli (quanto sono indolenziti) e testa (stress e umore). Il totale va da 4 a 20.</p>
+      <p>È un dato diverso dalla fatica della seduta: dice come arrivi alla giornata. Negli studi le risposte soggettive seguono il carico di allenamento meglio di molti dati misurati. Per ora non entra nel semaforo: la webapp ti mostra solo quanto sei sopra o sotto la tua media.</p>
     </details>
     <details>
       <summary>Tendini</summary>
@@ -419,6 +435,17 @@ function valuesBetween(k, from, to, get) {
 }
 var getLn = function (d) { return d.hrv ? d.hrv.ln : null; };
 var getRhr = function (d) { return d.rhr != null ? d.rhr : null; };
+var WELL = [
+  { k: "en", t: "Energia", lo: "sfinito", hi: "pieno di energia" },
+  { k: "sl", t: "Sonno", lo: "pessimo", hi: "ottimo" },
+  { k: "mu", t: "Muscoli", lo: "molto indolenziti", hi: "nessun dolore" },
+  { k: "mo", t: "Testa", lo: "stressato, giù", hi: "sereno" }
+];
+function wellSum(d) {
+  var w = d.well; if (!w) return null;
+  var s = 0; for (var i = 0; i < WELL.length; i++) { if (w[WELL[i].k] == null) return null; s += w[WELL[i].k]; }
+  return s;
+}
 function cmjMean(d) { var a = (d.cmj || []).filter(function (x) { return x != null; }); return a.length ? mean(a) : null; }
 function dayLoad(d) { var s = 0; (d.sessions || []).forEach(function (x) { s += (x.min || 0) * (x.rpe || 0); }); return s; }
 function dayContacts(d) { var s = 0; (d.sessions || []).forEach(function (x) { s += x.cont || 0; }); return s; }
@@ -537,6 +564,7 @@ function renderForm() {
     tc.appendChild(b);
   }
   renderCmjInfo();
+  renderWell();
   renderHrvSaved();
   var dow = parseKey(cur).getDay();
   $("sType").value = DEFAULT_SESSION[dow];
@@ -575,6 +603,31 @@ function renderCmjInfo() {
   if (prev.length >= 2) { var base = mean(prev); t += " · tua media " + fmt(base) + " cm (" + (c >= base ? "+" : "") + fmt((c - base) / base * 100, 1) + "%)"; }
   else t += " · servono almeno 2 giorni di salti per il confronto";
   el.textContent = t;
+}
+
+function renderWell() {
+  var d = day(cur), w = d.well || {}, box = $("wellBox");
+  box.innerHTML = "";
+  WELL.forEach(function (q, idx) {
+    var wrap = document.createElement("div"); wrap.style.padding = "6px 0"; if (idx) wrap.style.borderTop = "1px solid var(--line)";
+    var head = document.createElement("div"); head.className = "row between";
+    var t = document.createElement("strong"); t.textContent = q.t;
+    var h = document.createElement("span"); h.className = "small muted"; h.textContent = "1 " + q.lo + " · 5 " + q.hi;
+    head.appendChild(t); head.appendChild(h);
+    var chips = document.createElement("div"); chips.className = "chips"; chips.style.marginTop = "6px";
+    for (var i = 1; i <= 5; i++) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = i; b.dataset.item = q.k; b.dataset.v = i;
+      if (w[q.k] === i) b.className = "on";
+      chips.appendChild(b);
+    }
+    wrap.appendChild(head); wrap.appendChild(chips); box.appendChild(wrap);
+  });
+  var s = wellSum(d), info = $("wellInfo");
+  if (s === null) { info.textContent = Object.keys(w).length ? "Rispondi a tutte e 4 per il totale." : ""; return; }
+  var prev = valuesBetween(cur, -14, -1, wellSum);
+  var txt = "Totale " + s + " su 20";
+  if (prev.length >= 5) { var m = mean(prev), diff = s - m; txt += " · tua media " + fmt(m) + " (" + (diff >= 0 ? "+" : "") + fmt(diff) + ")"; if (diff <= -3) txt += ": oggi sei sotto il tuo solito"; }
+  info.textContent = txt;
 }
 
 function renderSessions() {
@@ -664,6 +717,7 @@ function renderCharts() {
     : "La fascia compare dopo 14 misure (ora " + b.n + ").";
   chart($("chartRhr"), { keys: keys, label: "FC a riposo", series: [{ data: keys.map(function (k) { return day(k).rhr != null ? day(k).rhr : null; }), color: "--accent", dots: true }] });
   chart($("chartBb"), { keys: keys, label: "Body Battery al risveglio", series: [{ data: keys.map(function (k) { return day(k).bb != null ? day(k).bb : null; }), color: "--accent", dots: true }] });
+  chart($("chartWell"), { keys: keys, label: "Come stai, totale da 4 a 20", series: [{ data: keys.map(function (k) { return wellSum(day(k)); }), color: "--accent", dots: true }] });
   chart($("chartLoad"), { keys: keys, label: "Carico giornaliero", bars: true, zero: true, series: [{ data: keys.map(function (k) { return dayLoad(day(k)) || null; }), color: "--accent" }] });
   var w = weekStats(cur);
   $("loadInfo").textContent = "Ultimi 7 giorni: " + fmt(w.load, 0) + (w.prevLoad ? " (7 giorni prima " + fmt(w.prevLoad, 0) + ", " + (w.load >= w.prevLoad ? "+" : "") + fmt((w.load - w.prevLoad) / w.prevLoad * 100, 0) + "%)" : "") + " · contatti di pliometria " + w.cont + ".";
@@ -678,22 +732,23 @@ function weekStats(k) {
   var rhr = keys.map(function (kk) { return getRhr(day(kk)); }).filter(function (v) { return v != null; });
   var sl = keys.map(function (kk) { return day(kk).sleep; }).filter(function (v) { return v != null; });
   var bb = keys.map(function (kk) { return day(kk).bb; }).filter(function (v) { return v != null; });
+  var wl = keys.map(function (kk) { return wellSum(day(kk)); }).filter(function (v) { return v != null; });
   return { keys: keys, load: load, prevLoad: prevLoad, cont: cont, counts: counts,
-    hrv: hrv.length ? Math.exp(mean(hrv)) : null, rhr: mean(rhr), sleep: mean(sl), bb: mean(bb) };
+    hrv: hrv.length ? Math.exp(mean(hrv)) : null, rhr: mean(rhr), sleep: mean(sl), bb: mean(bb), well: mean(wl) };
 }
 
 function renderWeek() {
   var w = weekStats(cur), t = $("weekTable");
-  var html = "<thead><tr><th>Giorno</th><th></th><th>HRV</th><th>FC</th><th>Sonno</th><th>BB</th><th>Tend.</th><th>Salto</th><th>Carico</th></tr></thead><tbody>";
+  var html = "<thead><tr><th>Giorno</th><th></th><th>HRV</th><th>FC</th><th>Sonno</th><th>BB</th><th>Stai</th><th>Tend.</th><th>Salto</th><th>Carico</th></tr></thead><tbody>";
   w.keys.forEach(function (k) {
     var d = day(k), c = color(k).c, cm = cmjMean(d);
     html += "<tr><td>" + DOW[parseKey(k).getDay()] + " " + dm(k) + "</td><td><span class='sdot " + (c === "none" ? "" : c) + "'></span></td>" +
       "<td>" + (d.hrv ? fmt(d.hrv.rmssd, 0) : "–") + "</td><td>" + (d.rhr != null ? d.rhr : "–") + "</td><td>" + fmtSleep(d.sleep) + "</td>" +
-      "<td>" + (d.bb != null ? d.bb : "–") + "</td><td>" + (d.tend != null ? d.tend : "–") + "</td><td>" + (cm != null ? fmt(cm) : "–") + "</td><td>" + (dayLoad(d) ? fmt(dayLoad(d), 0) : "–") + "</td></tr>";
+      "<td>" + (d.bb != null ? d.bb : "–") + "</td><td>" + (wellSum(d) != null ? wellSum(d) : "–") + "</td><td>" + (d.tend != null ? d.tend : "–") + "</td><td>" + (cm != null ? fmt(cm) : "–") + "</td><td>" + (dayLoad(d) ? fmt(dayLoad(d), 0) : "–") + "</td></tr>";
   });
   html += "</tbody>";
   t.innerHTML = html;
-  $("weekInfo").textContent = "Medie: HRV " + fmt(w.hrv, 0) + " ms · FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0) +
+  $("weekInfo").textContent = "Medie: HRV " + fmt(w.hrv, 0) + " ms · FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0) + " · come stai " + fmt(w.well) + "/20" +
     ". Giorni: " + w.counts.green + " verdi, " + w.counts.yellow + " gialli, " + w.counts.red + " rossi.";
 }
 
@@ -714,6 +769,7 @@ function summaryText() {
     if (d.rhr != null) p.push("FC riposo " + d.rhr);
     if (d.sleep != null) p.push("sonno " + fmtSleep(d.sleep));
     if (d.bb != null) p.push("Body Battery " + d.bb);
+    if (wellSum(d) != null) p.push("come stai " + wellSum(d) + "/20 (energia " + d.well.en + ", sonno " + d.well.sl + ", muscoli " + d.well.mu + ", testa " + d.well.mo + ")");
     if (d.tend != null) p.push("tendini " + d.tend);
     if (cmjMean(d) != null) p.push("salto " + fmt(cmjMean(d)) + " cm");
     lines.push("  " + (p.length ? p.join(" · ") : "nessun dato del mattino"));
@@ -723,7 +779,7 @@ function summaryText() {
   lines.push("");
   lines.push("Media 7 giorni");
   lines.push("  HRV " + fmt(w.hrv, 0) + " ms" + (b.ready ? " (fascia " + fmt(Math.exp(b.lo), 0) + "–" + fmt(Math.exp(b.hi), 0) + ")" : " (fascia in costruzione, " + b.n + "/14)"));
-  lines.push("  FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0));
+  lines.push("  FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0) + " · come stai " + fmt(w.well) + "/20");
   lines.push("  Carico " + fmt(w.load, 0) + (w.prevLoad ? " (settimana prima " + fmt(w.prevLoad, 0) + ")" : "") + " · contatti " + w.cont);
   lines.push("  Giorni: " + w.counts.green + " verdi, " + w.counts.yellow + " gialli, " + w.counts.red + " rossi");
   return lines.join("\n");
@@ -734,13 +790,13 @@ function backupMd() {
   var L = [];
   L.push("# Backup dati salute — " + dmy(todayKey));
   L.push("");
-  L.push("| Data | Semaforo | HRV (ms) | FC riposo | Sonno | Body Battery | Tendini | Salto (cm) | Sedute | Carico | Contatti |");
-  L.push("|---|---|---|---|---|---|---|---|---|---|---|");
+  L.push("| Data | Semaforo | HRV (ms) | FC riposo | Sonno | Body Battery | Come stai | Tendini | Salto (cm) | Sedute | Carico | Contatti |");
+  L.push("|---|---|---|---|---|---|---|---|---|---|---|---|");
   keys.forEach(function (k) {
     var d = day(k), cm = cmjMean(d);
     var sess = (d.sessions || []).map(function (s) { return s.type + " " + s.min + "′×" + fmt(s.rpe); }).join(", ");
     L.push("| " + dmy(k) + " | " + LABEL[color(k).c] + " | " + (d.hrv ? fmt(d.hrv.rmssd, 0) : "") + " | " + (d.rhr != null ? d.rhr : "") + " | " + (d.sleep != null ? fmtSleep(d.sleep) : "") +
-      " | " + (d.bb != null ? d.bb : "") + " | " + (d.tend != null ? d.tend : "") + " | " + (cm != null ? fmt(cm) : "") + " | " + sess + " | " + (dayLoad(d) ? fmt(dayLoad(d), 0) : "") + " | " + (dayContacts(d) || "") + " |");
+      " | " + (d.bb != null ? d.bb : "") + " | " + (wellSum(d) != null ? wellSum(d) + "/20" : "") + " | " + (d.tend != null ? d.tend : "") + " | " + (cm != null ? fmt(cm) : "") + " | " + sess + " | " + (dayLoad(d) ? fmt(dayLoad(d), 0) : "") + " | " + (dayContacts(d) || "") + " |");
   });
   L.push("");
   L.push("## Riepilogo dell'ultima settimana");
@@ -944,6 +1000,13 @@ $("tendChips").addEventListener("click", function (e) {
   var v = Number(b.dataset.v), d = day(cur);
   setField("tend", d.tend === v ? null : v);
   Array.prototype.forEach.call(this.children, function (c) { c.className = (day(cur).tend === Number(c.dataset.v)) ? "on" : ""; });
+});
+$("wellBox").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  var d = day(cur, true), w = d.well || {}, k = b.dataset.item, v = Number(b.dataset.v);
+  if (w[k] === v) delete w[k]; else w[k] = v;
+  if (Object.keys(w).length) d.well = w; else delete d.well;
+  cleanDay(cur); save(); renderWell(); renderLight(); renderCharts(); renderWeek();
 });
 ["cmj1", "cmj2", "cmj3"].forEach(function (id) {
   $(id).addEventListener("change", function () {
