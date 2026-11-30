@@ -1,0 +1,10 @@
+# Recupero
+
+Webapp personale per il controllo del recupero al mattino: HRV misurata con una fascia cardio Bluetooth (rMSSD su 1 minuto), FC a riposo, sonno, Body Battery, tendini, salto verticale e carico delle sedute. Mostra un semaforo verde, giallo o rosso e l'andamento delle ultime settimane.
+
+- Un solo file, `index.html`, senza dipendenze esterne.
+- I dati restano nel browser del telefono (localStorage). Il backup si invia via mail come file `.md`.
+- Su iPhone il Web Bluetooth funziona in Bluefy, non in Safari.
+- Aggiungendo `#demo` all'indirizzo si prova con una fascia simulata e tempi accorciati.
+
+Non è un dispositivo medico.

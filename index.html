@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5ee">
+<title>Recupero</title>
+<style>
+/* Una scheda sola: semaforo in alto, poi i campi del mattino, le sedute, l'andamento e i dati. Tutto resta nel telefono. */
+:root {
+  --bg: #f3f5ee; --surface: #ffffff; --ink: #1b1f16; --muted: #5a6152; --line: #dce0d3;
+  --accent: #4d6a1c; --accent-soft: #e5ecd4;
+  --green: #2f7d4f; --yellow: #b07d00; --red: #b03a2a; --grey: #8a9180;
+  --band: rgba(77,106,28,0.13);
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121510; --surface: #1b1f18; --ink: #e8ebe1; --muted: #a4aa98; --line: #2f352a;
+    --accent: #a8c45c; --accent-soft: #283219;
+    --green: #6cc48f; --yellow: #e2b65a; --red: #ec7f6c; --grey: #8a9180;
+    --band: rgba(168,196,92,0.16);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.45; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 56px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; }
+h3 { font-size: 17px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+header { padding: 18px 0 6px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.datenav { display: flex; align-items: center; gap: 6px; }
+.datenav span { font-weight: 700; min-width: 128px; text-align: center; font-variant-numeric: tabular-nums; }
+
+nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin: 6px -16px 0; padding: 8px 16px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+nav::-webkit-scrollbar { display: none; }
+nav a { flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 700; }
+
+section { scroll-margin-top: 64px; margin-top: 26px; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+
+button { font: inherit; font-size: 16px; font-weight: 700; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+button.small { min-height: 36px; font-size: 14px; padding: 0 12px; }
+button.icon { width: 40px; min-height: 40px; padding: 0; }
+button.armed { border-color: var(--red); color: var(--red); }
+button:disabled { opacity: 0.45; cursor: default; }
+
+label.field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+label.field:first-of-type { border-top: 0; }
+label.field .hint { display: block; font-size: 13px; color: var(--muted); }
+input[type=text], input[type=number], input[type=email], select, textarea {
+  font: inherit; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px;
+}
+input.num { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+textarea { width: 100%; min-height: 90px; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-width: 40px; min-height: 40px; padding: 0 10px; font-size: 15px; }
+.chips button.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+
+/* Semaforo */
+.light { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; }
+.dot { width: 64px; height: 64px; border-radius: 50%; background: var(--grey); box-shadow: inset 0 0 0 4px rgba(0,0,0,0.06); }
+.dot.green { background: var(--green); } .dot.yellow { background: var(--yellow); } .dot.red { background: var(--red); }
+.light .lbl { font-size: 22px; font-weight: 800; }
+ul.plain { list-style: none; margin: 0; padding: 0; }
+ul.reasons li { padding: 4px 0 4px 16px; position: relative; font-size: 15px; }
+ul.reasons li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.advice { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+.plan { font-size: 15px; }
+.tag { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 700; border: 1px solid var(--line); }
+.tag.ok { color: var(--green); border-color: var(--green); }
+.tag.warn { color: var(--yellow); border-color: var(--yellow); }
+.tag.bad { color: var(--red); border-color: var(--red); }
+
+/* Misura */
+.big { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.4s linear; }
+
+/* Sedute */
+.sess { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.sess:first-child { border-top: 0; }
+.formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.formgrid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.formgrid input, .formgrid select { width: 100%; }
+
+/* Grafici e tabella */
+svg.chart { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 6px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 700; border-top: 0; }
+.sdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--grey); vertical-align: middle; }
+.sdot.green { background: var(--green); } .sdot.yellow { background: var(--yellow); } .sdot.red { background: var(--red); }
+
+details { border-top: 1px solid var(--line); padding: 10px 0; }
+details:first-of-type { border-top: 0; }
+summary { font-weight: 700; cursor: pointer; }
+details p, details ul { margin-top: 8px; font-size: 15px; }
+details ul { padding-left: 18px; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 15px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 10; max-width: calc(100% - 32px); text-align: center; }
+.toast.show { opacity: 1; }
+.banner { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+.hidden { display: none !important; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Recupero</h1>
+  <div class="datenav">
+    <button class="icon" id="prevDay" aria-label="Giorno precedente">‹</button>
+    <span id="dateLabel">—</span>
+    <button class="icon" id="nextDay" aria-label="Giorno successivo">›</button>
+  </div>
+</header>
+
+<nav aria-label="Sezioni">
+  <a href="#oggi">Oggi</a>
+  <a href="#sedute">Sedute</a>
+  <a href="#andamento">Andamento</a>
+  <a href="#settimana">Settimana</a>
+  <a href="#dati">Dati</a>
+  <a href="#guida">Guida</a>
+</nav>
+
+<div id="backupBanner" class="banner hidden" style="margin-top:14px"></div>
+
+<!-- OGGI -->
+<section id="oggi">
+  <div class="card">
+    <div class="light">
+      <div class="dot" id="dot"></div>
+      <div>
+        <div class="lbl" id="lightLabel">—</div>
+        <div class="plan muted" id="planToday"></div>
+      </div>
+    </div>
+    <ul class="plain reasons" id="reasons"></ul>
+    <div class="advice" id="advice"></div>
+    <div class="row" id="plyoRow"></div>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h3>HRV con la fascia</h3><span class="small muted" id="hrvSaved"></span></div>
+    <p class="small muted" id="btNote"></p>
+    <div id="measureIdle">
+      <div class="row">
+        <button class="primary" id="btnMeasure">Misura</button>
+        <span class="small muted">Prima della posizione dell'elefante: sdraiato o seduto, fermo.</span>
+      </div>
+    </div>
+    <div id="measureRun" class="hidden">
+      <div class="row between"><span id="phaseLabel">Collegamento…</span><span class="big" id="liveHr">–</span></div>
+      <div class="bar"><i id="phaseBar"></i></div>
+      <div class="row between small muted"><span id="phaseTime"></span><span>battiti al minuto</span></div>
+      <button class="small" id="btnStop">Annulla</button>
+    </div>
+    <div id="measureResult" class="hidden"></div>
+    <details>
+      <summary>Inserisci a mano</summary>
+      <p class="small muted">Se misuri con un'altra app: scrivi l'rMSSD in millisecondi.</p>
+      <div class="row" style="margin-top:8px"><input class="num" id="manualRmssd" type="number" inputmode="decimal" min="5" max="250" step="0.1" placeholder="ms"><button class="small" id="btnManual">Salva</button></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h3>Mattina</h3>
+    <label class="field"><span>FC a riposo<span class="hint">Dal widget dell'Instinct</span></span><input class="num" id="rhr" type="number" inputmode="numeric" min="30" max="120" placeholder="bpm"></label>
+    <label class="field"><span>Sonno<span class="hint">Ore, per esempio 7,5 oppure 7:30</span></span><input class="num" id="sleep" type="text" inputmode="decimal" placeholder="ore"></label>
+    <label class="field"><span>Body Battery<span class="hint">Al risveglio, da 0 a 100. Facoltativa</span></span><input class="num" id="bb" type="number" inputmode="numeric" min="0" max="100" placeholder="0–100"></label>
+    <div class="field" style="display:block;border-top:1px solid var(--line);padding-top:8px">
+      <span>Tendini al primo passo<span class="hint" style="display:block;font-size:13px;color:var(--muted)">Achille e rotuleo: 0 niente, 10 il peggio</span></span>
+      <div class="chips" id="tendChips" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h3>Salto verticale</h3><span class="small muted">lunedì e mercoledì</span></div>
+    <p class="small muted">3 salti con le mani sui fianchi, in centimetri. Conta la media.</p>
+    <div class="row">
+      <input class="num" id="cmj1" type="number" inputmode="decimal" step="0.1" placeholder="cm">
+      <input class="num" id="cmj2" type="number" inputmode="decimal" step="0.1" placeholder="cm">
+      <input class="num" id="cmj3" type="number" inputmode="decimal" step="0.1" placeholder="cm">
+    </div>
+    <p id="cmjInfo" class="small"></p>
+  </div>
+
+  <div class="card">
+    <h3>Note</h3>
+    <textarea id="note" placeholder="Alcol, cena tardiva, influenza in arrivo, stress…"></textarea>
+  </div>
+</section>
+
+<!-- SEDUTE -->
+<section id="sedute">
+  <h2>Sedute del giorno</h2>
+  <div class="card">
+    <div id="sessList"><p class="small muted">Nessuna seduta.</p></div>
+    <div class="formgrid">
+      <label>Tipo<select id="sType">
+        <option>4x4</option><option>Upper A</option><option>Upper B</option><option>Lower A</option><option>Lower B</option>
+        <option>Circuito</option><option>Reformer</option><option>Corsa facile</option><option>Altro</option>
+      </select></label>
+      <label>Minuti<input id="sMin" type="number" inputmode="numeric" min="1" max="300" placeholder="min"></label>
+      <label>Fatica 0–10<input id="sRpe" type="number" inputmode="decimal" min="0" max="10" step="0.5" placeholder="0–10"></label>
+      <label>Contatti di pliometria<input id="sCont" type="number" inputmode="numeric" min="0" max="600" placeholder="0"></label>
+    </div>
+    <p class="small muted">Nei giorni upper, se lasci vuoti i contatti contano 108. Scrivi 0 se non hai fatto pliometria.</p>
+    <div>
+    </div>
+    <button class="primary" id="btnAddSess">Aggiungi seduta</button>
+    <p class="small muted">Il voto alla fatica dallo a 10–30 minuti dalla fine: quanto è stata dura la seduta nel complesso.</p>
+  </div>
+</section>
+
+<!-- ANDAMENTO -->
+<section id="andamento">
+  <h2>Andamento, ultimi 28 giorni</h2>
+  <div class="card">
+    <h3>HRV (rMSSD)</h3>
+    <div id="chartHrv"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>media 7 giorni</span><span><i style="background:var(--muted)"></i>misura del giorno</span><span><i style="background:var(--band);height:10px"></i>la tua fascia</span></div>
+    <p class="small muted" id="bandInfo"></p>
+  </div>
+  <div class="card">
+    <h3>FC a riposo</h3>
+    <div id="chartRhr"></div>
+  </div>
+  <div class="card">
+    <h3>Body Battery al risveglio</h3>
+    <div id="chartBb"></div>
+  </div>
+  <div class="card">
+    <h3>Carico (fatica × minuti)</h3>
+    <div id="chartLoad"></div>
+    <p class="small" id="loadInfo"></p>
+  </div>
+</section>
+
+<!-- SETTIMANA -->
+<section id="settimana">
+  <h2>Gli ultimi 7 giorni</h2>
+  <div class="card">
+    <div class="tablewrap"><table id="weekTable"></table></div>
+    <p class="small" id="weekInfo"></p>
+  </div>
+</section>
+
+<!-- DATI -->
+<section id="dati">
+  <h2>Backup e impostazioni</h2>
+  <div class="card">
+    <h3>Backup via mail</h3>
+    <p class="small muted">Nel testo il riepilogo della settimana, in allegato il file .md con tutti i dati. Si apre la condivisione: scegli Mail e premi Invia.</p>
+    <button class="primary" id="btnBackup">Invia backup</button>
+    <div class="row">
+      <button class="small" id="btnMailText">Solo riepilogo via mail</button>
+      <button class="small" id="btnCopy">Copia backup</button>
+    </div>
+    <p class="small muted" id="lastBackup"></p>
+  </div>
+  <div class="card">
+    <h3>Ripristina</h3>
+    <p class="small muted">Scegli il file .md del backup, oppure incolla il testo della mail.</p>
+    <input type="file" id="restoreFile" accept=".md,.txt,.json,text/markdown,text/plain">
+    <textarea id="restoreText" placeholder="Incolla qui il backup"></textarea>
+    <button id="btnRestore">Ripristina dal testo incollato</button>
+  </div>
+  <div class="card">
+    <h3>Impostazioni</h3>
+    <p class="small muted">Restano solo su questo telefono: non sono nel codice della webapp.</p>
+    <label class="field"><span>La tua email</span><input id="setEmail" type="email" autocomplete="email" placeholder="nome@esempio.it" style="width:210px"></label>
+    <label class="field"><span>Sigla nell'oggetto<span class="hint">Per esempio le tue iniziali</span></span><input id="setSigla" type="text" maxlength="12" style="width:96px"></label>
+    <p class="small muted" id="subjPreview"></p>
+  </div>
+</section>
+
+<!-- GUIDA -->
+<section id="guida">
+  <h2>Guida</h2>
+  <div class="card">
+    <details>
+      <summary>Il semaforo</summary>
+      <p>Un colore al giorno, per decidere quanto spingere. Mette insieme quattro segnali:</p>
+      <ul>
+        <li><strong>HRV di oggi</strong> molto sotto la tua media (oltre 1 deviazione standard).</li>
+        <li><strong>Media HRV dei 7 giorni</strong> sotto la tua fascia normale.</li>
+        <li><strong>FC a riposo</strong> di 5 battiti o più sopra la media della settimana prima.</li>
+        <li><strong>Sonno</strong> sotto le 7 ore.</li>
+      </ul>
+      <p><strong>Verde</strong>: nessun segnale, come da programma. <strong>Giallo</strong>: un segnale, il 4x4 con 3 ripetute. <strong>Rosso</strong>: media HRV sotto la fascia insieme alla FC alta, oppure 3 segnali, oppure 2 segnali per 2 giorni di fila. Il lunedì rosso il 4x4 va a giovedì mattina.</p>
+      <p>Le prime 2–3 settimane la fascia HRV non c'è ancora (servono 14 misure): il semaforo usa solo FC a riposo e sonno. La Body Battery non entra nel semaforo.</p>
+    </details>
+    <details>
+      <summary>Tendini</summary>
+      <p>Al primo passo giù dal letto, un voto da 0 a 10 alla rigidità o al fastidio del tendine d'Achille (dietro la caviglia) e del tendine rotuleo (sotto la rotula). Conta il peggiore dei due.</p>
+      <p>Pliometria e corsa caricano i tendini, che reagiscono lentamente: la rigidità del mattino dopo è il primo segnale di troppo carico. Deve restare vicino a 0. A 3 o più, oppure in salita da un giorno all'altro, riduci la pliometria.</p>
+    </details>
+    <details>
+      <summary>Salto</summary>
+      <p>Lunedì e mercoledì, dopo il riscaldamento e prima della pliometria: 3 salti verticali da fermo, mani sui fianchi, discesa rapida e salto al massimo. 30 secondi tra un salto e l'altro.</p>
+      <p>Misuralo sempre allo stesso modo: con un'app come My Jump, oppure con un segno sul muro. Quando muscoli e sistema nervoso sono stanchi il salto cala prima che tu te ne accorga. Oltre il 5% sotto la tua media: quel giorno dimezza i contatti.</p>
+    </details>
+    <details>
+      <summary>Fatica e carico</summary>
+      <p>A 10–30 minuti dalla fine di ogni seduta, un voto da 0 a 10 a quanto è stata dura nel complesso: 0 riposo, 3 moderata, 5 dura, 7 molto dura, 10 il massimo. Il voto per i minuti dà il carico della seduta: per esempio un Upper di 60 minuti a 7 vale 420.</p>
+      <p>L'Instinct il carico non lo calcola. La somma della settimana mostra quando il lavoro sale: nelle settimane con un salto grande, guarda il semaforo con più attenzione.</p>
+    </details>
+    <details>
+      <summary>La misura con la fascia</summary>
+      <p>Appena sveglio, dopo il bagno. Inumidisci gli elettrodi, metti la fascia, sdraiati o siediti e premi Misura. La webapp aspetta 45 secondi che il battito si assesti, poi registra 1 minuto e calcola l'rMSSD, scartando i battiti anomali. Sempre stessa ora e stessa posizione.</p>
+      <p>Su iPhone il Bluetooth funziona solo in Bluefy, non in Safari.</p>
+    </details>
+  </div>
+  <p class="small muted">I dati restano solo in questo browser. Fai il backup una volta a settimana. Indicazioni generali per una persona sana, non un dispositivo medico.</p>
+</section>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+"use strict";
+
+/* ---------- Costanti ---------- */
+var KEY = "recupero-v1";
+var DEMO = location.hash === "#demo";
+var SETTLE_S = DEMO ? 4 : 45;
+var RECORD_S = DEMO ? 8 : 60;
+var DOW = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
+var DOW_LONG = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+var PLAN = {
+  1: "4x4 al mattino · sera Upper A + pliometria",
+  2: "Sera Lower A",
+  3: "Sera Upper B + pliometria",
+  4: "Reformer 20–21",
+  5: "Sera Lower B",
+  6: "Circuito a metà mattina",
+  0: "Riposo · backup della settimana"
+};
+var DEFAULT_SESSION = { 1: "Upper A", 2: "Lower A", 3: "Upper B", 4: "Reformer", 5: "Lower B", 6: "Circuito", 0: "Altro" };
+
+/* ---------- Dati ---------- */
+var state = load();
+function load() {
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.days) { s.settings = s.settings || {}; return s; }
+  } catch (e) {}
+  return { v: 1, settings: {}, days: {} };
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Non riesco a salvare: memoria del browser non disponibile"); }
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+/* ---------- Date ---------- */
+function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function parseKey(k) { var p = k.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function addDays(k, n) { var d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); }
+function dmy(k) { var d = parseKey(k); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear(); }
+function dm(k) { var d = parseKey(k); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1); }
+var todayKey = keyOf(new Date());
+var cur = todayKey;
+
+function day(k, create) {
+  if (!state.days[k] && create) state.days[k] = {};
+  return state.days[k] || {};
+}
+
+/* ---------- Numeri ---------- */
+function num(v) {
+  if (v === null || v === undefined) return null;
+  var s = String(v).trim().replace(",", ".");
+  if (s === "") return null;
+  var n = Number(s);
+  return isFinite(n) ? n : null;
+}
+function parseSleep(v) {
+  var s = String(v || "").trim().toLowerCase().replace(",", ".");
+  if (!s) return null;
+  var m = s.match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})?\s*m?$/);
+  if (m) return Number(m[1]) + (m[2] ? Number(m[2]) / 60 : 0);
+  var n = Number(s);
+  return isFinite(n) && n >= 0 && n <= 16 ? n : null;
+}
+function fmt(n, d) {
+  if (n === null || n === undefined || !isFinite(n)) return "–";
+  return n.toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: d === undefined ? 1 : d });
+}
+function fmtSleep(h) { if (h == null) return "–"; var hh = Math.floor(h), mm = Math.round((h - hh) * 60); if (mm === 60) { hh++; mm = 0; } return hh + ":" + pad(mm); }
+function mean(a) { if (!a.length) return null; var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
+function sd(a) { if (a.length < 2) return null; var m = mean(a), s = 0; for (var i = 0; i < a.length; i++) s += (a[i] - m) * (a[i] - m); return Math.sqrt(s / (a.length - 1)); }
+function median(a) { if (!a.length) return null; var b = a.slice().sort(function (x, y) { return x - y; }); var h = Math.floor(b.length / 2); return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; }
+function valuesBetween(k, from, to, get) {
+  var out = [];
+  for (var i = from; i <= to; i++) { var v = get(day(addDays(k, i))); if (v !== null && v !== undefined && isFinite(v)) out.push(v); }
+  return out;
+}
+var getLn = function (d) { return d.hrv ? d.hrv.ln : null; };
+var getRhr = function (d) { return d.rhr != null ? d.rhr : null; };
+function cmjMean(d) { var a = (d.cmj || []).filter(function (x) { return x != null; }); return a.length ? mean(a) : null; }
+function dayLoad(d) { var s = 0; (d.sessions || []).forEach(function (x) { s += (x.min || 0) * (x.rpe || 0); }); return s; }
+function dayContacts(d) { var s = 0; (d.sessions || []).forEach(function (x) { s += x.cont || 0; }); return s; }
+
+/* ---------- Semaforo ---------- */
+function band(k) {
+  var base = valuesBetween(k, -60, -1, getLn);
+  if (base.length < 14) return { ready: false, n: base.length };
+  var m = mean(base), s = sd(base) || 0;
+  return { ready: true, n: base.length, mean: m, sd: s, lo: m - 0.5 * s, hi: m + 0.5 * s };
+}
+function signals(k) {
+  var d = day(k), out = [], b = band(k), has = false;
+  var avg7v = valuesBetween(k, -6, 0, getLn), avg7 = avg7v.length >= 3 ? mean(avg7v) : null;
+  if (d.hrv) {
+    has = true;
+    if (b.ready && d.hrv.ln < b.mean - b.sd) out.push({ id: "hrv", t: "HRV di oggi molto sotto la tua media" });
+  }
+  if (b.ready && avg7 !== null && avg7 < b.lo) out.push({ id: "avg7", t: "Media HRV dei 7 giorni sotto la tua fascia" });
+  var rhrBase = valuesBetween(k, -7, -1, getRhr), rb = rhrBase.length >= 4 ? mean(rhrBase) : null;
+  if (d.rhr != null) {
+    has = true;
+    if (rb !== null && d.rhr - rb >= 5) out.push({ id: "rhr", t: "FC a riposo " + fmt(d.rhr - rb, 0) + " battiti sopra la tua media" });
+  }
+  if (d.sleep != null) {
+    has = true;
+    if (d.sleep < 7) out.push({ id: "sleep", t: "Sonno sotto le 7 ore (" + fmtSleep(d.sleep) + ")" });
+  }
+  return { has: has, list: out, band: b, avg7: avg7, rhrBase: rb };
+}
+function color(k) {
+  var s = signals(k);
+  if (!s.has) return { c: "none", s: s };
+  var ids = s.list.map(function (x) { return x.id; });
+  var y = signals(addDays(k, -1));
+  var red = (ids.indexOf("avg7") >= 0 && ids.indexOf("rhr") >= 0) || ids.length >= 3 || (ids.length >= 2 && y.has && y.list.length >= 2);
+  return { c: red ? "red" : (ids.length ? "yellow" : "green"), s: s };
+}
+var LABEL = { green: "Verde", yellow: "Giallo", red: "Rosso", none: "Mancano i dati" };
+
+function advice(k, c) {
+  var dow = parseKey(k).getDay();
+  var redDays = 0;
+  for (var i = 0; i <= 3; i++) if (color(addDays(k, -i)).c === "red") redDays++;
+  if (c === "none") return "Inserisci HRV, FC a riposo e sonno per avere il colore di oggi.";
+  if (c === "green") return dow === 1 ? "Come da programma: 4x4 completo, 4 ripetute all'85–95%." : "Come da programma.";
+  if (c === "yellow") {
+    if (dow === 1) return "4x4 con 3 ripetute, oppure 4 restando sull'85–90%.";
+    if (dow === 4) return "Se devi recuperare il 4x4 del lunedì: 3 ripetute.";
+    return "Allenamento come da programma, senza forzare. Stasera a letto presto.";
+  }
+  var txt;
+  if (dow === 1) txt = "Niente 4x4 oggi: 30–40 minuti facili, oppure riposo. Il 4x4 va a giovedì mattina.";
+  else if (dow === 4) txt = "Se il 4x4 del lunedì era rimandato, questa settimana saltalo.";
+  else txt = "Seduta più leggera: 2 serie invece di 3, pliometria dimezzata.";
+  if (redDays >= 3) txt += " Rosso per più giorni: settimana di scarico (2 serie invece di 3, niente 4x4, pliometria dimezzata).";
+  return txt;
+}
+
+function plyo(k) {
+  var d = day(k), y = day(addDays(k, -1)), out = [];
+  if (d.tend != null) {
+    if (d.tend >= 3) out.push({ lvl: "bad", t: "Tendini a " + d.tend + ": riduci la pliometria" });
+    else if (y.tend != null && d.tend > y.tend && d.tend >= 2) out.push({ lvl: "warn", t: "Tendini in salita: attenzione alla pliometria" });
+  }
+  var c = cmjMean(d);
+  if (c !== null) {
+    var prev = [];
+    for (var i = 1; i <= 60 && prev.length < 6; i++) { var v = cmjMean(day(addDays(k, -i))); if (v !== null) prev.push(v); }
+    if (prev.length >= 2) {
+      var base = mean(prev), drop = (base - c) / base * 100;
+      if (drop > 5) out.push({ lvl: "bad", t: "Salto " + fmt(drop, 0) + "% sotto la media: dimezza i contatti" });
+    }
+  }
+  if (!out.length && (d.tend != null || c !== null)) out.push({ lvl: "ok", t: "Pliometria piena" });
+  return out;
+}
+
+/* ---------- Rendering: oggi ---------- */
+var $ = function (id) { return document.getElementById(id); };
+
+function renderDate() {
+  var d = parseKey(cur);
+  $("dateLabel").textContent = (cur === todayKey ? "Oggi" : DOW[d.getDay()]) + " " + dm(cur);
+  $("nextDay").disabled = cur >= todayKey;
+}
+
+function renderLight() {
+  var r = color(cur), dot = $("dot");
+  dot.className = "dot" + (r.c !== "none" ? " " + r.c : "");
+  $("lightLabel").textContent = LABEL[r.c];
+  var dow = parseKey(cur).getDay();
+  $("planToday").textContent = DOW_LONG[dow].charAt(0).toUpperCase() + DOW_LONG[dow].slice(1) + ": " + PLAN[dow];
+  var ul = $("reasons"); ul.innerHTML = "";
+  var items = r.s.list.map(function (x) { return x.t; });
+  if (!r.s.band.ready) items.push("Fascia HRV in costruzione: " + r.s.band.n + " misure su 14");
+  if (r.c === "green") items.unshift("Nessun segnale storto");
+  items.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+  $("advice").textContent = advice(cur, r.c);
+  var pr = $("plyoRow"); pr.innerHTML = "";
+  plyo(cur).forEach(function (p) { var s = document.createElement("span"); s.className = "tag " + p.lvl; s.textContent = p.t; pr.appendChild(s); });
+}
+
+function renderForm() {
+  var d = day(cur);
+  $("rhr").value = d.rhr != null ? d.rhr : "";
+  $("sleep").value = d.sleep != null ? fmtSleep(d.sleep) : "";
+  $("bb").value = d.bb != null ? d.bb : "";
+  $("note").value = d.note || "";
+  var c = d.cmj || [];
+  $("cmj1").value = c[0] != null ? c[0] : ""; $("cmj2").value = c[1] != null ? c[1] : ""; $("cmj3").value = c[2] != null ? c[2] : "";
+  var tc = $("tendChips"); tc.innerHTML = "";
+  for (var i = 0; i <= 10; i++) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = i; b.dataset.v = i;
+    if (d.tend === i) b.className = "on";
+    tc.appendChild(b);
+  }
+  renderCmjInfo();
+  renderHrvSaved();
+  var dow = parseKey(cur).getDay();
+  $("sType").value = DEFAULT_SESSION[dow];
+  syncContactsDefault();
+  renderSessions();
+}
+
+function renderHrvSaved() {
+  var d = day(cur), res = $("measureResult");
+  if (d.hrv) {
+    $("hrvSaved").textContent = "salvata";
+    res.classList.remove("hidden");
+    res.innerHTML = "";
+    var p = document.createElement("p");
+    p.innerHTML = "<span class='big'>" + fmt(d.hrv.rmssd, 0) + "</span> ms";
+    var q = document.createElement("p"); q.className = "small muted";
+    var parts = ["ln " + fmt(d.hrv.ln, 2)];
+    if (d.hrv.hr) parts.push("FC media " + fmt(d.hrv.hr, 0));
+    if (d.hrv.total) parts.push(d.hrv.total + " battiti, " + d.hrv.removed + " scartati");
+    if (d.hrv.manual) parts.push("inserita a mano");
+    q.textContent = parts.join(" · ");
+    res.appendChild(p); res.appendChild(q);
+    if (d.hrv.warn) { var w = document.createElement("p"); w.className = "small"; w.style.color = "var(--yellow)"; w.textContent = d.hrv.warn; res.appendChild(w); }
+  } else {
+    $("hrvSaved").textContent = "";
+    res.classList.add("hidden");
+  }
+}
+
+function renderCmjInfo() {
+  var c = cmjMean(day(cur)), el = $("cmjInfo");
+  if (c === null) { el.textContent = ""; return; }
+  var prev = [];
+  for (var i = 1; i <= 60 && prev.length < 6; i++) { var v = cmjMean(day(addDays(cur, -i))); if (v !== null) prev.push(v); }
+  var t = "Media di oggi " + fmt(c) + " cm";
+  if (prev.length >= 2) { var base = mean(prev); t += " · tua media " + fmt(base) + " cm (" + (c >= base ? "+" : "") + fmt((c - base) / base * 100, 1) + "%)"; }
+  else t += " · servono almeno 2 giorni di salti per il confronto";
+  el.textContent = t;
+}
+
+function renderSessions() {
+  var d = day(cur), list = $("sessList"); list.innerHTML = "";
+  var ss = d.sessions || [];
+  if (!ss.length) { list.innerHTML = "<p class='small muted'>Nessuna seduta.</p>"; return; }
+  ss.forEach(function (s, i) {
+    var row = document.createElement("div"); row.className = "sess";
+    var a = document.createElement("span");
+    a.textContent = s.type + " · " + s.min + "′ × " + fmt(s.rpe) + (s.cont ? " · " + s.cont + " contatti" : "");
+    var b = document.createElement("strong"); b.textContent = fmt(s.min * s.rpe, 0);
+    var del = document.createElement("button"); del.className = "small"; del.textContent = "Togli"; del.dataset.i = i;
+    row.appendChild(a); row.appendChild(b); row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+function syncContactsDefault() {
+  var t = $("sType").value;
+  $("sCont").placeholder = (t === "Upper A" || t === "Upper B") ? "108" : "0";
+}
+
+/* ---------- Grafici ---------- */
+var SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { var e = document.createElementNS(SVGNS, tag); for (var a in attrs) e.setAttribute(a, attrs[a]); if (parent) parent.appendChild(e); return e; }
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+function chart(container, opts) {
+  var W = 600, H = 190, L = 40, R = 10, T = 12, B = 26;
+  var keys = opts.keys, n = keys.length;
+  var vals = [];
+  opts.series.forEach(function (s) { s.data.forEach(function (v) { if (v != null) vals.push(v); }); });
+  if (opts.band) { vals.push(opts.band.lo, opts.band.hi); }
+  container.innerHTML = "";
+  if (!vals.length) { container.innerHTML = "<p class='small muted'>Ancora nessun dato.</p>"; return; }
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  if (opts.zero) min = 0;
+  if (max - min < 1e-9) { max += 1; min -= 1; }
+  var padv = (max - min) * 0.12; if (!opts.zero) min -= padv; max += padv;
+  var svg = el("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img", "aria-label": opts.label });
+  var x = function (i) { return L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)); };
+  var y = function (v) { return T + (H - T - B) * (1 - (v - min) / (max - min)); };
+  var line = cssVar("--line"), muted = cssVar("--muted");
+  for (var g = 0; g <= 3; g++) {
+    var gv = min + (max - min) * g / 3, gy = y(gv);
+    el("line", { x1: L, x2: W - R, y1: gy, y2: gy, stroke: line, "stroke-width": 1 }, svg);
+    var tx = el("text", { x: L - 6, y: gy + 4, "text-anchor": "end", "font-size": 12, fill: muted }, svg); tx.textContent = fmt(gv, opts.dec || 0);
+  }
+  for (var i = 0; i < n; i += 7) {
+    var t = el("text", { x: x(i), y: H - 6, "text-anchor": "middle", "font-size": 12, fill: muted }, svg); t.textContent = dm(keys[i]);
+  }
+  var tl = el("text", { x: x(n - 1), y: H - 6, "text-anchor": "end", "font-size": 12, fill: muted }, svg); tl.textContent = dm(keys[n - 1]);
+  if (opts.band) {
+    el("rect", { x: L, width: W - L - R, y: y(opts.band.hi), height: Math.max(1, y(opts.band.lo) - y(opts.band.hi)), fill: cssVar("--band") }, svg);
+  }
+  if (opts.bars) {
+    var bw = Math.max(3, (W - L - R) / n * 0.6);
+    opts.series[0].data.forEach(function (v, i) {
+      if (!v) return;
+      el("rect", { x: x(i) - bw / 2, width: bw, y: y(v), height: y(min) - y(v), rx: 2, fill: cssVar(opts.series[0].color) }, svg);
+    });
+  } else {
+    opts.series.forEach(function (s) {
+      var col = cssVar(s.color), d = "", started = false;
+      s.data.forEach(function (v, i) {
+        if (v == null) { started = false; return; }
+        d += (started ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) + " "; started = true;
+      });
+      if (s.line !== false && d) el("path", { d: d, fill: "none", stroke: col, "stroke-width": s.width || 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+      if (s.dots) s.data.forEach(function (v, i) { if (v != null) el("circle", { cx: x(i), cy: y(v), r: 3.5, fill: col }, svg); });
+    });
+  }
+  container.appendChild(svg);
+}
+
+function lastKeys(k, n) { var out = []; for (var i = n - 1; i >= 0; i--) out.push(addDays(k, -i)); return out; }
+
+function renderCharts() {
+  var keys = lastKeys(cur, 28);
+  var daily = keys.map(function (k) { var d = day(k); return d.hrv ? d.hrv.rmssd : null; });
+  var avg = keys.map(function (k) { var v = valuesBetween(k, -6, 0, getLn); return v.length >= 3 ? Math.exp(mean(v)) : null; });
+  var b = band(cur);
+  chart($("chartHrv"), { keys: keys, label: "HRV degli ultimi 28 giorni", band: b.ready ? { lo: Math.exp(b.lo), hi: Math.exp(b.hi) } : null,
+    series: [{ data: daily, color: "--muted", dots: true, line: false }, { data: avg, color: "--accent", width: 3 }] });
+  $("bandInfo").textContent = b.ready
+    ? "La tua fascia: " + fmt(Math.exp(b.lo), 0) + "–" + fmt(Math.exp(b.hi), 0) + " ms, calcolata su " + b.n + " misure degli ultimi 60 giorni."
+    : "La fascia compare dopo 14 misure (ora " + b.n + ").";
+  chart($("chartRhr"), { keys: keys, label: "FC a riposo", series: [{ data: keys.map(function (k) { return day(k).rhr != null ? day(k).rhr : null; }), color: "--accent", dots: true }] });
+  chart($("chartBb"), { keys: keys, label: "Body Battery al risveglio", series: [{ data: keys.map(function (k) { return day(k).bb != null ? day(k).bb : null; }), color: "--accent", dots: true }] });
+  chart($("chartLoad"), { keys: keys, label: "Carico giornaliero", bars: true, zero: true, series: [{ data: keys.map(function (k) { return dayLoad(day(k)) || null; }), color: "--accent" }] });
+  var w = weekStats(cur);
+  $("loadInfo").textContent = "Ultimi 7 giorni: " + fmt(w.load, 0) + (w.prevLoad ? " (7 giorni prima " + fmt(w.prevLoad, 0) + ", " + (w.load >= w.prevLoad ? "+" : "") + fmt((w.load - w.prevLoad) / w.prevLoad * 100, 0) + "%)" : "") + " · contatti di pliometria " + w.cont + ".";
+}
+
+/* ---------- Settimana ---------- */
+function weekStats(k) {
+  var keys = lastKeys(k, 7), load = 0, cont = 0, prevLoad = 0, counts = { green: 0, yellow: 0, red: 0 };
+  keys.forEach(function (kk) { var d = day(kk); load += dayLoad(d); cont += dayContacts(d); var c = color(kk).c; if (counts[c] !== undefined) counts[c]++; });
+  lastKeys(addDays(k, -7), 7).forEach(function (kk) { prevLoad += dayLoad(day(kk)); });
+  var hrv = keys.map(function (kk) { return getLn(day(kk)); }).filter(function (v) { return v != null; });
+  var rhr = keys.map(function (kk) { return getRhr(day(kk)); }).filter(function (v) { return v != null; });
+  var sl = keys.map(function (kk) { return day(kk).sleep; }).filter(function (v) { return v != null; });
+  var bb = keys.map(function (kk) { return day(kk).bb; }).filter(function (v) { return v != null; });
+  return { keys: keys, load: load, prevLoad: prevLoad, cont: cont, counts: counts,
+    hrv: hrv.length ? Math.exp(mean(hrv)) : null, rhr: mean(rhr), sleep: mean(sl), bb: mean(bb) };
+}
+
+function renderWeek() {
+  var w = weekStats(cur), t = $("weekTable");
+  var html = "<thead><tr><th>Giorno</th><th></th><th>HRV</th><th>FC</th><th>Sonno</th><th>BB</th><th>Tend.</th><th>Salto</th><th>Carico</th></tr></thead><tbody>";
+  w.keys.forEach(function (k) {
+    var d = day(k), c = color(k).c, cm = cmjMean(d);
+    html += "<tr><td>" + DOW[parseKey(k).getDay()] + " " + dm(k) + "</td><td><span class='sdot " + (c === "none" ? "" : c) + "'></span></td>" +
+      "<td>" + (d.hrv ? fmt(d.hrv.rmssd, 0) : "–") + "</td><td>" + (d.rhr != null ? d.rhr : "–") + "</td><td>" + fmtSleep(d.sleep) + "</td>" +
+      "<td>" + (d.bb != null ? d.bb : "–") + "</td><td>" + (d.tend != null ? d.tend : "–") + "</td><td>" + (cm != null ? fmt(cm) : "–") + "</td><td>" + (dayLoad(d) ? fmt(dayLoad(d), 0) : "–") + "</td></tr>";
+  });
+  html += "</tbody>";
+  t.innerHTML = html;
+  $("weekInfo").textContent = "Medie: HRV " + fmt(w.hrv, 0) + " ms · FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0) +
+    ". Giorni: " + w.counts.green + " verdi, " + w.counts.yellow + " gialli, " + w.counts.red + " rossi.";
+}
+
+/* ---------- Testi per backup ---------- */
+function subject() {
+  var sig = (state.settings.sigla || "").trim();
+  return dmy(todayKey) + " dati salute" + (sig ? " " + sig : "");
+}
+
+function summaryText() {
+  var w = weekStats(todayKey), b = band(todayKey), lines = [];
+  lines.push("Riepilogo dal " + dm(w.keys[0]) + " al " + dmy(w.keys[6]));
+  lines.push("");
+  w.keys.forEach(function (k) {
+    var d = day(k), c = color(k).c, p = [];
+    lines.push(DOW[parseKey(k).getDay()] + " " + dm(k) + " · " + LABEL[c].toLowerCase());
+    if (d.hrv) p.push("HRV " + fmt(d.hrv.rmssd, 0) + " ms");
+    if (d.rhr != null) p.push("FC riposo " + d.rhr);
+    if (d.sleep != null) p.push("sonno " + fmtSleep(d.sleep));
+    if (d.bb != null) p.push("Body Battery " + d.bb);
+    if (d.tend != null) p.push("tendini " + d.tend);
+    if (cmjMean(d) != null) p.push("salto " + fmt(cmjMean(d)) + " cm");
+    lines.push("  " + (p.length ? p.join(" · ") : "nessun dato del mattino"));
+    (d.sessions || []).forEach(function (s) { lines.push("  " + s.type + " " + s.min + "′ × " + fmt(s.rpe) + " = " + fmt(s.min * s.rpe, 0) + (s.cont ? " · " + s.cont + " contatti" : "")); });
+    if (d.note) lines.push("  Nota: " + d.note);
+  });
+  lines.push("");
+  lines.push("Media 7 giorni");
+  lines.push("  HRV " + fmt(w.hrv, 0) + " ms" + (b.ready ? " (fascia " + fmt(Math.exp(b.lo), 0) + "–" + fmt(Math.exp(b.hi), 0) + ")" : " (fascia in costruzione, " + b.n + "/14)"));
+  lines.push("  FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0));
+  lines.push("  Carico " + fmt(w.load, 0) + (w.prevLoad ? " (settimana prima " + fmt(w.prevLoad, 0) + ")" : "") + " · contatti " + w.cont);
+  lines.push("  Giorni: " + w.counts.green + " verdi, " + w.counts.yellow + " gialli, " + w.counts.red + " rossi");
+  return lines.join("\n");
+}
+
+function backupMd() {
+  var keys = Object.keys(state.days).sort();
+  var L = [];
+  L.push("# Backup dati salute — " + dmy(todayKey));
+  L.push("");
+  L.push("| Data | Semaforo | HRV (ms) | FC riposo | Sonno | Body Battery | Tendini | Salto (cm) | Sedute | Carico | Contatti |");
+  L.push("|---|---|---|---|---|---|---|---|---|---|---|");
+  keys.forEach(function (k) {
+    var d = day(k), cm = cmjMean(d);
+    var sess = (d.sessions || []).map(function (s) { return s.type + " " + s.min + "′×" + fmt(s.rpe); }).join(", ");
+    L.push("| " + dmy(k) + " | " + LABEL[color(k).c] + " | " + (d.hrv ? fmt(d.hrv.rmssd, 0) : "") + " | " + (d.rhr != null ? d.rhr : "") + " | " + (d.sleep != null ? fmtSleep(d.sleep) : "") +
+      " | " + (d.bb != null ? d.bb : "") + " | " + (d.tend != null ? d.tend : "") + " | " + (cm != null ? fmt(cm) : "") + " | " + sess + " | " + (dayLoad(d) ? fmt(dayLoad(d), 0) : "") + " | " + (dayContacts(d) || "") + " |");
+  });
+  L.push("");
+  L.push("## Riepilogo dell'ultima settimana");
+  L.push("");
+  L.push("```");
+  L.push(summaryText());
+  L.push("```");
+  L.push("");
+  L.push("## Dati per il ripristino");
+  L.push("");
+  L.push("Non modificare il blocco qui sotto: la webapp lo rilegge per il ripristino.");
+  L.push("");
+  L.push("```json");
+  L.push(JSON.stringify({ v: 1, days: state.days }));
+  L.push("```");
+  return L.join("\n");
+}
+
+function markBackup() { state.settings.lastBackup = todayKey; save(); renderBackupInfo(); }
+
+function openMail(body) {
+  var to = (state.settings.email || "").trim();
+  location.href = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent(subject()) + "&body=" + encodeURIComponent(body);
+}
+
+function copyText(t, ok) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function () { toast(ok); }, function () { fallbackCopy(t, ok); });
+  } else fallbackCopy(t, ok);
+}
+function fallbackCopy(t, ok) {
+  var ta = $("restoreText"); var old = ta.value; ta.value = t; ta.select();
+  try { document.execCommand("copy"); toast(ok); } catch (e) { toast("Copia non riuscita"); }
+  ta.value = old;
+}
+
+function renderBackupInfo() {
+  var lb = state.settings.lastBackup;
+  $("lastBackup").textContent = lb ? "Ultimo backup: " + dmy(lb) + "." : "Nessun backup ancora.";
+  var days = Object.keys(state.days).length, ban = $("backupBanner");
+  var stale = !lb || (parseKey(todayKey) - parseKey(lb)) / 864e5 >= 7;
+  var sunday = new Date().getDay() === 0;
+  if (days >= 3 && (stale || (sunday && lb !== todayKey))) {
+    ban.classList.remove("hidden");
+    ban.innerHTML = "";
+    var s = document.createElement("span"); s.textContent = (sunday ? "È domenica: fai" : "Fai") + " il backup della settimana. ";
+    var a = document.createElement("a"); a.href = "#dati"; a.textContent = "Vai al backup"; a.style.color = "var(--accent)"; a.style.fontWeight = "700";
+    ban.appendChild(s); ban.appendChild(a);
+  } else ban.classList.add("hidden");
+  $("subjPreview").textContent = "Oggetto della mail: " + subject();
+}
+
+function restoreFrom(text) {
+  var m = text.match(/```json\s*([\s\S]*?)```/);
+  var raw = m ? m[1] : text;
+  var start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+  if (start < 0 || end < 0) throw new Error("Nel testo non trovo il blocco dei dati.");
+  var obj = JSON.parse(raw.slice(start, end + 1));
+  if (!obj || typeof obj.days !== "object") throw new Error("Il blocco dei dati non è valido.");
+  return obj.days;
+}
+
+/* ---------- Misura con la fascia ---------- */
+var meas = null;
+function btAvailable() { return DEMO || (navigator.bluetooth && typeof navigator.bluetooth.requestDevice === "function"); }
+
+function parseHrm(dv) {
+  var flags = dv.getUint8(0), i = 1, hr;
+  if (flags & 1) { hr = dv.getUint16(i, true); i += 2; } else { hr = dv.getUint8(i); i += 1; }
+  if (flags & 8) i += 2;
+  var rr = [];
+  if (flags & 16) for (; i + 1 < dv.byteLength; i += 2) rr.push(dv.getUint16(i, true) * 1000 / 1024);
+  return { hr: hr, rr: rr };
+}
+
+function analyse(rr) {
+  var ok = [], removed = 0;
+  for (var k = 0; k < rr.length; k++) {
+    var x = rr[k];
+    if (x < 300 || x > 2000) { removed++; ok.push(null); continue; }
+    var nb = rr.slice(Math.max(0, k - 3), k).concat(rr.slice(k + 1, k + 4)).filter(function (v) { return v >= 300 && v <= 2000; });
+    var md = median(nb);
+    if (md && Math.abs(x - md) / md > 0.2) { removed++; ok.push(null); continue; }
+    ok.push(x);
+  }
+  var s = 0, n = 0, valid = ok.filter(function (v) { return v != null; });
+  for (var j = 1; j < ok.length; j++) if (ok[j] != null && ok[j - 1] != null) { var d = ok[j] - ok[j - 1]; s += d * d; n++; }
+  if (n < 30) return { error: "Troppi pochi battiti validi (" + n + "). Controlla che la fascia sia umida e ben aderente, poi ripeti." };
+  var rmssd = Math.sqrt(s / n);
+  var res = { rmssd: rmssd, ln: Math.log(rmssd), hr: 60000 / mean(valid), total: rr.length, removed: removed, t: new Date().toISOString() };
+  if (removed / rr.length > 0.1) res.warn = "Più del 10% dei battiti scartati: la misura è disturbata, se puoi ripetila.";
+  return res;
+}
+
+function demoDevice(onData) {
+  var t = 0, base = 1000 + Math.random() * 120, timer = setInterval(function () {
+    t++;
+    var rr = base + 45 * Math.sin(t / 2.3) + (Math.random() - 0.5) * 30;
+    if (Math.random() < 0.02) rr *= 1.6;
+    var buf = new DataView(new ArrayBuffer(4));
+    buf.setUint8(0, 16); buf.setUint8(1, Math.round(60000 / rr));
+    buf.setUint16(2, Math.round(rr * 1024 / 1000), true);
+    onData(buf);
+  }, DEMO ? 120 : 1000);
+  return { stop: function () { clearInterval(timer); } };
+}
+
+async function startMeasure() {
+  if (!btAvailable()) { toast("Bluetooth non disponibile: apri la webapp in Bluefy"); return; }
+  var d = day(cur);
+  if (d.hrv && !$("btnMeasure").classList.contains("armed")) {
+    var b = $("btnMeasure"); b.classList.add("armed"); b.textContent = "Tocca di nuovo per rifarla";
+    setTimeout(function () { b.classList.remove("armed"); b.textContent = "Misura"; }, 3000);
+    return;
+  }
+  $("btnMeasure").classList.remove("armed"); $("btnMeasure").textContent = "Misura";
+  meas = { phase: "connect", rr: [], start: 0, stopFns: [] };
+  $("measureIdle").classList.add("hidden"); $("measureRun").classList.remove("hidden"); $("measureResult").classList.add("hidden");
+  $("phaseLabel").textContent = "Collegamento alla fascia…"; $("liveHr").textContent = "–"; $("phaseBar").style.width = "0"; $("phaseTime").textContent = "";
+  var wake = null;
+  try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  meas.stopFns.push(function () { try { if (wake) wake.release(); } catch (e) {} });
+
+  var onData = function (dv) {
+    if (!meas) return;
+    var p = parseHrm(dv);
+    $("liveHr").textContent = p.hr;
+    if (meas.phase === "record") Array.prototype.push.apply(meas.rr, p.rr);
+  };
+  try {
+    if (DEMO) {
+      var dev = demoDevice(onData); meas.stopFns.push(dev.stop);
+    } else {
+      var device = await navigator.bluetooth.requestDevice({ filters: [{ services: ["heart_rate"] }] });
+      var server = await device.gatt.connect();
+      var svc = await server.getPrimaryService("heart_rate");
+      var ch = await svc.getCharacteristic("heart_rate_measurement");
+      var h = function (e) { onData(e.target.value); };
+      ch.addEventListener("characteristicvaluechanged", h);
+      await ch.startNotifications();
+      meas.stopFns.push(function () { try { ch.removeEventListener("characteristicvaluechanged", h); ch.stopNotifications().catch(function () {}); } catch (e) {} try { device.gatt.disconnect(); } catch (e) {} });
+      device.addEventListener("gattserverdisconnected", function () { if (meas && meas.phase !== "done") failMeasure("La fascia si è scollegata. Riprova."); });
+    }
+  } catch (e) {
+    failMeasure(e && e.name === "NotFoundError" ? "Nessuna fascia scelta." : "Collegamento non riuscito: " + (e && e.message ? e.message : e));
+    return;
+  }
+  runPhase("settle", SETTLE_S, "Fermo e rilassato: assestamento", function () {
+    runPhase("record", RECORD_S, "Registrazione: respira normalmente", finishMeasure);
+  });
+}
+
+function runPhase(name, secs, label, next) {
+  if (!meas) return;
+  meas.phase = name; meas.start = Date.now();
+  $("phaseLabel").textContent = label;
+  var tick = function () {
+    if (!meas || meas.phase !== name) return;
+    var el = (Date.now() - meas.start) / 1000, left = Math.max(0, Math.ceil(secs - el));
+    $("phaseBar").style.width = Math.min(100, el / secs * 100) + "%";
+    $("phaseTime").textContent = left + " s";
+    if (el >= secs) { next(); return; }
+    meas.timer = setTimeout(tick, 250);
+  };
+  tick();
+}
+
+function stopDevice() { if (!meas) return; clearTimeout(meas.timer); meas.stopFns.forEach(function (f) { f(); }); }
+
+function finishMeasure() {
+  var rr = meas.rr.slice(); meas.phase = "done"; stopDevice(); meas = null;
+  $("measureRun").classList.add("hidden"); $("measureIdle").classList.remove("hidden");
+  var r = analyse(rr);
+  if (r.error) { toast(r.error); renderHrvSaved(); return; }
+  day(cur, true).hrv = r; save(); renderAll(); toast("HRV salvata: " + fmt(r.rmssd, 0) + " ms");
+}
+
+function failMeasure(msg) {
+  stopDevice(); meas = null;
+  $("measureRun").classList.add("hidden"); $("measureIdle").classList.remove("hidden");
+  renderHrvSaved(); toast(msg);
+}
+
+/* ---------- Eventi ---------- */
+function setField(name, v) {
+  var d = day(cur, true);
+  if (v === null || v === undefined || v === "") delete d[name]; else d[name] = v;
+  cleanDay(cur); save(); renderLight(); renderCharts(); renderWeek();
+}
+function cleanDay(k) { var d = state.days[k]; if (d && !Object.keys(d).length) delete state.days[k]; }
+
+$("prevDay").addEventListener("click", function () { cur = addDays(cur, -1); renderAll(); });
+$("nextDay").addEventListener("click", function () { if (cur < todayKey) { cur = addDays(cur, 1); renderAll(); } });
+
+$("rhr").addEventListener("change", function () { var n = num(this.value); setField("rhr", n !== null && n >= 30 && n <= 120 ? Math.round(n) : null); if (this.value && n === null) toast("FC non valida"); });
+$("sleep").addEventListener("change", function () { var h = parseSleep(this.value); if (this.value && h === null) { toast("Scrivi le ore come 7,5 oppure 7:30"); return; } setField("sleep", h); this.value = h != null ? fmtSleep(h) : ""; });
+$("bb").addEventListener("change", function () { var n = num(this.value); setField("bb", n !== null && n >= 0 && n <= 100 ? Math.round(n) : null); });
+$("note").addEventListener("change", function () { setField("note", this.value.trim() || null); });
+$("tendChips").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  var v = Number(b.dataset.v), d = day(cur);
+  setField("tend", d.tend === v ? null : v);
+  Array.prototype.forEach.call(this.children, function (c) { c.className = (day(cur).tend === Number(c.dataset.v)) ? "on" : ""; });
+});
+["cmj1", "cmj2", "cmj3"].forEach(function (id) {
+  $(id).addEventListener("change", function () {
+    var a = [num($("cmj1").value), num($("cmj2").value), num($("cmj3").value)].map(function (v) { return v !== null && v > 0 && v < 150 ? v : null; });
+    setField("cmj", a.some(function (v) { return v !== null; }) ? a : null); renderCmjInfo();
+  });
+});
+
+$("sType").addEventListener("change", syncContactsDefault);
+$("btnAddSess").addEventListener("click", function () {
+  var min = num($("sMin").value), rpe = num($("sRpe").value), cont = num($("sCont").value);
+  if (min === null || min <= 0) { toast("Scrivi i minuti"); return; }
+  if (rpe === null || rpe < 0 || rpe > 10) { toast("Fatica da 0 a 10"); return; }
+  var type = $("sType").value;
+  if (cont === null && (type === "Upper A" || type === "Upper B")) cont = 108;
+  var d = day(cur, true); d.sessions = d.sessions || [];
+  d.sessions.push({ type: type, min: Math.round(min), rpe: rpe, cont: cont !== null && cont > 0 ? Math.round(cont) : 0 });
+  save(); $("sMin").value = ""; $("sRpe").value = ""; $("sCont").value = "";
+  renderSessions(); renderCharts(); renderWeek(); toast("Seduta aggiunta");
+});
+$("sessList").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Sicuro?"; setTimeout(function () { b.classList.remove("armed"); b.textContent = "Togli"; }, 3000); return; }
+  var d = day(cur); d.sessions.splice(Number(b.dataset.i), 1); if (!d.sessions.length) delete d.sessions; cleanDay(cur);
+  save(); renderSessions(); renderCharts(); renderWeek();
+});
+
+$("btnMeasure").addEventListener("click", startMeasure);
+$("btnStop").addEventListener("click", function () { failMeasure("Misura annullata"); });
+$("btnManual").addEventListener("click", function () {
+  var v = num($("manualRmssd").value);
+  if (v === null || v < 5 || v > 250) { toast("Scrivi un rMSSD tra 5 e 250 ms"); return; }
+  day(cur, true).hrv = { rmssd: v, ln: Math.log(v), manual: true, t: new Date().toISOString() };
+  $("manualRmssd").value = ""; save(); renderAll(); toast("HRV salvata");
+});
+
+$("btnBackup").addEventListener("click", async function () {
+  var md = backupMd(), text = summaryText(), subj = subject();
+  var name = "backup-salute-" + todayKey + ".md";
+  var file = null;
+  try { file = new File([md], name, { type: "text/markdown" }); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { if (navigator.clipboard) navigator.clipboard.writeText(subj).catch(function () {}); } catch (e) {}
+    try {
+      await navigator.share({ files: [file], title: subj, text: text });
+      markBackup(); toast("Se l'oggetto è vuoto, incollalo: è già copiato");
+      return;
+    } catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  openMail(text + "\n\n--- BACKUP COMPLETO ---\n" + md);
+  markBackup();
+});
+$("btnMailText").addEventListener("click", function () { openMail(summaryText()); });
+$("btnCopy").addEventListener("click", function () { copyText(backupMd(), "Backup copiato"); });
+
+$("restoreFile").addEventListener("change", function () {
+  var f = this.files && this.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function () { $("restoreText").value = r.result; toast("File caricato: premi Ripristina"); };
+  r.readAsText(f);
+});
+$("btnRestore").addEventListener("click", function () {
+  var b = this, txt = $("restoreText").value;
+  if (!txt.trim()) { toast("Incolla il backup o scegli il file"); return; }
+  var days;
+  try { days = restoreFrom(txt); } catch (e) { toast(e.message); return; }
+  if (!b.classList.contains("armed")) {
+    b.classList.add("armed"); b.textContent = "Sostituisce i dati attuali: tocca di nuovo";
+    setTimeout(function () { b.classList.remove("armed"); b.textContent = "Ripristina dal testo incollato"; }, 4000);
+    return;
+  }
+  state.days = days; save(); $("restoreText").value = ""; $("restoreFile").value = "";
+  b.classList.remove("armed"); b.textContent = "Ripristina dal testo incollato";
+  renderAll(); toast("Ripristinati " + Object.keys(days).length + " giorni");
+});
+
+$("setEmail").addEventListener("change", function () { state.settings.email = this.value.trim(); save(); });
+$("setSigla").addEventListener("input", function () { state.settings.sigla = this.value.trim(); save(); renderBackupInfo(); });
+
+var toastTimer = null;
+function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200); }
+
+/* ---------- Avvio ---------- */
+function renderAll() { renderDate(); renderForm(); renderLight(); renderCharts(); renderWeek(); renderBackupInfo(); }
+
+$("setEmail").value = state.settings.email || "";
+$("setSigla").value = state.settings.sigla || "";
+$("btNote").textContent = DEMO ? "Modalità prova: fascia simulata, tempi accorciati."
+  : (btAvailable() ? "Metti la fascia inumidita, poi premi Misura." : "Questo browser non ha il Bluetooth per le pagine web. Su iPhone apri la webapp in Bluefy; intanto puoi inserire l'HRV a mano.");
+if (!btAvailable()) $("btnMeasure").disabled = true;
+renderAll();
+if (DEMO) window.__prova = { summaryText: summaryText, backupMd: backupMd, restoreFrom: restoreFrom, color: color };
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") { var nk = keyOf(new Date()); if (nk !== todayKey) { if (cur === todayKey) cur = nk; todayKey = nk; renderAll(); } }
+});
+window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderCharts);
+})();
+</script>
+</body>
+</html>
