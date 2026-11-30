@@ -444,6 +444,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         <li>brodo e pollo e gli avanzi del brasato entro mercoledì, perché si cucinano la domenica; il cartoccio il venerdì, con il pesce fresco comprato giovedì;</li>
         <li>domenica il maiale, una settimana sì e una no il fegato.</li>
       </ul>
+      <p>Ogni pasto comincia con una manciata di foglie (40–60 g) con limone o aceto; l'olio è quello del pasto. Ogni giorno ci sono le verdure fermentabili (carciofi, porri, cipolle, asparagi, topinambur, cicoria, funghi), che nutrono i batteri del colon. Nei pasti la webapp scrive le verdure del periodo: la lista di stagione è in fondo alla Spesa.</p>
       <p>Puoi cambiare ogni pasto dal menu a tendina. La sera, la scheda "Domani" ti dice cosa mangi il giorno dopo e cosa preparare; il sabato e la domenica c'è anche la preparazione della settimana. La spesa si calcola dal menu: dei pranzi al ristorante conta solo la frutta secca da portare.</p>
     </details>
     <details>
@@ -894,12 +895,13 @@ var FOOD = {
   parmigiano: { n: "Parmigiano", v: [33.5, 28.1, 0, 18.0], cat: 2 },
   pecorino: { n: "Pecorino", v: [26.0, 32.0, 0, 20.0], cat: 2 },
   feta: { n: "Feta", v: [15.0, 21.0, 1.5, 15.0], cat: 2 },
-  foglia: { n: "Insalata e rucola", v: [2.0, 0.3, 2.0, 0], cat: 3 },
+  foglia: { n: "Insalata e foglie", sn: "Foglie per l'insalata", v: [2.0, 0.3, 2.0, 0], cat: 3, sea: "L" },
   spinaci: { n: "Spinaci", v: [3.4, 0.7, 2.9, 0.1], cat: 3 },
-  verdure: { n: "Verdure verdi e crucifere", v: [2.0, 0.3, 4.0, 0], cat: 3 },
+  verdure: { n: "Verdure verdi e crucifere", sn: "Crucifere e verdi da cuocere", v: [2.0, 0.3, 4.0, 0], cat: 3, sea: "V" },
+  fermentabili: { n: "Verdure fermentabili (carciofi, porri, cipolle, asparagi, topinambur, cicoria, funghi)", sn: "Verdure fermentabili", v: [2.3, 0.2, 5.0, 0], cat: 3, sea: "F" },
   zucchine: { n: "Zucchine", v: [1.3, 0.1, 1.4, 0], cat: 3 },
   finocchi: { n: "Finocchi", v: [1.2, 0, 1.0, 0], cat: 3 },
-  verdure_dolci: { n: "Verdure dolci (zucca, carote, barbabietola, cipolla, sedano rapa)", v: [1.3, 0.2, 7.5, 0], cat: 3 },
+  verdure_dolci: { n: "Verdure dolci (zucca, carote, barbabietola, sedano rapa)", sn: "Verdure dolci", v: [1.3, 0.2, 7.5, 0], cat: 3, sea: "D" },
   crauti: { n: "Crauti", v: [1.1, 0, 3.0, 0], cat: 3 },
   avocado: { n: "Avocado", v: [2.0, 14.7, 1.8, 2.1], cat: 3, pz: 150 },
   bosco: { n: "Frutti di bosco, anche surgelati", v: [0.9, 0.3, 6.5, 0], cat: 3 },
@@ -914,98 +916,148 @@ var CATS = ["Carne", "Pesce", "Uova e latticini", "Verdure", "Frutta secca, semi
 var SLOTS = [{ k: "col", t: "Colazione", h: "8:00" }, { k: "pra", t: "Pranzo", h: "13:00" }, { k: "cen", t: "Cena", h: "19:45" }];
 
 /* ---------- Cibo: i pasti del piano ---------- */
+// Ogni pasto comincia con una manciata di foglie. Ogni giorno ci sono verdure fermentabili (prebiotiche, p. 337).
 // Le schiscette sono per il giovedì, giorno da 2 pasti: porzioni da circa 70 g di proteine.
-// s: colazione, pranzo o cena. w: dove. it: cosa mangi. ing: alimenti e grammi per le macro (terzo valore 1 = da casa
-// anche al ristorante). prep: da fare la sera prima. brodo e brasato: si cucinano la domenica.
-var OUT = ["doppio contorno: una crucifera cotta e un'insalata", "4 cucchiai di olio in tutto, contando quello del piatto", "40 g di frutta secca da casa, a fine pasto"];
+// s: colazione, pranzo o cena. w: dove. it: cosa mangi; {L} foglie, {F} fermentabili e {D} verdure dolci di stagione,
+// {FALL} tutte le fermentabili del periodo. ing: alimenti e grammi per le macro (terzo valore 1 = da casa anche al
+// ristorante). prep: da fare la sera prima. brodo e brasato: si cucinano la domenica.
+var ST = "per prima, una manciata di {L} (50 g) con limone o aceto";
+var ST_BOX = "a parte, una manciata di {L} (50 g) da mangiare per prima";
+function out(secondo) {
+  return ["per prima l'insalata", secondo, "contorno cotto: {FALL}, se ci sono; altrimenti una crucifera",
+    "4 cucchiai di olio in tutto, contando quello del piatto", "40 g di frutta secca da casa, a fine pasto"];
+}
 var MEALS = {
   C1: { s: "col", n: "Classica, dopo il 4x4",
-    it: ["4 uova sode", "100 g di yogurt greco 5% con 1 cucchiaio di lino e 80 g di frutti di bosco", "40 g di noci", "rucola con 1 avocado e 3 cucchiai di olio"],
-    ing: [["uovo", 200], ["yogurt", 100], ["lino", 10], ["bosco", 80], ["noci", 40], ["foglia", 60], ["avocado", 150], ["olio", 30]],
+    it: ["per prima, una manciata di {L} (60 g) con limone", "4 uova sode", "100 g di yogurt greco 5% con 1 cucchiaio di lino e 80 g di frutti di bosco", "40 g di noci", "1 avocado e 3 cucchiai di olio in tutto"],
+    ing: [["foglia", 60], ["uovo", 200], ["yogurt", 100], ["lino", 10], ["bosco", 80], ["noci", 40], ["avocado", 150], ["olio", 30]],
     prep: "4 uova sode pronte; se i frutti di bosco sono surgelati, spostali in frigo." },
   C2: { s: "col", n: "Classica grande",
-    it: ["5 uova sode", "100 g di yogurt greco 5% con 1 cucchiaio di lino macinato", "40 g di noci", "rucola con 1 avocado e 3 cucchiai di olio"],
-    ing: [["uovo", 250], ["yogurt", 100], ["lino", 10], ["noci", 40], ["foglia", 60], ["avocado", 150], ["olio", 30]],
+    it: ["per prima, una manciata di {L} (60 g) con limone", "5 uova sode", "100 g di yogurt greco 5% con 1 cucchiaio di lino macinato", "40 g di noci", "1 avocado e 3 cucchiai di olio in tutto"],
+    ing: [["foglia", 60], ["uovo", 250], ["yogurt", 100], ["lino", 10], ["noci", 40], ["avocado", 150], ["olio", 30]],
     prep: "5 uova sode pronte." },
   C3: { s: "col", n: "Uova e crudo",
-    it: ["3 uova strapazzate a fuoco basso", "50 g di prosciutto crudo", "150 g di spinaci e 1 avocado", "40 g di mandorle", "3 cucchiai di olio"],
-    ing: [["uovo", 150], ["crudo", 50], ["spinaci", 150], ["avocado", 150], ["mandorle", 40], ["olio", 30]],
+    it: ["per primi, 150 g di spinaci crudi in insalata, con limone", "3 uova strapazzate a fuoco basso", "50 g di prosciutto crudo", "1 avocado", "40 g di mandorle", "3 cucchiai di olio in tutto"],
+    ing: [["spinaci", 150], ["uovo", 150], ["crudo", 50], ["avocado", 150], ["mandorle", 40], ["olio", 30]],
     prep: "Controlla che ci siano crudo e spinaci." },
   C4: { s: "col", n: "Avanzi", brasato: 1,
-    it: ["100 g di brasato della domenica (peso cotto)", "2 uova", "200 g di verdure cotte", "40 g di noci", "4 cucchiai di olio"],
-    ing: [["manzo_cotto", 100], ["uovo", 100], ["verdure", 200], ["noci", 40], ["olio", 40]],
-    prep: "100 g di brasato e 200 g di verdure cotte pronti in frigo." },
+    it: [ST, "100 g di brasato della domenica (peso cotto)", "2 uova", "100 g di verdure cotte e 100 g di {F} stufati", "40 g di noci", "4 cucchiai di olio"],
+    ing: [["foglia", 50], ["manzo_cotto", 100], ["uovo", 100], ["verdure", 100], ["fermentabili", 100], ["noci", 40], ["olio", 40]],
+    prep: "100 g di brasato, le verdure cotte e i {F} stufati pronti in frigo." },
   C5: { s: "col", n: "Frittata",
-    it: ["frittata al forno basso: 4 uova, 150 g di zucchine, 20 g di parmigiano", "1 avocado", "40 g di mandorle", "3 cucchiai di olio, uno nella frittata"],
-    ing: [["uovo", 200], ["zucchine", 150], ["parmigiano", 20], ["avocado", 150], ["mandorle", 40], ["olio", 30]],
+    it: [ST, "frittata al forno basso: 4 uova, 150 g di {F}, 20 g di parmigiano", "1 avocado", "40 g di mandorle", "3 cucchiai di olio, uno nella frittata"],
+    ing: [["foglia", 50], ["uovo", 200], ["fermentabili", 150], ["parmigiano", 20], ["avocado", 150], ["mandorle", 40], ["olio", 30]],
     prep: "Se al mattino hai poco tempo, cuoci la frittata stasera." },
   C6: { s: "col", n: "Pesce",
-    it: ["1 scatoletta di sgombro all'olio (circa 90 g sgocciolato)", "2 uova", "rucola con 1 avocado e 3 cucchiai di olio", "40 g di noci"],
-    ing: [["sgombro_olio", 90], ["uovo", 100], ["foglia", 60], ["avocado", 150], ["noci", 40], ["olio", 30]],
+    it: ["per prima, una manciata di {L} (60 g) con limone", "1 scatoletta di sgombro all'olio (circa 90 g sgocciolato)", "2 uova", "1 avocado e 3 cucchiai di olio in tutto", "40 g di noci"],
+    ing: [["foglia", 60], ["sgombro_olio", 90], ["uovo", 100], ["avocado", 150], ["noci", 40], ["olio", 30]],
     prep: "Una scatoletta di sgombro e 2 uova sode." },
 
   R1: { s: "pra", w: "Ristorante", out: 1, n: "Carne rossa",
-    it: ["brasato, bollito, arrosto, spezzatino o polpette al sugo, circa 150 g cotto"].concat(OUT),
+    it: out("brasato, bollito, arrosto, spezzatino o polpette al sugo, circa 150 g cotto"),
     ing: [["manzo_cotto", 150], ["verdure", 300], ["olio", 40], ["fsecca", 40, 1]] },
   R2: { s: "pra", w: "Ristorante", out: 1, n: "Pesce grasso",
-    it: ["salmone, sgombro o alici, al forno o al cartoccio, circa 160 g cotto"].concat(OUT),
+    it: out("salmone, sgombro o alici, al forno o al cartoccio, circa 160 g cotto"),
     ing: [["salmone_cotto", 160], ["verdure", 300], ["olio", 40], ["fsecca", 40, 1]] },
   R3: { s: "pra", w: "Ristorante", out: 1, n: "Carne bianca",
-    it: ["pollo o tacchino in umido, circa 160 g cotto"].concat(OUT),
+    it: out("pollo o tacchino in umido, circa 160 g cotto"),
     ing: [["pollo_cotto", 160], ["verdure", 300], ["olio", 40], ["fsecca", 40, 1]] },
   S1: { s: "pra", w: "Schiscetta", n: "Brasato", brasato: 1,
-    it: ["220 g di spezzatino (peso crudo) con 350 g di verdure stufate", "60 g di crauti", "40 g di pecorino", "4 cucchiai di olio", "40 g di frutta secca"],
-    ing: [["manzo_crudo", 220], ["verdure", 350], ["crauti", 60], ["pecorino", 40], ["olio", 40], ["fsecca", 40]],
-    prep: "Prepara la schiscetta con il brasato della domenica (dal freezer, se serve) e le verdure stufate." },
+    it: [ST_BOX, "220 g di spezzatino (peso crudo) stufato con 200 g di {F} e 150 g di verza", "60 g di crauti", "40 g di pecorino", "4 cucchiai di olio", "40 g di frutta secca"],
+    ing: [["foglia", 50], ["manzo_crudo", 220], ["fermentabili", 200], ["verdure", 150], ["crauti", 60], ["pecorino", 40], ["olio", 40], ["fsecca", 40]],
+    prep: "Prepara la schiscetta con il brasato della domenica (dal freezer, se serve); le foglie in un contenitore a parte." },
   S2: { s: "pra", w: "Schiscetta", n: "Pollo", brodo: 1,
-    it: ["220 g di pollo cotto, sfilacciato", "300 g di verdure al vapore", "4 cucchiai di olio, limone", "40 g di frutta secca"],
-    ing: [["pollo_cotto", 220], ["verdure", 300], ["olio", 40], ["fsecca", 40]],
-    prep: "Prepara la schiscetta: il pollo del brodo sfilacciato e le verdure al vapore." },
+    it: [ST_BOX, "220 g di pollo cotto, sfilacciato", "150 g di {F} stufati e 150 g di verdure al vapore", "4 cucchiai di olio, limone", "40 g di frutta secca"],
+    ing: [["foglia", 50], ["pollo_cotto", 220], ["fermentabili", 150], ["verdure", 150], ["olio", 40], ["fsecca", 40]],
+    prep: "Prepara la schiscetta: il pollo del brodo sfilacciato, i {F} stufati, le verdure al vapore; le foglie a parte." },
   S3: { s: "pra", w: "Schiscetta", n: "Insalatona",
-    it: ["2 scatolette di tonno all'olio (160 g sgocciolato)", "2 uova sode", "50 g di feta", "350 g di verdure crude", "4 cucchiai di olio", "30 g di frutta secca"],
-    ing: [["tonno_olio", 160], ["uovo", 100], ["feta", 50], ["foglia", 200], ["verdure", 150], ["olio", 40], ["fsecca", 30]],
-    prep: "Prepara l'insalatona: verdure lavate, 2 uova sode, tonno e feta. L'olio in un vasetto a parte." },
+    it: ["si comincia dalle foglie: 200 g di {L}", "2 scatolette di tonno all'olio (160 g sgocciolato)", "2 uova sode", "50 g di feta", "100 g di verdure crude e 50 g di {F} a fettine sottili", "4 cucchiai di olio", "30 g di frutta secca"],
+    ing: [["foglia", 200], ["tonno_olio", 160], ["uovo", 100], ["feta", 50], ["verdure", 100], ["fermentabili", 50], ["olio", 40], ["fsecca", 30]],
+    prep: "Prepara l'insalatona: foglie lavate, 2 uova sode, tonno e feta. L'olio in un vasetto a parte." },
   S4: { s: "pra", w: "Schiscetta", n: "Polpette",
-    it: ["260 g di macinato (peso crudo) con 20 g di parmigiano, in umido, senza pane", "350 g di verza stufata", "3 cucchiai di olio", "40 g di frutta secca"],
-    ing: [["macinato", 260], ["parmigiano", 20], ["verdure", 350], ["olio", 30], ["fsecca", 40]],
-    prep: "Polpette nella passata (20 minuti) e verza stufata, poi la schiscetta." },
+    it: [ST_BOX, "260 g di macinato (peso crudo) con 20 g di parmigiano, senza pane, in umido con 100 g di cipolla", "250 g di verza stufata", "3 cucchiai di olio", "40 g di frutta secca"],
+    ing: [["foglia", 50], ["macinato", 260], ["parmigiano", 20], ["fermentabili", 100], ["verdure", 250], ["olio", 30], ["fsecca", 40]],
+    prep: "Polpette nella passata con la cipolla (20 minuti) e verza stufata, poi la schiscetta; le foglie a parte." },
   H1: { s: "pra", w: "Casa", n: "Salmone e verdure dolci",
-    it: ["180 g di salmone (peso crudo) al cartoccio", "300 g di barbabietola e carote al vapore, 100 g di insalata", "60 g di crauti, 30 g di feta, 20 g di semi di zucca", "4 cucchiai di olio"],
-    ing: [["salmone", 180], ["verdure_dolci", 300], ["foglia", 100], ["crauti", 60], ["feta", 30], ["zucca_semi", 20], ["olio", 40]] },
+    it: ["per primi, 100 g di {L} con limone", "180 g di salmone (peso crudo) al cartoccio con 100 g di {F}", "200 g di {D} al vapore", "60 g di crauti, 30 g di feta, 20 g di semi di zucca", "4 cucchiai di olio"],
+    ing: [["foglia", 100], ["salmone", 180], ["fermentabili", 100], ["verdure_dolci", 200], ["crauti", 60], ["feta", 30], ["zucca_semi", 20], ["olio", 40]] },
   H2: { s: "pra", w: "Casa", n: "Maiale in pressione",
-    it: ["250 g di spalla di maiale (peso crudo) in pentola a pressione, 25–30 minuti", "350 g di verdure e 60 g di crauti", "30 g di parmigiano", "4 cucchiai di olio", "40 g di frutta secca"],
-    ing: [["maiale_spalla", 250], ["verdure", 350], ["crauti", 60], ["parmigiano", 30], ["olio", 40], ["fsecca", 40]],
+    it: [ST, "250 g di spalla di maiale (peso crudo) in pentola a pressione con 150 g di {F}, 25–30 minuti", "200 g di verdure e 60 g di crauti", "30 g di parmigiano", "4 cucchiai di olio", "40 g di frutta secca"],
+    ing: [["foglia", 50], ["maiale_spalla", 250], ["fermentabili", 150], ["verdure", 200], ["crauti", 60], ["parmigiano", 30], ["olio", 40], ["fsecca", 40]],
     prep: "Se la spalla di maiale è in freezer, spostala in frigo." },
   H3: { s: "pra", w: "Casa", n: "Fegato alla veneziana",
-    it: ["150 g di fegato di vitello su 100 g di cipolle stufate", "2 uova sode", "150 g di insalata e 100 g di verdure cotte", "40 g di parmigiano", "5 cucchiai di olio in tutto", "40 g di frutta secca"],
-    ing: [["fegato", 150], ["verdure_dolci", 100], ["uovo", 100], ["foglia", 150], ["verdure", 100], ["parmigiano", 40], ["olio", 50], ["fsecca", 40]],
+    it: ["per primi, 150 g di {L} con limone", "150 g di fegato di vitello su 150 g di cipolle stufate", "2 uova sode", "100 g di verdure cotte", "40 g di parmigiano", "5 cucchiai di olio in tutto", "40 g di frutta secca"],
+    ing: [["foglia", 150], ["fegato", 150], ["fermentabili", 150], ["uovo", 100], ["verdure", 100], ["parmigiano", 40], ["olio", 50], ["fsecca", 40]],
     prep: "Se il fegato è in freezer, spostalo in frigo." },
 
   D1: { s: "cen", n: "Pesce e verdure dolci",
-    it: ["180 g di merluzzo o nasello al vapore", "300 g di zucca e carote al vapore", "1 cucchiaio di olio, limone"],
-    ing: [["merluzzo", 180], ["verdure_dolci", 300], ["olio", 10]],
+    it: [ST, "180 g di merluzzo o nasello al vapore", "200 g di {D} e 100 g di {F}, al vapore", "1 cucchiaio di olio, limone"],
+    ing: [["foglia", 50], ["merluzzo", 180], ["verdure_dolci", 200], ["fermentabili", 100], ["olio", 10]],
     prep: "Se il pesce è surgelato, spostalo dal freezer al frigo." },
   D2: { s: "cen", n: "Brodo e pollo", brodo: 1,
-    it: ["1 tazza di brodo", "160 g di sovracoscia di pollo (peso crudo), sfilacciata", "400 g di carote, porri e sedano rapa cotti nel brodo", "1 cucchiaio di olio"],
-    ing: [["pollo_sovracoscia", 160], ["verdure_dolci", 400], ["olio", 10]],
+    it: [ST, "1 tazza di brodo", "160 g di sovracoscia di pollo (peso crudo), sfilacciata", "300 g di {D} e 100 g di {F}, cotti nel brodo", "1 cucchiaio di olio"],
+    ing: [["foglia", 50], ["pollo_sovracoscia", 160], ["verdure_dolci", 300], ["fermentabili", 100], ["olio", 10]],
     prep: "Controlla che ci siano il brodo e il pollo della domenica." },
   D3: { s: "cen", n: "Uova e verdure dolci",
-    it: ["3 uova in camicia", "30 g di parmigiano", "300 g di zucca o barbabietola al vapore", "1 cucchiaino di olio"],
-    ing: [["uovo", 150], ["parmigiano", 30], ["verdure_dolci", 300], ["olio", 5]],
+    it: [ST, "3 uova in camicia", "30 g di parmigiano", "200 g di {D} al vapore e 100 g di {F} stufati", "1 cucchiaino di olio"],
+    ing: [["foglia", 50], ["uovo", 150], ["parmigiano", 30], ["verdure_dolci", 200], ["fermentabili", 100], ["olio", 5]],
     prep: "Verdure dolci cotte pronte in frigo." },
   D4: { s: "cen", n: "Cartoccio",
-    it: ["1 orata o branzino da circa 350 g (circa 175 g di polpa)", "400 g di zucca e cipolle nello stesso cartoccio", "1 cucchiaio di olio"],
-    ing: [["orata", 175], ["verdure_dolci", 400], ["olio", 10]],
+    it: [ST, "1 orata o branzino da circa 350 g (circa 175 g di polpa)", "300 g di {D} e 100 g di {F} nello stesso cartoccio", "1 cucchiaio di olio"],
+    ing: [["foglia", 50], ["orata", 175], ["verdure_dolci", 300], ["fermentabili", 100], ["olio", 10]],
     prep: "Il pesce fresco per il cartoccio: si compra giovedì." },
   D5: { s: "cen", n: "Gamberi",
-    it: ["180 g di gamberi al vapore", "300 g di carote e cipolle stufate", "1 cucchiaio di olio"],
-    ing: [["gamberi", 180], ["verdure_dolci", 300], ["olio", 10]],
+    it: [ST, "180 g di gamberi al vapore", "200 g di {D} e 100 g di {F}, stufati", "1 cucchiaio di olio"],
+    ing: [["foglia", 50], ["gamberi", 180], ["verdure_dolci", 200], ["fermentabili", 100], ["olio", 10]],
     prep: "Se i gamberi sono surgelati, spostali in frigo." },
   D6: { s: "cen", n: "Mare",
-    it: ["1 kg di cozze in umido (circa 250 g di mollusco)", "200 g di finocchi stufati", "1 cucchiaio di olio"],
-    ing: [["cozze", 250], ["finocchi", 200], ["olio", 10]],
+    it: [ST, "1 kg di cozze in umido con aglio (circa 250 g di mollusco)", "150 g di finocchi e 50 g di {F}, stufati", "1 cucchiaio di olio"],
+    ing: [["foglia", 50], ["cozze", 250], ["finocchi", 150], ["fermentabili", 50], ["olio", 10]],
     prep: "Le cozze si comprano fresche: giovedì o sabato mattina." }
 };
+
+/* ---------- Cibo: verdure di stagione ---------- */
+// Italia centro-nord. Per ogni periodo: L foglie, V crucifere e verdi da cuocere, F fermentabili, D dolci, A altre.
+var SEASONS = [
+  { t: "dicembre–febbraio", m: [12, 1, 2],
+    L: ["radicchio", "cicoria", "scarola", "valeriana", "indivia"],
+    V: ["cavolo nero", "verza", "broccoli", "cavolfiore", "cavoletti di Bruxelles", "cime di rapa", "spinaci", "bietole"],
+    F: ["carciofi", "porri", "topinambur", "cicoria", "cipolle", "funghi"],
+    D: ["zucca", "carote", "barbabietola", "sedano rapa"], A: ["finocchi", "sedano", "cardi"] },
+  { t: "marzo", m: [3],
+    L: ["radicchio", "valeriana", "cicoria", "lattuga", "rucola"],
+    V: ["broccoli", "cavolfiore", "cime di rapa", "verza", "spinaci", "bietole"],
+    F: ["carciofi", "porri", "asparagi", "cipollotti", "cicoria", "funghi"],
+    D: ["carote", "barbabietola", "sedano rapa"], A: ["finocchi", "ravanelli"] },
+  { t: "aprile–maggio", m: [4, 5],
+    L: ["lattuga", "rucola", "valeriana", "cicorino"],
+    V: ["spinaci", "bietole", "cavolo cappuccio", "fagiolini (da maggio)"],
+    F: ["asparagi", "carciofi", "cipollotti", "aglio fresco", "funghi"],
+    D: ["carote", "barbabietola"], A: ["ravanelli", "zucchine (da maggio)", "cetrioli"] },
+  { t: "giugno–agosto", m: [6, 7, 8],
+    L: ["lattuga", "rucola", "indivia"],
+    V: ["fagiolini", "bietole", "cavolo cappuccio"],
+    F: ["cipolle", "porri", "funghi", "aglio", "carciofi surgelati"],
+    D: ["carote", "barbabietola"], A: ["zucchine", "peperoni", "melanzane", "cetrioli", "sedano"] },
+  { t: "settembre", m: [9],
+    L: ["rucola", "lattuga", "radicchio", "indivia"],
+    V: ["broccoli", "cavolfiore", "cavolo cappuccio", "fagiolini", "bietole", "spinaci"],
+    F: ["porri", "funghi", "cipolle", "cicoria"],
+    D: ["zucca", "carote", "barbabietola"], A: ["peperoni", "melanzane", "finocchi", "sedano"] },
+  { t: "ottobre–novembre", m: [10, 11],
+    L: ["radicchio", "cicoria", "scarola", "valeriana", "rucola"],
+    V: ["broccoli", "cavolfiore", "cavolo nero", "verza", "cavoletti di Bruxelles", "cime di rapa", "spinaci", "bietole"],
+    F: ["porri", "topinambur", "carciofi (da novembre)", "funghi", "cicoria", "cipolle"],
+    D: ["zucca", "carote", "barbabietola", "sedano rapa"], A: ["finocchi", "sedano", "cardi"] }
+];
+var SEA_GROUPS = [["L", "Foglie per l'insalata"], ["V", "Crucifere e verdi da cuocere"], ["F", "Fermentabili (prebiotiche)"], ["D", "Verdure dolci"], ["A", "Altre"]];
+function seasonOf(k) { var mo = parseKey(k).getMonth() + 1; for (var i = 0; i < SEASONS.length; i++) if (SEASONS[i].m.indexOf(mo) >= 0) return SEASONS[i]; return SEASONS[0]; }
+function fillSeason(t, k) {
+  var S = seasonOf(k);
+  return t.replace(/\{L\}/g, S.L[0] + " o " + S.L[1]).replace(/\{F\}/g, S.F[0] + " o " + S.F[1])
+    .replace(/\{D\}/g, S.D[0] + " e " + S.D[1]).replace(/\{FALL\}/g, S.F.filter(function (x) { return !/surgelat/.test(x); }).join(", "));
+}
+
 var PLAN_SHORT = { 1: "4x4 e Upper A", 2: "Lower A", 3: "Upper B", 4: "Reformer", 5: "Lower B", 6: "Circuito", 0: "Riposo" };
 var NO_DINNER = { 4: "Reformer a stomaco vuoto. Se dopo hai fame vera: una tazza di brodo.", 0: "Se la sera hai fame vera: una tazza di brodo caldo o una tisana." };
 
@@ -1140,11 +1192,11 @@ function shopGroups(wk) {
   return [{ id: "m", t: "Sabato o domenica", items: L.main }, { id: "t", t: "Giovedì: il fresco per venerdì–domenica", items: L.thu }];
 }
 function shopText(wk) {
-  var out = ["Spesa per il menu dal " + dm(wk) + " al " + dmy(addDays(wk, 6))];
+  var out = ["Spesa per il menu dal " + dm(wk) + " al " + dmy(addDays(wk, 6))], S = seasonOf(addDays(wk, 3));
   shopGroups(wk).forEach(function (g) {
     var keys = Object.keys(g.items); if (!keys.length) return;
     out.push("", g.t);
-    CATS.forEach(function (c, ci) { keys.forEach(function (k) { if (FOOD[k].cat === ci) out.push("- " + FOOD[k].n + ": " + qtyTxt(k, g.items[k])); }); });
+    CATS.forEach(function (c, ci) { keys.forEach(function (k) { if (FOOD[k].cat === ci) out.push("- " + (FOOD[k].sn || FOOD[k].n) + ": " + qtyTxt(k, g.items[k]) + (FOOD[k].sea ? " (" + S[FOOD[k].sea].slice(0, 4).join(", ") + ")" : "")); }); });
   });
   return out.join("\n");
 }
@@ -1155,14 +1207,22 @@ function sundayPrep(wk) {
     W.forEach(function (x, i) { SLOTS.forEach(function (s) { var M = MEALS[x[s.k]]; if (M && M[flag]) out.push(M.n.toLowerCase() + " di " + DOW_LONG[(i + 1) % 7]); }); });
     return out;
   };
-  var dolci = 0;
-  for (var i = 0; i < 3; i++) { var M = MEALS[W[i].cen]; if (M) M.ing.forEach(function (it) { if (it[0] === "verdure_dolci") dolci += it[1]; }); }
+  // grammi che servono da lunedì a mercoledì, pranzi fuori esclusi
+  var g = { foglia: 0, fermentabili: 0, verdure_dolci: 0 };
+  for (var i = 0; i < 3; i++) SLOTS.forEach(function (s) {
+    var M = MEALS[W[i][s.k]]; if (!M || M.out) return;
+    M.ing.forEach(function (it) { if (g[it[0]] != null) g[it[0]] += it[1]; });
+  });
+  var r50 = function (x) { return Math.round(x / 50) * 50; }, S = seasonOf(addDays(wk, 3));
   var br = need("brodo"), bs = need("brasato");
   L.push("Brodo di pollo in pentola a pressione, 25–30 minuti dal fischio" + (br.length ? ": il pollo serve per " + br.join(", ") : "") + ". Il brodo che avanza va in freezer, a cubetti.");
   if (bs.length) L.push("Brasato o spezzatino di 1–1,2 kg in pressione, 25–45 minuti secondo il taglio: serve per " + bs.join(", ") + ". Le porzioni in più vanno in freezer.");
   L.push("12 uova sode.");
-  L.push("Verdure: lava l'insalata per 3–4 giorni; 2 teglie al vapore (broccoli, cavolfiore, finocchi); una verza o le cime di rapa stufate" +
-    (dolci ? "; " + qtyTxt("verdure_dolci", Math.round(dolci / 50) * 50) + " di verdure dolci al vapore per le cene da lunedì a mercoledì" : "") + ".");
+  var v = ["lava " + qtyTxt("foglia", r50(g.foglia)) + " di foglie (" + S.L.slice(0, 3).join(", ") + ") per le insalate fino a mercoledì: lavate e asciutte durano 3–4 giorni"];
+  if (g.fermentabili) v.push("pulisci e cuoci, stufati o al vapore, " + qtyTxt("fermentabili", r50(g.fermentabili)) + " di " + S.F[0] + " e " + S.F[1] + " per colazioni e cene");
+  if (g.verdure_dolci) v.push("cuoci al vapore " + qtyTxt("verdure_dolci", r50(g.verdure_dolci)) + " di " + S.D[0] + " e " + S.D[1] + " per le cene");
+  v.push("2 teglie di verdure al vapore (" + S.V.slice(0, 3).join(", ") + ")");
+  L.push("Verdure: " + v.join("; ") + ".");
   L.push("Dividi in porzioni nei contenitori di vetro, con la data.");
   return L;
 }
@@ -1208,7 +1268,7 @@ function parseLabel(text) {
 var menuSel = null;
 function defaultMenuWeek() { var wk = weekOf(todayKey), dow = parseKey(todayKey).getDay(); return dow === 6 || dow === 0 ? addDays(wk, 7) : wk; }
 function chipB(st, t, L) { return "<button type='button' data-st='" + st + "'" + (L && L.st === st ? " class='on'" : "") + ">" + t + "</button>"; }
-function itemsHtml(M) { return "<ul>" + M.it.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"; }
+function itemsHtml(M, k) { return "<ul>" + M.it.map(function (t) { return "<li>" + esc(fillSeason(t, k)) + "</li>"; }).join("") + "</ul>"; }
 function mealOptions(slot, sel, empty) {
   var h = empty ? "<option value=''>" + empty + "</option>" : "";
   Object.keys(MEALS).forEach(function (id) { if (MEALS[id].s === slot) h += "<option value='" + id + "'" + (id === sel ? " selected" : "") + ">" + esc(mealLabel(id)) + "</option>"; });
@@ -1228,7 +1288,7 @@ function renderFoodToday() {
   SLOTS.forEach(function (s) {
     var id = plan[s.k], M = MEALS[id], L = log[s.k];
     h += "<div class='meal'><div class='mh'><strong>" + s.t + (M && M.w ? " · " + M.w : "") + "</strong>" + (M ? "<span class='macro'>" + mShort(mealMacro(id)) + "</span>" : "") + "</div>";
-    h += M ? "<details><summary>" + esc(M.n) + "</summary>" + itemsHtml(M) + "</details>" : "<div class='small muted'>Niente, da piano</div>";
+    h += M ? "<details><summary>" + esc(M.n) + "</summary>" + itemsHtml(M, k) + "</details>" : "<div class='small muted'>Niente, da piano</div>";
     h += "<div class='chips' data-slot='" + s.k + "'>" + (M ? chipB("ok", "Mangiato", L) : "") + chipB("alt", M ? "Diverso" : "Ho mangiato", L) + (M ? chipB("no", "Saltato", L) : "") + "</div>";
     if (L && L.st === "alt") h += "<label class='small muted'>Cosa hai mangiato<select class='altsel' data-slot='" + s.k + "'>" + altOptions(L.id) + "</select></label>";
     h += "</div>";
@@ -1261,12 +1321,12 @@ function renderFoodTomorrow() {
     if (!M) { h += "<div class='meal'><div class='mh'><strong>" + s.t + "</strong></div><div class='small muted'>Niente. " + (NO_DINNER[dow] && s.k === "cen" ? NO_DINNER[dow] : "") + "</div></div>"; return; }
     var m = mealMacro(id); addM(tot, m);
     if (M.out) out = true;
-    if (M.prep) prep.push(M.prep);
-    h += "<div class='meal'><div class='mh'><strong>" + s.h + " · " + s.t + (M.w ? " · " + M.w : "") + "</strong><span class='macro'>" + mShort(m) + "</span></div><div><strong>" + esc(M.n) + "</strong></div>" + itemsHtml(M) + "</div>";
+    if (M.prep) prep.push(fillSeason(M.prep, k));
+    h += "<div class='meal'><div class='mh'><strong>" + s.h + " · " + s.t + (M.w ? " · " + M.w : "") + "</strong><span class='macro'>" + mShort(m) + "</span></div><div><strong>" + esc(M.n) + "</strong></div>" + itemsHtml(M, k) + "</div>";
   });
   h += "</div><p class='small'>In tutto: " + mLong(tot) + "</p>";
   if (out) prep.push("Metti 40 g di frutta secca nello zaino per il pranzo fuori.");
-  if (dow === 4) prep.push("Domani, prima del reformer (30 minuti): uova sode e verdure per venerdì–domenica, e la spesa del fresco (la trovi in Spesa).");
+  if (dow === 4) prep.push("Domani, prima del reformer (30 minuti): uova sode, foglie lavate e verdure per venerdì–domenica, e la spesa del fresco (la trovi in Spesa).");
   if (prep.length) h += "<div class='advice'><strong>" + (cur === todayKey ? "Stasera" : "La sera prima") + "</strong><ul>" + prep.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>";
   if (dow === 0 || dow === 1) {
     var wk = weekOf(dow === 0 ? addDays(k, 1) : k);
@@ -1292,12 +1352,19 @@ function renderMenu() {
     h += "</div>";
   });
   $("menuBox").innerHTML = h;
-  $("menuInfo").textContent = "Media al giorno: " + mLong({ p: sum.p / 7, g: sum.g / 7, c: sum.c / 7, k: sum.k / 7 }) + " · P/G " + fmt(sum.p / sum.g, 2) + ". Pesce grasso " + az + " volte (almeno 2).";
+  var fe = 0, feDays = 0, fo = 0;
+  W.d.forEach(function (x) {
+    var d = 0;
+    SLOTS.forEach(function (s) { var M = MEALS[x[s.k]]; if (M) M.ing.forEach(function (it) { if (it[0] === "fermentabili") d += it[1]; if (it[0] === "foglia" || it[0] === "spinaci") fo += it[1]; }); });
+    fe += d; if (d) feDays++;
+  });
+  $("menuInfo").textContent = "Media al giorno: " + mLong({ p: sum.p / 7, g: sum.g / 7, c: sum.c / 7, k: sum.k / 7 }) + " · P/G " + fmt(sum.p / sum.g, 2) +
+    ". Verdure fermentabili " + feDays + " giorni su 7, in media " + fmt(Math.round(fe / 7 / 10) * 10, 0) + " g; foglie crude in media " + fmt(Math.round(fo / 7 / 10) * 10, 0) + " g, più l'insalata al ristorante. Pesce grasso " + az + " volte (almeno 2).";
   $("btnReroll").classList.remove("armed"); $("btnReroll").textContent = "Nuova proposta";
 }
 
 function renderShop() {
-  var wk = menuSel, chk = state.food.shop[wk] || {}, h = "";
+  var wk = menuSel, chk = state.food.shop[wk] || {}, h = "", S = seasonOf(addDays(wk, 3));
   $("shopRange").textContent = "Per il menu dal " + dm(wk) + " al " + dmy(addDays(wk, 6)) + ". Dei pranzi al ristorante conta solo la frutta secca da portare.";
   shopGroups(wk).forEach(function (g) {
     var keys = Object.keys(g.items); if (!keys.length) return;
@@ -1308,15 +1375,20 @@ function renderShop() {
       h += "<div class='small muted shopcat'>" + cat + "</div><ul class='plain shop'>";
       ks.forEach(function (k) {
         var id = g.id + ":" + k, on = !!chk[id];
-        h += "<li" + (on ? " class='done'" : "") + "><label><input type='checkbox' data-id='" + id + "'" + (on ? " checked" : "") + "><span>" + esc(FOOD[k].n) + "</span></label><span class='macro'>" + qtyTxt(k, g.items[k]) + "</span></li>";
+        h += "<li" + (on ? " class='done'" : "") + "><label><input type='checkbox' data-id='" + id + "'" + (on ? " checked" : "") + "><span>" + esc(FOOD[k].sn || FOOD[k].n) + (FOOD[k].sea ? "<span class='macro' style='display:block;white-space:normal'>" + esc(S[FOOD[k].sea].join(", ")) + "</span>" : "") + "</span></label><span class='macro'>" + qtyTxt(k, g.items[k]) + "</span></li>";
       });
       h += "</ul>";
     });
   });
-  h += "<p class='small muted' style='margin-top:8px'>Sempre in casa: sale iodato, limoni, aglio, spezie, passata di pomodoro senza zuccheri, acciughe, capperi, caffè e tè. Per il brodo: carota, sedano e cipolla.</p>";
+  h += "<p class='small muted' style='margin-top:8px'>Sempre in casa: sale iodato, limoni, aceto, aglio, spezie, passata di pomodoro senza zuccheri, acciughe, capperi, caffè e tè. Per il brodo: carota, sedano e cipolla.</p>";
+  h += "<h4>Di stagione: " + S.t + "</h4>" + seasonList(S);
+  h += "<details><summary>Tutto l'anno</summary>" + SEASONS.map(function (x) { return "<p><strong>" + capital(x.t) + "</strong></p>" + seasonList(x); }).join("") + "</details>";
   $("shopBox").innerHTML = h;
 }
 
+function seasonList(S) {
+  return "<ul class='plain shop'>" + SEA_GROUPS.map(function (g) { return "<li><span>" + g[1] + "<span class='macro' style='display:block;white-space:normal'>" + esc(S[g[0]].join(", ")) + "</span></span></li>"; }).join("") + "</ul>";
+}
 function foodByVal(v) {
   if (!v) return null;
   if (v.indexOf("u:") === 0) {
