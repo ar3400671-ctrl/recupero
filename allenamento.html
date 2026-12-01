@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5ee">
+<meta name="robots" content="noindex, nofollow">
+<title>Allenamento</title>
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body class="p-allen">
+<div class="wrap">
+
+<header>
+  <h1>Allenamento</h1>
+  <div class="datenav">
+    <button class="icon" id="prevDay" aria-label="Giorno precedente">‹</button>
+    <span id="dateLabel">—</span>
+    <button class="icon" id="nextDay" aria-label="Giorno successivo">›</button>
+  </div>
+</header>
+
+<nav aria-label="Le tre pagine">
+  <a class="dati" href="./">Dati</a>
+  <a class="allen" href="allenamento.html" aria-current="page">Allenamento</a>
+  <a class="cibo" href="cibo.html">Cibo</a>
+</nav>
+
+<section id="allenamento">
+  <div class="sem1 hidden" id="semaLine" style="margin-top:0"></div>
+  <div class="wk" id="weekStrip"></div>
+  <div id="trainDay" style="display:flex;flex-direction:column;gap:12px"></div>
+  <div class="card" id="logCard">
+    <div class="row between"><h3>Fatto</h3><span class="small muted" id="logDay"></span></div>
+    <div id="sessList"></div>
+    <div class="row" id="timerRow"></div>
+    <div class="formgrid">
+      <label>Tipo<select id="sType">
+        <option>4x4</option><option>Upper A</option><option>Upper B</option><option>Lower A</option><option>Lower B</option>
+        <option>Circuito</option><option>Reformer</option><option>Corsa facile</option><option>Altro</option>
+      </select></label>
+      <label>Minuti<input id="sMin" type="text" inputmode="numeric" placeholder="min"></label>
+      <label>Fatica 0–10<input id="sRpe" type="text" inputmode="decimal" placeholder="0–10"></label>
+      <label>Contatti<input id="sCont" type="text" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <button class="primary" id="btnAddSess" type="button">Aggiungi seduta</button>
+  </div>
+  <p class="small muted" id="weekLoad"></p>
+</section>
+
+<section id="guida">
+  <h2>Guida</h2>
+  <div class="card">
+    <details>
+      <summary>Fatica e carico</summary>
+      <p>A 10–30 minuti dalla fine di ogni seduta, un voto da 0 a 10 a quanto è stata dura nel complesso: 0 riposo, 3 moderata, 5 dura, 7 molto dura, 10 il massimo. Il voto per i minuti dà il carico della seduta: per esempio un Upper di 60 minuti a 7 vale 420.</p>
+      <p>L'Instinct il carico non lo calcola. La somma della settimana mostra quando il lavoro sale: nelle settimane con un salto grande, guarda il semaforo con più attenzione.</p>
+    </details>
+    <details>
+      <summary>Allenamento</summary>
+      <p>In alto la settimana: tocca un giorno per vedere la mattina e la seduta della sera. Tocca il nome di un esercizio per cambiarlo: la scelta resta per le settimane dopo. Nella casella scrivi i kg di oggi; in grigio c'è il carico dell'ultima volta. Quando chiudi 12-12-12 pulite, la volta dopo alzi il carico.</p>
+      <p>In "Fatto" tocca Inizia quando cominci e Fine all'ultima serie: i minuti si scrivono da soli. I contatti di pliometria sono già scritti (108 nei giorni upper, 36 nei lower): correggili se ne hai fatti di più o di meno. Resta da scrivere la fatica, da 0 a 10, 10–30 minuti dopo la fine.</p>
+      <p>Il giovedì c'è sempre il reformer. Se il lunedì era rosso e il 4x4 è saltato, il giovedì mattina compare il 4x4 di riserva.</p>
+    </details>
+  </div>
+  <p class="small muted">I dati restano solo in questo browser. Indicazioni generali per una persona sana, non un dispositivo medico.</p>
+</section>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="core.js?v=1"></script>
+<script>
+(function () {
+"use strict";
+
+function renderSessions() {
+  var d = day(cur), list = $("sessList"); list.innerHTML = "";
+  var ss = d.sessions || [];
+  if (!ss.length) { list.innerHTML = "<p class='small muted'>Nessuna seduta.</p>"; return; }
+  ss.forEach(function (s, i) {
+    var row = document.createElement("div"); row.className = "sess";
+    var a = document.createElement("span");
+    a.textContent = s.type + " · " + s.min + "′ × " + fmt(s.rpe) + (s.cont ? " · " + s.cont + " contatti" : "");
+    var b = document.createElement("strong"); b.textContent = fmt(s.min * s.rpe, 0);
+    var del = document.createElement("button"); del.className = "small"; del.textContent = "Togli"; del.dataset.i = i;
+    row.appendChild(a); row.appendChild(b); row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+// Contatti di pliometria già scritti: 18 pause da 6 nei giorni upper, la pliometria del lower (2 esercizi, 3×6).
+var CONTACTS = { "Upper A": 108, "Upper B": 108, "Lower A": 36, "Lower B": 36 };
+function syncContactsDefault() { var c = CONTACTS[$("sType").value]; $("sCont").value = c != null ? c : ""; }
+// Il tipo di seduta proposto: il lunedì (e il giovedì del 4x4 di riserva) di mattina è il 4x4.
+function defaultType(k) {
+  var T = dayTrain(k), morning = k === todayKey && new Date().getHours() < 12;
+  if ((T.am === "4x4" || T.am === "4x4R") && (morning || !T.pm || T.pm === "REF")) return "4x4";
+  return DEFAULT_SESSION[parseKey(k).getDay()];
+}
+function renderLog() {
+  $("logCard").classList.toggle("hidden", cur > todayKey);
+  $("logDay").textContent = cur === todayKey ? "oggi" : DOW_LONG[parseKey(cur).getDay()] + " " + dm(cur);
+  var tm = state.train.timer;
+  if (tm && tm.k === cur) $("sType").value = tm.type; else $("sType").value = defaultType(cur);
+  syncContactsDefault();
+  $("sMin").value = tm && tm.k === cur && tm.end ? Math.max(1, Math.round((tm.end - tm.start) / 60000)) : "";
+  $("sRpe").value = "";
+  renderTimer();
+  renderSessions();
+}
+
+/* ---------- Cronometro della seduta ---------- */
+// Inizia all'arrivo, Fine all'ultima serie: i minuti si scrivono da soli. Resta salvato anche se chiudi la pagina.
+var timerTick = null;
+function renderTimer() {
+  var tm = state.train.timer, row = $("timerRow"), h;
+  clearTimeout(timerTick);
+  if (tm && tm.k === cur && !tm.end) {
+    h = "<span><strong>" + esc(tm.type) + "</strong> in corso da " + Math.floor((Date.now() - tm.start) / 60000) + "′</span><button class='small primary' type='button' data-t='end'>Fine</button><button class='small' type='button' data-t='del'>Annulla</button>";
+    timerTick = setTimeout(renderTimer, 15000);
+  } else if (tm && tm.k === cur && tm.end) {
+    h = "<span class='small muted'>Cronometro: " + Math.max(1, Math.round((tm.end - tm.start) / 60000)) + "′. Scrivi la fatica 10–30 minuti dopo la fine.</span><button class='small' type='button' data-t='del'>Azzera</button>";
+  } else if (cur === todayKey) {
+    h = "<button class='small' type='button' data-t='start'>Inizia</button><span class='small muted'>i minuti li conta il telefono</span>";
+  } else h = "";
+  row.innerHTML = h;
+  row.classList.toggle("hidden", !h);
+}
+
+
+function exRow(label, sub, mid, right) {
+  return "<div class='ex'><div class='sl'>" + label + (sub ? "<small>" + sub + "</small>" : "") + "</div>" + mid + (right || "<span></span>") + "</div>";
+}
+function textRows(rows) { return "<div class='exs'>" + rows.map(function (r) { return exRow(r[0].toUpperCase(), r[1], "<div class='en'>" + esc(r[2]) + "</div>"); }).join("") + "</div>"; }
+
+function morningCard(T) {
+  var title = "Routine", rows = [["Mattina", "", "HRV con la fascia · posizione dell'elefante · Bullworker, tenute da 7″"]], cue = "", open = false;
+  if (T.am === "4x4" || T.am === "4x4R") {
+    title = "4x4 norvegese" + (T.am === "4x4R" ? " · di riserva" : ""); open = true;
+    rows = [["Prima", "", "HRV, elefante. Il Bullworker dopo la corsa, oppure salta"], ["Riscald.", "", "10′ facile, in crescendo"],
+      ["4 × 4′", "", "all'85–95% della FC max"], ["Recupero", "", "3′ attivo tra le ripetute"], ["Defatic.", "", "5′ facile"]];
+    cue = "FC con la fascia · stesso percorso o tapis roulant · a digiuno, poi la colazione con i frutti di bosco";
+  } else if (T.am === "CIRC") {
+    title = "Circuito, a metà mattina"; open = true;
+    rows = [["Formato", "", "5 stazioni da 45″, 15″ per cambiare, 4–5 giri"], ["1", "", "Bici o vogatore leggero"], ["2", "", "Farmer walk a un braccio"],
+      ["3", "", "Piegamenti"], ["4", "", "Rematore al TRX o con l'elastico"], ["5", "", "Kettlebell swing leggero"]];
+    cue = "35–45′ al 70–80% della FC max: riesci a dire frasi brevi. Leggero per le gambe: arrivi dal Lower B.";
+  }
+  return "<details class='tc'" + (open ? " open" : "") + "><summary><span class='when'>Mattina</span><strong>" + title + "</strong></summary>" +
+    (cue ? "<p class='cue'>" + esc(cue) + "</p>" : "") + textRows(rows) + "</details>";
+}
+
+function gymCard(k, id) {
+  var G = GYM[id], cats = G.up ? UCAT : LCAT, d = day(k), past = k <= todayKey, h = "";
+  var cue = "Concentrica alla massima velocità · un lato alla volta, tranne squat e panca · 30″ tra i lati, 2′ tra le serie";
+  cue += G.up ? " · nelle pause un drill di pliometria da 6 contatti" : " · gambe: fiero e moneta";
+  h += "<details class='tc' open><summary><span class='when'>Sera</span><strong>" + G.t + "</strong><span class='small muted'>" + G.sub + "</span></summary>";
+  h += "<p class='cue'>" + cue + "</p><div class='exs'>";
+  TSLOT.forEach(function (s, i) {
+    var cat = cats[i], name = pickOf(id, i), list = EX[cat].concat(state.train.extra[cat] || []);
+    if (list.indexOf(name) < 0) list.push(name);
+    var opts = list.map(function (n) { return "<option" + (n === name ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "<option value='__new'>Scrivi un altro esercizio…</option>";
+    var sub = s.k === "spec" ? (G.up ? "cedimento" : "pliometria") : s.s;
+    var mid = "<div class='en pick'><span>" + esc(name) + "</span><select data-key='" + id + "." + s.k + "' data-cat='" + cat + "' aria-label='Cambia " + s.t + "'>" + opts + "</select></div>";
+    var right = "";
+    if (s.kg) {
+      var last = lastKg(name, k), v = d.kg && d.kg[name] != null ? d.kg[name] : null;
+      right = "<input class='kg' type='text' inputmode='decimal' data-ex='" + esc(name) + "' placeholder='" + (last != null ? fmt(last) : "kg") + "' value='" + (v != null ? fmt(v) : "") + "'" + (past ? "" : " disabled") + " aria-label='Chili, " + esc(name) + "'>";
+    }
+    h += exRow(s.t.toUpperCase(), sub, mid, right);
+  });
+  return h + "</div></details>";
+}
+
+function renderTrain() {
+  var wk = weekOf(cur), h = "";
+  for (var i = 0; i < 7; i++) {
+    var k = addDays(wk, i), dow = parseKey(k).getDay(), T = dayTrain(k), done = (day(k).sessions || []).length > 0;
+    h += "<button type='button' data-k='" + k + "' class='" + (k === cur ? "sel" : "") + (k === todayKey ? " today" : "") + "' aria-label='" + DOW_LONG[dow] + " " + dm(k) + ": " + T.tags.join(", ") + "'>" +
+      DOW[dow].toUpperCase() + "<b>" + parseKey(k).getDate() + "</b>" + T.tags.map(function (t) { return "<span>" + t + "</span>"; }).join("") + "<i class='" + (done ? "done" : "") + "'></i></button>";
+  }
+  $("weekStrip").innerHTML = h;
+  // Il semaforo di oggi, calcolato dai dati del mattino della pagina Dati.
+  var sl = $("semaLine");
+  if (cur === todayKey) {
+    var c = color(cur).c;
+    sl.innerHTML = "<span class='sdot " + (c === "none" ? "" : c) + "'></span><span><strong>" + LABEL[c] + "</strong> · " +
+      (c === "none" ? "scrivi i dati del mattino. <a href='./" + (DEMO ? "#demo" : "") + "'>Dati</a>" : esc(advice(cur, c))) + "</span>";
+    sl.classList.remove("hidden");
+  } else sl.classList.add("hidden");
+  var T = dayTrain(cur), out = "";
+  out += morningCard(T);
+  if (GYM[T.pm]) out += gymCard(cur, T.pm);
+  else if (T.pm === "REF") out += "<div class='card' style='gap:4px'><div class='row'><span class='when'>Sera</span><strong>Reformer Pilates</strong><span class='small muted'>20–21</span></div><p class='cue' style='margin:0'>Core, mobilità, fascia. A stomaco vuoto, dopo i 2 pasti del giorno.</p></div>";
+  else if (T.am !== "CIRC") out += "<div class='card' style='gap:4px'><div class='row'><span class='when'>Giorno</span><strong>Riposo vero</strong></div><p class='cue' style='margin:0'>Solo una camminata.</p></div>";
+  $("trainDay").innerHTML = out;
+  var w = weekStats(todayKey);
+  $("weekLoad").textContent = "Ultimi 7 giorni: carico " + fmt(w.load, 0) + (w.prevLoad ? " (7 giorni prima " + fmt(w.prevLoad, 0) + ")" : "") + " · contatti di pliometria " + w.cont + ".";
+}
+
+function renderAll() { renderDateNav(true); renderTrain(); renderLog(); }
+
+
+$("sType").addEventListener("change", syncContactsDefault);
+$("btnAddSess").addEventListener("click", function () {
+  var min = num($("sMin").value), rpe = num($("sRpe").value), cont = num($("sCont").value);
+  if (min === null || min <= 0) { toast("Scrivi i minuti"); return; }
+  if (rpe === null || rpe < 0 || rpe > 10) { toast("Fatica da 0 a 10"); return; }
+  var type = $("sType").value;
+  var d = day(cur, true); d.sessions = d.sessions || [];
+  d.sessions.push({ type: type, min: Math.round(min), rpe: rpe, cont: cont !== null && cont > 0 ? Math.round(cont) : 0 });
+  if (state.train.timer && state.train.timer.k === cur) delete state.train.timer;
+  save(); renderTrain(); renderLog(); toast("Seduta aggiunta");
+});
+$("sessList").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Sicuro?"; setTimeout(function () { b.classList.remove("armed"); b.textContent = "Togli"; }, 3000); return; }
+  var d = day(cur); d.sessions.splice(Number(b.dataset.i), 1); if (!d.sessions.length) delete d.sessions; cleanDay(cur);
+  save(); renderSessions(); renderTrain();
+});
+$("timerRow").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  var t = b.dataset.t, tm = state.train.timer;
+  if (t === "start") state.train.timer = { k: cur, type: $("sType").value, start: Date.now() };
+  else if (t === "end" && tm) tm.end = Date.now();
+  else if (t === "del") delete state.train.timer;
+  save(); renderLog();
+});
+
+/* ---------- Eventi: allenamento ---------- */
+$("prevDay").addEventListener("click", function () { cur = addDays(cur, -1); renderAll(); });
+$("nextDay").addEventListener("click", function () { cur = addDays(cur, 1); renderAll(); });
+$("weekStrip").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  cur = b.dataset.k; renderAll();
+});
+$("trainDay").addEventListener("change", function (e) {
+  var t = e.target;
+  if (t.tagName === "SELECT" && t.dataset.key) {
+    var v = t.value;
+    if (v === "__new") {
+      var n = null;
+      try { n = window.prompt("Nome dell'esercizio"); } catch (er) {}
+      n = (n || "").trim().slice(0, 80);
+      if (!n) { renderTrain(); return; }
+      var ex = state.train.extra[t.dataset.cat] = state.train.extra[t.dataset.cat] || [];
+      if (ex.indexOf(n) < 0 && EX[t.dataset.cat].indexOf(n) < 0) ex.push(n);
+      v = n;
+    }
+    state.train.pick[t.dataset.key] = v; save(); renderTrain();
+    return;
+  }
+  if (t.classList.contains("kg")) {
+    var k = cur, kg = num(t.value), d = day(k, true), name = t.dataset.ex;
+    if (t.value.trim() !== "" && (kg === null || kg < 0 || kg > 500)) { toast("Scrivi i chili"); t.value = d.kg && d.kg[name] != null ? fmt(d.kg[name]) : ""; cleanDay(k); return; }
+    d.kg = d.kg || {};
+    if (kg === null) delete d.kg[name]; else { d.kg[name] = kg; t.value = fmt(kg); }
+    if (!Object.keys(d.kg).length) delete d.kg;
+    cleanDay(k); save();
+  }
+});
+
+/* ---------- Avvio ---------- */
+initNav();
+renderAll();
+// Tornando sulla pagina non si toccano le caselle già scritte di "Fatto".
+onRefresh = function () { renderDateNav(true); renderTrain(); renderTimer(); renderSessions(); };
+})();
+</script>
+</body>
+</html>
