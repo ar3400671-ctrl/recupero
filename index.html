@@ -37,15 +37,21 @@ p { margin: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
 
-header { padding: 18px 0 6px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+header { padding: 10px 0 2px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+header h1 { font-size: 22px; }
 .datenav { display: flex; align-items: center; gap: 6px; }
-.datenav span { font-weight: 700; min-width: 128px; text-align: center; font-variant-numeric: tabular-nums; }
+.datenav span { font-weight: 700; min-width: 112px; text-align: center; font-variant-numeric: tabular-nums; }
 
-nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin: 6px -16px 0; padding: 8px 16px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin: 4px -16px 0; padding: 6px 16px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 nav::-webkit-scrollbar { display: none; }
-nav a { flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 700; }
+nav button { flex: 1 0 auto; min-height: 36px; padding: 0 8px; font-size: 14px; }
+nav button[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.view { display: none; }
+.view.on { display: block; }
+body:not([data-tab="dati"]) .banner { display: none; }
 
-section { scroll-margin-top: 64px; margin-top: 26px; display: flex; flex-direction: column; gap: 12px; }
+section { scroll-margin-top: 56px; margin-top: 26px; display: flex; flex-direction: column; gap: 12px; }
+.view > section:first-child { margin-top: 12px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .between { justify-content: space-between; }
@@ -146,6 +152,54 @@ ul.shop li.done label span { text-decoration: line-through; color: var(--muted);
 .shopcat { margin-top: 8px; }
 .formgrid input[type=text] { font-size: 17px; }
 
+/* Dati: nome del dato, casella */
+details.sema { border: 0; padding: 0; }
+details.sema summary { display: flex; align-items: center; gap: 10px; list-style: none; font-weight: 400; font-size: 15px; line-height: 1.3; }
+details.sema summary::-webkit-details-marker { display: none; }
+details.sema .dot { width: 22px; height: 22px; flex: none; box-shadow: none; }
+details.sema[open] summary { margin-bottom: 6px; }
+details.sema ul, details.sema p { margin-top: 2px; }
+.dgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 6px 14px; }
+.dgrid .f { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 700; }
+.dgrid .f:nth-child(-n+2) { border-top: 0; }
+.dgrid .wide { grid-column: 1 / -1; }
+.dgrid .f small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.dgrid input { width: 64px; min-height: 40px; padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.dgrid input#note { width: auto; flex: 1; text-align: left; min-width: 0; }
+.dgrid .cmj { display: flex; gap: 6px; }
+.dgrid button.small { margin-left: auto; }
+.mrun { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 10px; border-top: 1px solid var(--line); }
+.mrun .big { font-size: 28px; }
+
+/* Allenamento */
+.wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.wk button { min-height: 62px; padding: 4px 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px; line-height: 1.15; }
+.wk button b { font-size: 17px; }
+.wk button span { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.wk button.today { border: 2px solid var(--accent); }
+.wk button.sel { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.wk button.sel span { color: var(--surface); }
+.wk button i { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.wk button i.done { background: var(--green); }
+.wk button.sel i.done { background: var(--surface); }
+details.tc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+details.tc summary { list-style: none; display: flex; align-items: baseline; gap: 8px; }
+details.tc summary::-webkit-details-marker { display: none; }
+details.tc summary::after { content: "▾"; margin-left: auto; color: var(--muted); font-weight: 400; }
+details.tc[open] summary::after { content: "▴"; }
+.when { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.cue { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+.ex { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.3; }
+.ex:first-of-type { border-top: 0; }
+.ex .sl { font-size: 12px; font-weight: 800; letter-spacing: 0.02em; display: flex; flex-direction: column; }
+.ex .sl small { font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.ex .en { position: relative; }
+.ex .en.pick span::after { content: " ▾"; color: var(--muted); font-size: 11px; }
+.ex .en select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; min-height: 0; }
+.ex input.kg { width: 58px; min-height: 36px; padding: 4px 8px; text-align: right; font-size: 16px; }
+.exs { margin-top: 8px; }
+.sem1 { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 8px; }
+
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 15px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 10; max-width: calc(100% - 32px); text-align: center; }
 .toast.show { opacity: 1; }
 .banner { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
@@ -166,92 +220,73 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 </header>
 
 <nav aria-label="Sezioni">
-  <a href="#oggi">Oggi</a>
-  <a href="#cibo">Cibo</a>
-  <a href="#sedute">Sedute</a>
-  <a href="#andamento">Andamento</a>
-  <a href="#settimana">Settimana</a>
-  <a href="#dati">Dati</a>
-  <a href="#guida">Guida</a>
+  <button type="button" data-tab="dati">Dati</button>
+  <button type="button" data-tab="allenamento">Allenamento</button>
+  <button type="button" data-tab="cibo">Cibo</button>
+  <button type="button" data-tab="grafici">Grafici</button>
+  <button type="button" data-tab="altro">Altro</button>
 </nav>
 
-<div id="backupBanner" class="banner hidden" style="margin-top:14px"></div>
+<div id="backupBanner" class="banner hidden" style="margin-top:10px"></div>
 <div id="foodBanner" class="banner hidden" style="margin-top:10px"></div>
 
-<!-- OGGI -->
-<section id="oggi">
-  <div class="card">
-    <div class="light">
-      <div class="dot" id="dot"></div>
-      <div>
-        <div class="lbl" id="lightLabel">—</div>
-        <div class="plan muted" id="planToday"></div>
-      </div>
-    </div>
-    <ul class="plain reasons" id="reasons"></ul>
-    <div class="advice" id="advice"></div>
-    <div class="row" id="plyoRow"></div>
-  </div>
-
-  <div class="card">
-    <div class="row between"><h3>HRV con la fascia</h3><span class="small muted" id="hrvSaved"></span></div>
-    <p class="small muted" id="btNote"></p>
-    <div id="measureIdle">
-      <div class="row">
-        <button class="primary" id="btnMeasure">Misura</button>
-        <span class="small muted">Prima della posizione dell'elefante: sdraiato o seduto, fermo.</span>
-      </div>
-    </div>
-    <div id="measureRun" class="hidden">
-      <div class="row between"><span id="phaseLabel">Collegamento…</span><span class="big" id="liveHr">–</span></div>
-      <div class="bar"><i id="phaseBar"></i></div>
-      <div class="row between small muted"><span id="phaseTime"></span><span>battiti al minuto</span></div>
-      <button class="small" id="btnStop">Annulla</button>
-    </div>
-    <div id="measureResult" class="hidden"></div>
-    <details>
-      <summary>Inserisci a mano</summary>
-      <p class="small muted">Se misuri con un'altra app: scrivi l'rMSSD in millisecondi.</p>
-      <div class="row" style="margin-top:8px"><input class="num" id="manualRmssd" type="number" inputmode="decimal" min="5" max="250" step="0.1" placeholder="ms"><button class="small" id="btnManual">Salva</button></div>
+<!-- DATI -->
+<div class="view" data-view="dati">
+<section id="dati">
+  <div class="card" style="padding:10px 14px">
+    <details class="sema" id="sema">
+      <summary><span class="dot" id="dot"></span><span><strong id="lightLabel">—</strong> · <span id="advice"></span></span></summary>
+      <p class="small muted" id="planToday"></p>
+      <ul class="plain reasons" id="reasons"></ul>
+      <div class="row" id="plyoRow"></div>
     </details>
   </div>
-
-  <div class="card">
-    <h3>Mattina</h3>
-    <label class="field"><span>FC a riposo<span class="hint">Dal widget dell'Instinct</span></span><input class="num" id="rhr" type="number" inputmode="numeric" min="30" max="120" placeholder="bpm"></label>
-    <label class="field"><span>Sonno<span class="hint">Ore, per esempio 7,5 oppure 7:30</span></span><input class="num" id="sleep" type="text" inputmode="decimal" placeholder="ore"></label>
-    <label class="field"><span>Body Battery<span class="hint">Al risveglio, da 0 a 100. Facoltativa</span></span><input class="num" id="bb" type="number" inputmode="numeric" min="0" max="100" placeholder="0–100"></label>
-    <div class="field" style="display:block;border-top:1px solid var(--line);padding-top:8px">
-      <span>Tendini al primo passo<span class="hint" style="display:block;font-size:13px;color:var(--muted)">Achille e rotuleo: 0 niente, 10 il peggio</span></span>
-      <div class="chips" id="tendChips" style="margin-top:8px"></div>
+  <div class="card dgrid">
+    <div class="f wide"><span>HRV <small>ms</small></span><button class="small" id="btnMeasure" type="button">Misura</button><input id="hrvIn" type="text" inputmode="decimal" aria-label="HRV, rMSSD in ms"></div>
+    <div class="mrun wide hidden" id="measureRun">
+      <div class="row between"><span id="phaseLabel">Collegamento…</span><span><span class="big" id="liveHr">–</span> <small class="muted">bpm</small></span></div>
+      <div class="bar"><i id="phaseBar"></i></div>
+      <div class="row between small muted"><span id="phaseTime"></span><button class="small" id="btnStop" type="button">Annulla</button></div>
     </div>
+    <label class="f"><span>FC riposo</span><input id="rhr" type="text" inputmode="numeric"></label>
+    <label class="f"><span>Sonno <small>ore</small></span><input id="sleep" type="text" inputmode="decimal"></label>
+    <label class="f"><span>Battery</span><input id="bb" type="text" inputmode="numeric"></label>
+    <label class="f"><span>Tendini <small>0–10</small></span><input id="tend" type="text" inputmode="numeric"></label>
+    <label class="f"><span>Energia <small>1–5</small></span><input id="w-en" type="text" inputmode="numeric"></label>
+    <label class="f"><span>Dormito <small>1–5</small></span><input id="w-sl" type="text" inputmode="numeric"></label>
+    <label class="f"><span>Muscoli <small>1–5</small></span><input id="w-mu" type="text" inputmode="numeric"></label>
+    <label class="f"><span>Testa <small>1–5</small></span><input id="w-mo" type="text" inputmode="numeric"></label>
+    <div class="f wide"><span>Salto <small>cm</small></span><span class="cmj"><input id="cmj1" type="text" inputmode="decimal" aria-label="Salto 1"><input id="cmj2" type="text" inputmode="decimal" aria-label="Salto 2"><input id="cmj3" type="text" inputmode="decimal" aria-label="Salto 3"></span></div>
+    <label class="f wide"><span>Note</span><input id="note" type="text" placeholder="alcol, cena tardi, stress…"></label>
   </div>
+  <p class="small muted" id="datiInfo"></p>
+</section>
+</div>
 
-  <div class="card">
-    <h3>Come stai</h3>
-    <p class="small muted">Da 1 a 5, dove 5 è il meglio. Rispondi d'istinto, in pochi secondi.</p>
-    <div id="wellBox"></div>
-    <p id="wellInfo" class="small"></p>
-  </div>
-
-  <div class="card">
-    <div class="row between"><h3>Salto verticale</h3><span class="small muted">lunedì e mercoledì</span></div>
-    <p class="small muted">3 salti con le mani sui fianchi, in centimetri. Conta la media.</p>
-    <div class="row">
-      <input class="num" id="cmj1" type="number" inputmode="decimal" step="0.1" placeholder="cm">
-      <input class="num" id="cmj2" type="number" inputmode="decimal" step="0.1" placeholder="cm">
-      <input class="num" id="cmj3" type="number" inputmode="decimal" step="0.1" placeholder="cm">
+<!-- ALLENAMENTO -->
+<div class="view" data-view="allenamento">
+<section id="allenamento">
+  <div class="wk" id="weekStrip"></div>
+  <div id="trainDay" style="display:flex;flex-direction:column;gap:12px"></div>
+  <div class="card" id="logCard">
+    <h3>Fatto</h3>
+    <div id="sessList"></div>
+    <div class="formgrid">
+      <label>Tipo<select id="sType">
+        <option>4x4</option><option>Upper A</option><option>Upper B</option><option>Lower A</option><option>Lower B</option>
+        <option>Circuito</option><option>Reformer</option><option>Corsa facile</option><option>Altro</option>
+      </select></label>
+      <label>Minuti<input id="sMin" type="text" inputmode="numeric" placeholder="min"></label>
+      <label>Fatica 0–10<input id="sRpe" type="text" inputmode="decimal" placeholder="0–10"></label>
+      <label>Contatti<input id="sCont" type="text" inputmode="numeric" placeholder="0"></label>
     </div>
-    <p id="cmjInfo" class="small"></p>
-  </div>
-
-  <div class="card">
-    <h3>Note</h3>
-    <textarea id="note" placeholder="Alcol, cena tardiva, influenza in arrivo, stress…"></textarea>
+    <button class="primary" id="btnAddSess" type="button">Aggiungi seduta</button>
   </div>
 </section>
+</div>
 
 <!-- CIBO -->
+<div class="view" data-view="cibo">
 <section id="cibo">
   <h2 style="order:-1">Cibo</h2>
   <div class="card" id="cardOggi" style="order:1">
@@ -309,30 +344,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     <div id="foodsList"></div>
   </div>
 </section>
+</div>
 
-<!-- SEDUTE -->
-<section id="sedute">
-  <h2>Sedute del giorno</h2>
-  <div class="card">
-    <div id="sessList"><p class="small muted">Nessuna seduta.</p></div>
-    <div class="formgrid">
-      <label>Tipo<select id="sType">
-        <option>4x4</option><option>Upper A</option><option>Upper B</option><option>Lower A</option><option>Lower B</option>
-        <option>Circuito</option><option>Reformer</option><option>Corsa facile</option><option>Altro</option>
-      </select></label>
-      <label>Minuti<input id="sMin" type="number" inputmode="numeric" min="1" max="300" placeholder="min"></label>
-      <label>Fatica 0–10<input id="sRpe" type="number" inputmode="decimal" min="0" max="10" step="0.5" placeholder="0–10"></label>
-      <label>Contatti di pliometria<input id="sCont" type="number" inputmode="numeric" min="0" max="600" placeholder="0"></label>
-    </div>
-    <p class="small muted">Nei giorni upper, se lasci vuoti i contatti contano 108. Scrivi 0 se non hai fatto pliometria.</p>
-    <div>
-    </div>
-    <button class="primary" id="btnAddSess">Aggiungi seduta</button>
-    <p class="small muted">Il voto alla fatica dallo a 10–30 minuti dalla fine: quanto è stata dura la seduta nel complesso.</p>
-  </div>
-</section>
-
-<!-- ANDAMENTO -->
+<!-- GRAFICI -->
+<div class="view" data-view="grafici">
 <section id="andamento">
   <h2>Andamento, ultimi 28 giorni</h2>
   <div class="card">
@@ -368,9 +383,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     <p class="small" id="weekInfo"></p>
   </div>
 </section>
+</div>
 
-<!-- DATI -->
-<section id="dati">
+<!-- ALTRO -->
+<div class="view" data-view="altro">
+<section id="backup">
   <h2>Backup e impostazioni</h2>
   <div class="card">
     <h3>Backup via mail</h3>
@@ -456,11 +473,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     <details>
       <summary>La misura con la fascia</summary>
       <p>Appena sveglio, dopo il bagno. Inumidisci gli elettrodi, metti la fascia, sdraiati o siediti e premi Misura. La webapp aspetta 45 secondi che il battito si assesti, poi registra 1 minuto e calcola l'rMSSD, scartando i battiti anomali. Sempre stessa ora e stessa posizione.</p>
-      <p>Su iPhone il Bluetooth funziona solo in Bluefy, non in Safari.</p>
+      <p>Su iPhone il Bluetooth funziona solo in Bluefy, non in Safari: in Safari il tasto Misura non c'è e il valore lo scrivi nella casella. Se lo leggi da un'altra app, scrivi l'rMSSD in millisecondi.</p>
+    </details>
+    <details>
+      <summary>Allenamento</summary>
+      <p>In alto la settimana: tocca un giorno per vedere la mattina e la seduta della sera. Tocca il nome di un esercizio per cambiarlo: la scelta resta per le settimane dopo. Nella casella scrivi i kg di oggi; in grigio c'è il carico dell'ultima volta. Quando chiudi 12-12-12 pulite, la volta dopo alzi il carico.</p>
+      <p>In "Fatto" segni la seduta: minuti, fatica da 0 a 10 (data 10–30 minuti dopo la fine) e contatti di pliometria. Nei giorni upper, se lasci vuoti i contatti, contano 108.</p>
+      <p>Il giovedì c'è sempre il reformer. Se il lunedì era rosso e il 4x4 è saltato, il giovedì mattina compare il 4x4 di riserva.</p>
     </details>
   </div>
   <p class="small muted">I dati restano solo in questo browser. Fai il backup una volta a settimana. Indicazioni generali per una persona sana, non un dispositivo medico.</p>
 </section>
+</div>
 
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -490,6 +514,7 @@ var DEFAULT_SESSION = { 1: "Upper A", 2: "Lower A", 3: "Upper B", 4: "Reformer",
 /* ---------- Dati ---------- */
 var state = load();
 initFood();
+initTrain();
 function load() {
   try {
     var s = JSON.parse(localStorage.getItem(KEY));
@@ -603,7 +628,7 @@ function advice(k, c) {
   var dow = parseKey(k).getDay();
   var redDays = 0;
   for (var i = 0; i <= 3; i++) if (color(addDays(k, -i)).c === "red") redDays++;
-  if (c === "none") return "Inserisci HRV, FC a riposo e sonno per avere il colore di oggi.";
+  if (c === "none") return "Scrivi HRV, FC a riposo e sonno.";
   if (c === "green") return dow === 1 ? "Come da programma: 4x4 completo, 4 ripetute all'85–95%." : "Come da programma.";
   if (c === "yellow") {
     if (dow === 1) return "4x4 con 3 ripetute, oppure 4 restando sull'85–90%.";
@@ -657,28 +682,24 @@ function renderLight() {
   if (!r.s.band.ready) items.push("Fascia HRV in costruzione: " + r.s.band.n + " misure su 14");
   if (r.c === "green") items.unshift("Nessun segnale storto");
   items.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
-  $("advice").textContent = advice(cur, r.c);
+  var pl = plyo(cur), bad = pl.filter(function (p) { return p.lvl === "bad"; });
+  $("advice").textContent = advice(cur, r.c) + (bad.length ? " " + bad.map(function (p) { return p.t; }).join(". ") + "." : "");
   var pr = $("plyoRow"); pr.innerHTML = "";
-  plyo(cur).forEach(function (p) { var s = document.createElement("span"); s.className = "tag " + p.lvl; s.textContent = p.t; pr.appendChild(s); });
+  pl.forEach(function (p) { var s = document.createElement("span"); s.className = "tag " + p.lvl; s.textContent = p.t; pr.appendChild(s); });
 }
 
 function renderForm() {
-  var d = day(cur);
+  var d = day(cur), w = d.well || {};
   $("rhr").value = d.rhr != null ? d.rhr : "";
   $("sleep").value = d.sleep != null ? fmtSleep(d.sleep) : "";
   $("bb").value = d.bb != null ? d.bb : "";
+  $("tend").value = d.tend != null ? d.tend : "";
   $("note").value = d.note || "";
+  WELL.forEach(function (q) { $("w-" + q.k).value = w[q.k] != null ? w[q.k] : ""; });
   var c = d.cmj || [];
-  $("cmj1").value = c[0] != null ? c[0] : ""; $("cmj2").value = c[1] != null ? c[1] : ""; $("cmj3").value = c[2] != null ? c[2] : "";
-  var tc = $("tendChips"); tc.innerHTML = "";
-  for (var i = 0; i <= 10; i++) {
-    var b = document.createElement("button"); b.type = "button"; b.textContent = i; b.dataset.v = i;
-    if (d.tend === i) b.className = "on";
-    tc.appendChild(b);
-  }
-  renderCmjInfo();
-  renderWell();
+  $("cmj1").value = c[0] != null ? fmt(c[0]) : ""; $("cmj2").value = c[1] != null ? fmt(c[1]) : ""; $("cmj3").value = c[2] != null ? fmt(c[2]) : "";
   renderHrvSaved();
+  renderDatiInfo();
   var dow = parseKey(cur).getDay();
   $("sType").value = DEFAULT_SESSION[dow];
   syncContactsDefault();
@@ -686,61 +707,30 @@ function renderForm() {
 }
 
 function renderHrvSaved() {
-  var d = day(cur), res = $("measureResult");
-  if (d.hrv) {
-    $("hrvSaved").textContent = "salvata";
-    res.classList.remove("hidden");
-    res.innerHTML = "";
-    var p = document.createElement("p");
-    p.innerHTML = "<span class='big'>" + fmt(d.hrv.rmssd, 0) + "</span> ms";
-    var q = document.createElement("p"); q.className = "small muted";
-    var parts = ["ln " + fmt(d.hrv.ln, 2)];
-    if (d.hrv.hr) parts.push("FC media " + fmt(d.hrv.hr, 0));
-    if (d.hrv.total) parts.push(d.hrv.total + " battiti, " + d.hrv.removed + " scartati");
-    if (d.hrv.manual) parts.push("inserita a mano");
-    q.textContent = parts.join(" · ");
-    res.appendChild(p); res.appendChild(q);
-    if (d.hrv.warn) { var w = document.createElement("p"); w.className = "small"; w.style.color = "var(--yellow)"; w.textContent = d.hrv.warn; res.appendChild(w); }
-  } else {
-    $("hrvSaved").textContent = "";
-    res.classList.add("hidden");
+  var d = day(cur), inp = $("hrvIn");
+  inp.value = d.hrv ? fmt(d.hrv.rmssd, 0) : "";
+  inp.title = d.hrv ? (d.hrv.manual ? "Inserita a mano" : "ln " + fmt(d.hrv.ln, 2) + " · " + d.hrv.total + " battiti, " + d.hrv.removed + " scartati") : "";
+}
+
+// Una riga sotto le caselle: come stai rispetto alla media, salto, avvisi sulla misura.
+function renderDatiInfo() {
+  var d = day(cur), parts = [];
+  var s = wellSum(d);
+  if (s !== null) {
+    var prev = valuesBetween(cur, -14, -1, wellSum), t = "Come stai " + s + "/20";
+    if (prev.length >= 5) { var m = mean(prev), diff = s - m; t += " (media " + fmt(m) + (diff <= -3 ? ", sotto il tuo solito" : "") + ")"; }
+    parts.push(t);
+  } else if (d.well) parts.push("Come stai: mancano " + (4 - Object.keys(d.well).length) + " risposte");
+  var c = cmjMean(d);
+  if (c !== null) {
+    var pv = [];
+    for (var i = 1; i <= 60 && pv.length < 6; i++) { var v = cmjMean(day(addDays(cur, -i))); if (v !== null) pv.push(v); }
+    var ct = "Salto " + fmt(c) + " cm";
+    if (pv.length >= 2) { var base = mean(pv); ct += " (" + (c >= base ? "+" : "") + fmt((c - base) / base * 100, 1) + "%)"; }
+    parts.push(ct);
   }
-}
-
-function renderCmjInfo() {
-  var c = cmjMean(day(cur)), el = $("cmjInfo");
-  if (c === null) { el.textContent = ""; return; }
-  var prev = [];
-  for (var i = 1; i <= 60 && prev.length < 6; i++) { var v = cmjMean(day(addDays(cur, -i))); if (v !== null) prev.push(v); }
-  var t = "Media di oggi " + fmt(c) + " cm";
-  if (prev.length >= 2) { var base = mean(prev); t += " · tua media " + fmt(base) + " cm (" + (c >= base ? "+" : "") + fmt((c - base) / base * 100, 1) + "%)"; }
-  else t += " · servono almeno 2 giorni di salti per il confronto";
-  el.textContent = t;
-}
-
-function renderWell() {
-  var d = day(cur), w = d.well || {}, box = $("wellBox");
-  box.innerHTML = "";
-  WELL.forEach(function (q, idx) {
-    var wrap = document.createElement("div"); wrap.style.padding = "6px 0"; if (idx) wrap.style.borderTop = "1px solid var(--line)";
-    var head = document.createElement("div"); head.className = "row between";
-    var t = document.createElement("strong"); t.textContent = q.t;
-    var h = document.createElement("span"); h.className = "small muted"; h.textContent = "1 " + q.lo + " · 5 " + q.hi;
-    head.appendChild(t); head.appendChild(h);
-    var chips = document.createElement("div"); chips.className = "chips"; chips.style.marginTop = "6px";
-    for (var i = 1; i <= 5; i++) {
-      var b = document.createElement("button"); b.type = "button"; b.textContent = i; b.dataset.item = q.k; b.dataset.v = i;
-      if (w[q.k] === i) b.className = "on";
-      chips.appendChild(b);
-    }
-    wrap.appendChild(head); wrap.appendChild(chips); box.appendChild(wrap);
-  });
-  var s = wellSum(d), info = $("wellInfo");
-  if (s === null) { info.textContent = Object.keys(w).length ? "Rispondi a tutte e 4 per il totale." : ""; return; }
-  var prev = valuesBetween(cur, -14, -1, wellSum);
-  var txt = "Totale " + s + " su 20";
-  if (prev.length >= 5) { var m = mean(prev), diff = s - m; txt += " · tua media " + fmt(m) + " (" + (diff >= 0 ? "+" : "") + fmt(diff) + ")"; if (diff <= -3) txt += ": oggi sei sotto il tuo solito"; }
-  info.textContent = txt;
+  if (d.hrv && d.hrv.warn) parts.push("HRV: " + d.hrv.removed + " battiti scartati su " + d.hrv.total + ", se puoi ripeti");
+  $("datiInfo").textContent = parts.join(" · ");
 }
 
 function renderSessions() {
@@ -868,6 +858,131 @@ function foodLine(keys, pre) {
   var f = foodStats(keys);
   if (!f.n) return "";
   return pre + f.n + (f.n === 1 ? " giorno segnato" : " giorni segnati") + ": media " + mLong(f.avg) + "; pasti come da piano " + f.st.ok + ", diversi " + f.st.alt + ", saltati " + f.st.no + ".";
+}
+
+/* ---------- Allenamento ---------- */
+// Esercizi per gruppo. Tutto a un lato (un braccio o una gamba), tranne squat e panca piana.
+// Push e pull: nei giorni lower sono la spinta di gamba (ginocchio) e la tirata d'anca.
+var EX = {
+  uwarm: ["Bici 5′ · serratus punch sdraiato + Y su panca inclinata 2×12", "Bici 5′ · push-up plus + scrollate 1 braccio 2×12",
+    "Bici 5′ · wall slide con elastico + Y al cavo basso 2×12"],
+  lwarm: ["Bici 5′ · tuffi con peso da rialzo, oltre le punte, avanti e laterali 2×10", "Bici 5′ · Jefferson curl da rialzo + flessioni laterali al cavo 2×10"],
+  upush: ["Panca piana", "Lento avanti 1 braccio, in piedi", "Panca inclinata 1 braccio", "Panca piana 1 braccio", "Landmine press 1 braccio",
+    "Chest press al cavo 1 braccio", "Lento avanti 1 braccio, in ginocchio", "Croci al cavo 1 braccio", "Alzate laterali al cavo 1 braccio"],
+  upull: ["Rematore 1 braccio su panca", "Lat machine 1 braccio", "Rematore al cavo basso 1 braccio", "Pullover al cavo 1 braccio", "Rematore Meadows",
+    "Rematore al cavo 1 braccio, con torsione", "Alzate posteriori al cavo 1 braccio", "Face pull 1 braccio"],
+  lpush: ["Squat", "Split squat bulgaro", "Step-up su box alto", "Leg press 1 gamba", "Affondo indietro da rialzo", "Pistol squat su box, con peso", "Leg extension 1 gamba"],
+  lpull: ["Stacco rumeno 1 gamba", "Stacco 1 gamba, bilanciere o landmine", "Hip thrust 1 gamba", "Leg curl 1 gamba", "Ponte 1 gamba, piede su panca",
+    "Iperestensioni 1 gamba", "Kettlebell swing 1 braccio"],
+  abs: ["Woodchop al cavo, dall'alto", "Rotazione con landmine", "Pallof press in ginocchio", "Flessioni laterali a 45°, disco", "Woodchop al cavo, dal basso",
+    "Russian twist con disco", "Copenhagen plank", "Side plank con rematore al cavo"],
+  uspec: ["Push-up plus a cedimento + tenuta in Y 2×30″", "Scapular pull-up a cedimento + sospensione attiva 2×30″", "Serratus punch al cavo a cedimento + scrollata tenuta 3″"],
+  lspec: ["Salti sul box 1 gamba + skater, 3×6", "Drop jump basso + salti laterali 1 gamba, 3×6", "Salti in lungo 1 gamba + hop and stick, 3×6"],
+  umob: ["Pullover con manubrio, tenuta 3×30″ + rotazione esterna a 90°", "Sospensione alla sbarra 3×30″ + croci, tenuta in basso", "Rotazione esterna a 90° + pettorale con peso, tenuta"],
+  lmob: ["Cossack squat con kettlebell + affondo profondo, tenuta 30″", "Pancake con disco + polpacci 1 gamba sul gradino", "Goblet squat profondo, tenuta + Jefferson curl lento"]
+};
+var TSLOT = [{ k: "warm", t: "Riscald.", s: "pesato" }, { k: "push1", t: "Push-1", s: "3×12", kg: 1 }, { k: "pull1", t: "Pull-1", s: "3×12", kg: 1 },
+  { k: "push2", t: "Push-2", s: "3×12", kg: 1 }, { k: "pull2", t: "Pull-2", s: "3×12", kg: 1 }, { k: "abs", t: "Abs", s: "3×12", kg: 1 },
+  { k: "spec", t: "Specific" }, { k: "mob", t: "Mobilità", s: "con pesi" }];
+var UCAT = ["uwarm", "upush", "upull", "upush", "upull", "abs", "uspec", "umob"];
+var LCAT = ["lwarm", "lpush", "lpull", "lpush", "lpull", "abs", "lspec", "lmob"];
+// def: per ogni riga di TSLOT, la posizione dell'esercizio di partenza nel suo gruppo.
+var GYM = {
+  UA: { t: "Upper A", sub: "orizzontali", up: 1, sess: "Upper A", def: [0, 0, 0, 2, 2, 0, 0, 0] },
+  UB: { t: "Upper B", sub: "verticali", up: 1, sess: "Upper B", def: [1, 1, 1, 4, 3, 1, 1, 1] },
+  LA: { t: "Lower A", sub: "squat", up: 0, sess: "Lower A", def: [0, 0, 0, 1, 3, 2, 0, 0] },
+  LB: { t: "Lower B", sub: "stacco", up: 0, sess: "Lower B", def: [0, 2, 1, 3, 2, 3, 1, 1] }
+};
+var TWEEK = { 1: { am: "4x4", pm: "UA" }, 2: { pm: "LA" }, 3: { pm: "UB" }, 4: { pm: "REF" }, 5: { pm: "LB" }, 6: { am: "CIRC" }, 0: {} };
+var TTAG = { UA: "UP A", UB: "UP B", LA: "LOW A", LB: "LOW B", REF: "REF" };
+var tsel = null;
+
+function initTrain() { var t = state.train = state.train || {}; t.pick = t.pick || {}; t.extra = t.extra || {}; }
+function pickOf(id, i) { var c = (GYM[id].up ? UCAT : LCAT)[i]; return state.train.pick[id + "." + TSLOT[i].k] || EX[c][GYM[id].def[i]]; }
+// Il 4x4 di riserva: il giovedì, se il lunedì era rosso e il 4x4 non risulta fatto.
+function reserve4x4(k) {
+  var mon = addDays(k, -3);
+  if (mon > todayKey) return false;
+  var did = (day(mon).sessions || []).some(function (s) { return s.type === "4x4"; });
+  return !did && color(mon).c === "red";
+}
+function dayTrain(k) {
+  var dow = parseKey(k).getDay(), W = TWEEK[dow], am = W.am || null, tags = [];
+  if (dow === 4 && reserve4x4(k)) am = "4x4R";
+  if (am === "4x4" || am === "4x4R") tags.push("4x4");
+  if (am === "CIRC") tags.push("CIRC");
+  if (W.pm) tags.push(TTAG[W.pm]);
+  if (!tags.length) tags.push("riposo");
+  return { am: am, pm: W.pm || null, tags: tags };
+}
+function lastKg(name, k) {
+  for (var i = 1; i <= 180; i++) { var d = state.days[addDays(k, -i)]; if (d && d.kg && d.kg[name] != null) return d.kg[name]; }
+  return null;
+}
+function exRow(label, sub, mid, right) {
+  return "<div class='ex'><div class='sl'>" + label + (sub ? "<small>" + sub + "</small>" : "") + "</div>" + mid + (right || "<span></span>") + "</div>";
+}
+function textRows(rows) { return "<div class='exs'>" + rows.map(function (r) { return exRow(r[0].toUpperCase(), r[1], "<div class='en'>" + esc(r[2]) + "</div>"); }).join("") + "</div>"; }
+
+function morningCard(T) {
+  var title = "Routine", rows = [["Mattina", "", "HRV con la fascia · posizione dell'elefante · Bullworker, tenute da 7″"]], cue = "", open = false;
+  if (T.am === "4x4" || T.am === "4x4R") {
+    title = "4x4 norvegese" + (T.am === "4x4R" ? " · di riserva" : ""); open = true;
+    rows = [["Prima", "", "HRV, elefante. Il Bullworker dopo la corsa, oppure salta"], ["Riscald.", "", "10′ facile, in crescendo"],
+      ["4 × 4′", "", "all'85–95% della FC max"], ["Recupero", "", "3′ attivo tra le ripetute"], ["Defatic.", "", "5′ facile"]];
+    cue = "FC con la fascia · stesso percorso o tapis roulant · a digiuno, poi la colazione con i frutti di bosco";
+  } else if (T.am === "CIRC") {
+    title = "Circuito, a metà mattina"; open = true;
+    rows = [["Formato", "", "5 stazioni da 45″, 15″ per cambiare, 4–5 giri"], ["1", "", "Bici o vogatore leggero"], ["2", "", "Farmer walk a un braccio"],
+      ["3", "", "Piegamenti"], ["4", "", "Rematore al TRX o con l'elastico"], ["5", "", "Kettlebell swing leggero"]];
+    cue = "35–45′ al 70–80% della FC max: riesci a dire frasi brevi. Leggero per le gambe: arrivi dal Lower B.";
+  }
+  return "<details class='tc'" + (open ? " open" : "") + "><summary><span class='when'>Mattina</span><strong>" + title + "</strong></summary>" +
+    (cue ? "<p class='cue'>" + esc(cue) + "</p>" : "") + textRows(rows) + "</details>";
+}
+
+function gymCard(k, id) {
+  var G = GYM[id], cats = G.up ? UCAT : LCAT, d = day(k), past = k <= todayKey, h = "";
+  var cue = "Concentrica alla massima velocità · un lato alla volta, tranne squat e panca · 30″ tra i lati, 2′ tra le serie";
+  cue += G.up ? " · nelle pause un drill di pliometria da 6 contatti" : " · gambe: fiero e moneta";
+  h += "<details class='tc' open><summary><span class='when'>Sera</span><strong>" + G.t + "</strong><span class='small muted'>" + G.sub + "</span></summary>";
+  h += "<p class='cue'>" + cue + "</p><div class='exs'>";
+  TSLOT.forEach(function (s, i) {
+    var cat = cats[i], name = pickOf(id, i), list = EX[cat].concat(state.train.extra[cat] || []);
+    if (list.indexOf(name) < 0) list.push(name);
+    var opts = list.map(function (n) { return "<option" + (n === name ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "<option value='__new'>Scrivi un altro esercizio…</option>";
+    var sub = s.k === "spec" ? (G.up ? "cedimento" : "pliometria") : s.s;
+    var mid = "<div class='en pick'><span>" + esc(name) + "</span><select data-key='" + id + "." + s.k + "' data-cat='" + cat + "' aria-label='Cambia " + s.t + "'>" + opts + "</select></div>";
+    var right = "";
+    if (s.kg) {
+      var last = lastKg(name, k), v = d.kg && d.kg[name] != null ? d.kg[name] : null;
+      right = "<input class='kg' type='text' inputmode='decimal' data-ex='" + esc(name) + "' placeholder='" + (last != null ? fmt(last) : "kg") + "' value='" + (v != null ? fmt(v) : "") + "'" + (past ? "" : " disabled") + " aria-label='Chili, " + esc(name) + "'>";
+    }
+    h += exRow(s.t.toUpperCase(), sub, mid, right);
+  });
+  return h + "</div></details>";
+}
+
+function renderTrain() {
+  if (!tsel) tsel = cur;
+  var wk = weekOf(tsel), h = "";
+  for (var i = 0; i < 7; i++) {
+    var k = addDays(wk, i), dow = parseKey(k).getDay(), T = dayTrain(k), done = (day(k).sessions || []).length > 0;
+    h += "<button type='button' data-k='" + k + "' class='" + (k === tsel ? "sel" : "") + (k === todayKey ? " today" : "") + "' aria-label='" + DOW_LONG[dow] + " " + dm(k) + ": " + T.tags.join(", ") + "'>" +
+      DOW[dow].toUpperCase() + "<b>" + parseKey(k).getDate() + "</b>" + T.tags.map(function (t) { return "<span>" + t + "</span>"; }).join("") + "<i class='" + (done ? "done" : "") + "'></i></button>";
+  }
+  $("weekStrip").innerHTML = h;
+  var T = dayTrain(tsel), out = "";
+  if (tsel === todayKey) {
+    var c = color(tsel).c;
+    if (c === "yellow" || c === "red") out += "<div class='sem1'><span class='sdot " + c + "'></span><span>" + esc(advice(tsel, c)) + "</span></div>";
+  }
+  out += morningCard(T);
+  if (GYM[T.pm]) out += gymCard(tsel, T.pm);
+  else if (T.pm === "REF") out += "<div class='card' style='gap:4px'><div class='row'><span class='when'>Sera</span><strong>Reformer Pilates</strong><span class='small muted'>20–21</span></div><p class='cue' style='margin:0'>Core, mobilità, fascia. A stomaco vuoto, dopo i 2 pasti del giorno.</p></div>";
+  else if (T.am !== "CIRC") out += "<div class='card' style='gap:4px'><div class='row'><span class='when'>Giorno</span><strong>Riposo vero</strong></div><p class='cue' style='margin:0'>Solo una camminata.</p></div>";
+  $("trainDay").innerHTML = out;
+  $("logCard").classList.toggle("hidden", tsel > todayKey);
 }
 
 /* ---------- Cibo: alimenti di base ---------- */
@@ -1455,6 +1570,7 @@ function summaryText() {
     if (cmjMean(d) != null) p.push("salto " + fmt(cmjMean(d)) + " cm");
     lines.push("  " + (p.length ? p.join(" · ") : "nessun dato del mattino"));
     (d.sessions || []).forEach(function (s) { lines.push("  " + s.type + " " + s.min + "′ × " + fmt(s.rpe) + " = " + fmt(s.min * s.rpe, 0) + (s.cont ? " · " + s.cont + " contatti" : "")); });
+    if (d.kg) lines.push("  Carichi: " + Object.keys(d.kg).map(function (n) { return n + " " + fmt(d.kg[n]) + " kg"; }).join(", "));
     if (d.cibo) {
       var f = dayFood(k), ex = extrasText(k);
       lines.push("  Cibo: " + mLong(f.proj) + " · come da piano " + f.ok + " su " + f.planned + (f.alt ? ", diversi " + f.alt : "") + (f.no ? ", saltati " + f.no : "") + (ex ? " · aggiunte: " + ex : ""));
@@ -1499,6 +1615,15 @@ function backupMd() {
     L.push("");
     L.push("I pasti non segnati contano come da piano.");
   }
+  var kk = keys.filter(function (k) { return state.days[k].kg; });
+  if (kk.length) {
+    L.push("");
+    L.push("## Carichi");
+    L.push("");
+    L.push("| Data | Esercizio | kg |");
+    L.push("|---|---|---|");
+    kk.forEach(function (k) { var g = state.days[k].kg; Object.keys(g).forEach(function (n) { L.push("| " + dmy(k) + " | " + n + " | " + fmt(g[n]) + " |"); }); });
+  }
   var mw = weekOf(addDays(todayKey, 1));
   L.push("");
   L.push("## Menu dal " + dm(mw) + " al " + dmy(addDays(mw, 6)));
@@ -1521,7 +1646,7 @@ function backupMd() {
   L.push("Non modificare il blocco qui sotto: la webapp lo rilegge per il ripristino.");
   L.push("");
   L.push("```json");
-  L.push(JSON.stringify({ v: 2, days: state.days, food: state.food }));
+  L.push(JSON.stringify({ v: 3, days: state.days, food: state.food, train: state.train }));
   L.push("```");
   return L.join("\n");
 }
@@ -1554,7 +1679,7 @@ function renderBackupInfo() {
     ban.classList.remove("hidden");
     ban.innerHTML = "";
     var s = document.createElement("span"); s.textContent = (sunday ? "È domenica: fai" : "Fai") + " il backup della settimana. ";
-    var a = document.createElement("a"); a.href = "#dati"; a.textContent = "Vai al backup"; a.style.color = "var(--accent)"; a.style.fontWeight = "700";
+    var a = document.createElement("a"); a.href = "#backup"; a.textContent = "Vai al backup"; a.style.color = "var(--accent)"; a.style.fontWeight = "700";
     ban.appendChild(s); ban.appendChild(a);
   } else ban.classList.add("hidden");
   $("subjPreview").textContent = "Oggetto della mail: " + subject();
@@ -1567,7 +1692,7 @@ function restoreFrom(text) {
   if (start < 0 || end < 0) throw new Error("Nel testo non trovo il blocco dei dati.");
   var obj = JSON.parse(raw.slice(start, end + 1));
   if (!obj || typeof obj.days !== "object") throw new Error("Il blocco dei dati non è valido.");
-  return { days: obj.days, food: obj.food && typeof obj.food === "object" ? obj.food : null };
+  return { days: obj.days, food: obj.food && typeof obj.food === "object" ? obj.food : null, train: obj.train && typeof obj.train === "object" ? obj.train : null };
 }
 
 /* ---------- Misura con la fascia ---------- */
@@ -1619,13 +1744,13 @@ async function startMeasure() {
   if (!btAvailable()) { toast("Bluetooth non disponibile: apri la webapp in Bluefy"); return; }
   var d = day(cur);
   if (d.hrv && !$("btnMeasure").classList.contains("armed")) {
-    var b = $("btnMeasure"); b.classList.add("armed"); b.textContent = "Tocca di nuovo per rifarla";
+    var b = $("btnMeasure"); b.classList.add("armed"); b.textContent = "Rifai?";
     setTimeout(function () { b.classList.remove("armed"); b.textContent = "Misura"; }, 3000);
     return;
   }
   $("btnMeasure").classList.remove("armed"); $("btnMeasure").textContent = "Misura";
   meas = { phase: "connect", rr: [], start: 0, stopFns: [] };
-  $("measureIdle").classList.add("hidden"); $("measureRun").classList.remove("hidden"); $("measureResult").classList.add("hidden");
+  $("btnMeasure").disabled = true; $("measureRun").classList.remove("hidden");
   $("phaseLabel").textContent = "Collegamento alla fascia…"; $("liveHr").textContent = "–"; $("phaseBar").style.width = "0"; $("phaseTime").textContent = "";
   var wake = null;
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
@@ -1679,15 +1804,15 @@ function stopDevice() { if (!meas) return; clearTimeout(meas.timer); meas.stopFn
 
 function finishMeasure() {
   var rr = meas.rr.slice(); meas.phase = "done"; stopDevice(); meas = null;
-  $("measureRun").classList.add("hidden"); $("measureIdle").classList.remove("hidden");
+  $("measureRun").classList.add("hidden"); $("btnMeasure").disabled = false;
   var r = analyse(rr);
   if (r.error) { toast(r.error); renderHrvSaved(); return; }
-  day(cur, true).hrv = r; save(); renderAll(); toast("HRV salvata: " + fmt(r.rmssd, 0) + " ms");
+  day(cur, true).hrv = r; save(); renderAll(); toast("HRV salvata: " + fmt(r.rmssd, 0) + " ms" + (r.warn ? ", ma disturbata: se puoi ripeti" : ""));
 }
 
 function failMeasure(msg) {
   stopDevice(); meas = null;
-  $("measureRun").classList.add("hidden"); $("measureIdle").classList.remove("hidden");
+  $("measureRun").classList.add("hidden"); $("btnMeasure").disabled = false;
   renderHrvSaved(); toast(msg);
 }
 
@@ -1695,34 +1820,47 @@ function failMeasure(msg) {
 function setField(name, v) {
   var d = day(cur, true);
   if (v === null || v === undefined || v === "") delete d[name]; else d[name] = v;
-  cleanDay(cur); save(); renderLight(); renderCharts(); renderWeek();
+  cleanDay(cur); save(); renderLight(); renderDatiInfo(); renderCharts(); renderWeek();
 }
 function cleanDay(k) { var d = state.days[k]; if (d && !Object.keys(d).length) delete state.days[k]; }
 
-$("prevDay").addEventListener("click", function () { cur = addDays(cur, -1); renderAll(); });
-$("nextDay").addEventListener("click", function () { if (cur < todayKey) { cur = addDays(cur, 1); renderAll(); } });
+$("prevDay").addEventListener("click", function () { cur = addDays(cur, -1); tsel = cur; renderAll(); });
+$("nextDay").addEventListener("click", function () { if (cur < todayKey) { cur = addDays(cur, 1); tsel = cur; renderAll(); } });
 
-$("rhr").addEventListener("change", function () { var n = num(this.value); setField("rhr", n !== null && n >= 30 && n <= 120 ? Math.round(n) : null); if (this.value && n === null) toast("FC non valida"); });
+// Numero intero tra lo e hi, oppure vuoto. Se non è valido avvisa e rimette il valore salvato.
+function intField(input, name, lo, hi, msg) {
+  var n = num(input.value);
+  if (input.value.trim() === "") { setField(name, null); return; }
+  if (n === null || n < lo || n > hi) { toast(msg); var d = day(cur); input.value = d[name] != null ? d[name] : ""; return; }
+  setField(name, Math.round(n)); input.value = Math.round(n);
+}
+$("rhr").addEventListener("change", function () { intField(this, "rhr", 30, 120, "FC a riposo tra 30 e 120"); });
 $("sleep").addEventListener("change", function () { var h = parseSleep(this.value); if (this.value && h === null) { toast("Scrivi le ore come 7,5 oppure 7:30"); return; } setField("sleep", h); this.value = h != null ? fmtSleep(h) : ""; });
-$("bb").addEventListener("change", function () { var n = num(this.value); setField("bb", n !== null && n >= 0 && n <= 100 ? Math.round(n) : null); });
+$("bb").addEventListener("change", function () { intField(this, "bb", 0, 100, "Body Battery da 0 a 100"); });
+$("tend").addEventListener("change", function () { intField(this, "tend", 0, 10, "Tendini da 0 a 10"); });
 $("note").addEventListener("change", function () { setField("note", this.value.trim() || null); });
-$("tendChips").addEventListener("click", function (e) {
-  var b = e.target.closest("button"); if (!b) return;
-  var v = Number(b.dataset.v), d = day(cur);
-  setField("tend", d.tend === v ? null : v);
-  Array.prototype.forEach.call(this.children, function (c) { c.className = (day(cur).tend === Number(c.dataset.v)) ? "on" : ""; });
+WELL.forEach(function (q) {
+  $("w-" + q.k).addEventListener("change", function () {
+    var n = num(this.value), d = day(cur, true), w = d.well || {};
+    if (this.value.trim() === "") delete w[q.k];
+    else if (n === null || n < 1 || n > 5) { toast(q.t + " da 1 a 5"); this.value = w[q.k] != null ? w[q.k] : ""; cleanDay(cur); return; }
+    else { w[q.k] = Math.round(n); this.value = w[q.k]; }
+    if (Object.keys(w).length) d.well = w; else delete d.well;
+    cleanDay(cur); save(); renderLight(); renderDatiInfo(); renderCharts(); renderWeek();
+  });
 });
-$("wellBox").addEventListener("click", function (e) {
-  var b = e.target.closest("button"); if (!b) return;
-  var d = day(cur, true), w = d.well || {}, k = b.dataset.item, v = Number(b.dataset.v);
-  if (w[k] === v) delete w[k]; else w[k] = v;
-  if (Object.keys(w).length) d.well = w; else delete d.well;
-  cleanDay(cur); save(); renderWell(); renderLight(); renderCharts(); renderWeek();
+$("hrvIn").addEventListener("change", function () {
+  var d = day(cur), v = num(this.value);
+  if (this.value.trim() === "") { if (d.hrv) { delete d.hrv; cleanDay(cur); save(); renderAll(); } return; }
+  if (v === null || v < 5 || v > 250) { toast("HRV: rMSSD tra 5 e 250 ms"); renderHrvSaved(); return; }
+  if (d.hrv && Math.round(d.hrv.rmssd) === Math.round(v)) { renderHrvSaved(); return; }
+  day(cur, true).hrv = { rmssd: v, ln: Math.log(v), manual: true, t: new Date().toISOString() };
+  save(); renderAll();
 });
 ["cmj1", "cmj2", "cmj3"].forEach(function (id) {
   $(id).addEventListener("change", function () {
     var a = [num($("cmj1").value), num($("cmj2").value), num($("cmj3").value)].map(function (v) { return v !== null && v > 0 && v < 150 ? v : null; });
-    setField("cmj", a.some(function (v) { return v !== null; }) ? a : null); renderCmjInfo();
+    setField("cmj", a.some(function (v) { return v !== null; }) ? a : null);
   });
 });
 
@@ -1736,22 +1874,64 @@ $("btnAddSess").addEventListener("click", function () {
   var d = day(cur, true); d.sessions = d.sessions || [];
   d.sessions.push({ type: type, min: Math.round(min), rpe: rpe, cont: cont !== null && cont > 0 ? Math.round(cont) : 0 });
   save(); $("sMin").value = ""; $("sRpe").value = ""; $("sCont").value = "";
-  renderSessions(); renderCharts(); renderWeek(); toast("Seduta aggiunta");
+  renderSessions(); renderTrain(); renderCharts(); renderWeek(); toast("Seduta aggiunta");
 });
 $("sessList").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
   if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Sicuro?"; setTimeout(function () { b.classList.remove("armed"); b.textContent = "Togli"; }, 3000); return; }
   var d = day(cur); d.sessions.splice(Number(b.dataset.i), 1); if (!d.sessions.length) delete d.sessions; cleanDay(cur);
-  save(); renderSessions(); renderCharts(); renderWeek();
+  save(); renderSessions(); renderTrain(); renderCharts(); renderWeek();
 });
 
 $("btnMeasure").addEventListener("click", startMeasure);
 $("btnStop").addEventListener("click", function () { failMeasure("Misura annullata"); });
-$("btnManual").addEventListener("click", function () {
-  var v = num($("manualRmssd").value);
-  if (v === null || v < 5 || v > 250) { toast("Scrivi un rMSSD tra 5 e 250 ms"); return; }
-  day(cur, true).hrv = { rmssd: v, ln: Math.log(v), manual: true, t: new Date().toISOString() };
-  $("manualRmssd").value = ""; save(); renderAll(); toast("HRV salvata");
+
+/* ---------- Eventi: allenamento ---------- */
+$("weekStrip").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  tsel = b.dataset.k;
+  if (tsel <= todayKey && tsel !== cur) { cur = tsel; renderAll(); } else renderTrain();
+});
+$("trainDay").addEventListener("change", function (e) {
+  var t = e.target;
+  if (t.tagName === "SELECT" && t.dataset.key) {
+    var v = t.value;
+    if (v === "__new") {
+      var n = null;
+      try { n = window.prompt("Nome dell'esercizio"); } catch (er) {}
+      n = (n || "").trim().slice(0, 80);
+      if (!n) { renderTrain(); return; }
+      var ex = state.train.extra[t.dataset.cat] = state.train.extra[t.dataset.cat] || [];
+      if (ex.indexOf(n) < 0 && EX[t.dataset.cat].indexOf(n) < 0) ex.push(n);
+      v = n;
+    }
+    state.train.pick[t.dataset.key] = v; save(); renderTrain();
+    return;
+  }
+  if (t.classList.contains("kg")) {
+    var k = tsel, kg = num(t.value), d = day(k, true), name = t.dataset.ex;
+    if (t.value.trim() !== "" && (kg === null || kg < 0 || kg > 500)) { toast("Scrivi i chili"); t.value = d.kg && d.kg[name] != null ? fmt(d.kg[name]) : ""; cleanDay(k); return; }
+    d.kg = d.kg || {};
+    if (kg === null) delete d.kg[name]; else { d.kg[name] = kg; t.value = fmt(kg); }
+    if (!Object.keys(d.kg).length) delete d.kg;
+    cleanDay(k); save();
+  }
+});
+
+/* ---------- Schede in alto ---------- */
+function showTab(t, keepScroll) {
+  Array.prototype.forEach.call(document.querySelectorAll(".view"), function (v) { v.classList.toggle("on", v.dataset.view === t); });
+  Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) { if (b.dataset.tab === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  document.body.dataset.tab = t;
+  try { sessionStorage.setItem("recupero-tab", t); } catch (e) {}
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+document.querySelector("nav").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
+// I collegamenti interni (#cibo, #backup) aprono la scheda che li contiene.
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a[href^='#']"); if (!a) return;
+  var el = document.getElementById(a.getAttribute("href").slice(1)), v = el && el.closest(".view"); if (!v) return;
+  e.preventDefault(); showTab(v.dataset.view, true); el.scrollIntoView();
 });
 
 $("btnBackup").addEventListener("click", async function () {
@@ -1791,6 +1971,7 @@ $("btnRestore").addEventListener("click", function () {
   }
   state.days = r.days;
   if (r.food) { state.food = r.food; initFood(); }
+  if (r.train) { state.train = r.train; initTrain(); }
   save(); $("restoreText").value = ""; $("restoreFile").value = "";
   b.classList.remove("armed"); b.textContent = "Ripristina dal testo incollato";
   renderAll(); toast("Ripristinati " + Object.keys(r.days).length + " giorni");
@@ -1898,20 +2079,22 @@ var toastTimer = null;
 function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200); }
 
 /* ---------- Avvio ---------- */
-function renderAll() { renderDate(); renderForm(); renderLight(); renderFoodAll(); renderCharts(); renderWeek(); renderBackupInfo(); }
+function renderAll() { renderDate(); renderForm(); renderLight(); renderTrain(); renderFoodAll(); renderCharts(); renderWeek(); renderBackupInfo(); }
 
 $("setEmail").value = state.settings.email || "";
 $("setSigla").value = state.settings.sigla || "";
-$("btNote").textContent = DEMO ? "Modalità prova: fascia simulata, tempi accorciati."
-  : (btAvailable() ? "Metti la fascia inumidita, poi premi Misura." : "Questo browser non ha il Bluetooth per le pagine web. Su iPhone apri la webapp in Bluefy; intanto puoi inserire l'HRV a mano.");
-if (!btAvailable()) $("btnMeasure").disabled = true;
+// Senza Web Bluetooth (Safari) il tasto Misura non serve: l'HRV si scrive nella casella.
+if (!btAvailable()) $("btnMeasure").classList.add("hidden");
 renderAll();
+var startTab = "dati";
+try { startTab = sessionStorage.getItem("recupero-tab") || "dati"; } catch (e) {}
+showTab(document.querySelector(".view[data-view='" + startTab + "']") ? startTab : "dati", true);
 if (DEMO) window.__prova = { summaryText: summaryText, backupMd: backupMd, restoreFrom: restoreFrom, color: color, parseLabel: parseLabel,
-  generateWeek: generateWeek, mealMacro: mealMacro, dayPlanMacro: dayPlanMacro, shopText: shopText, MEALS: MEALS };
+  generateWeek: generateWeek, mealMacro: mealMacro, dayPlanMacro: dayPlanMacro, shopText: shopText, MEALS: MEALS, EX: EX, GYM: GYM, pickOf: pickOf };
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible") return;
   var nk = keyOf(new Date());
-  if (nk !== todayKey) { if (cur === todayKey) cur = nk; todayKey = nk; menuSel = null; renderAll(); }
+  if (nk !== todayKey) { if (cur === todayKey) cur = nk; todayKey = nk; tsel = cur; menuSel = null; renderAll(); }
   else { renderFoodBanner(); orderFood(); }
 });
 window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderCharts);
