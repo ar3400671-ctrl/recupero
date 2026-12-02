@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -61,10 +61,10 @@
   <p class="small muted" id="datiInfo"></p>
   <details class="tc hidden" id="ecgBox">
     <summary><span>ECG della misura</span><span class="small muted" id="ecgSum"></span></summary>
-    <canvas class="ecgstrip" id="ecgStrip" role="img" aria-label="Tracciato ECG del minuto registrato, una riga ogni 5 secondi"></canvas>
+    <div class="tape" id="ecgTape" style="margin-top:10px"><canvas id="ecgTapeCv" role="img" aria-label="Tracciato ECG del minuto registrato: scorri a destra e a sinistra"></canvas><div class="tapew" id="ecgTapeW"></div></div>
     <div class="legend" id="ecgLegend"><span><i class="lg-bad"></i>intervallo scartato</span><span><i class="lg-tick"></i>battito contato dalla fascia</span></div>
     <p class="small" id="ecgTap"></p>
-    <p class="small muted">Una riga = 5 secondi, una linea = 1 secondo. Come leggerlo: Guida › La misura con la fascia. <a id="ecgOpenPage" href="ecg.html">Apri nella pagina ECG</a> (a nastro o a righe di N battiti).</p>
+    <p class="small muted">Carta standard, 25 mm/s e 10 mm/mV: scorri col dito, si apre sul primo battito scartato. Come leggerlo: Guida › La misura con la fascia. <a id="ecgOpenPage" href="ecg.html">Apri nella pagina ECG</a> (anche a righe di N battiti).</p>
   </details>
 </section>
 
@@ -165,7 +165,7 @@
     <details>
       <summary>La misura con la fascia</summary>
       <p>Appena sveglio, dopo il bagno. Inumidisci gli elettrodi, metti la fascia, sdraiati o siediti e premi Misura. La webapp aspetta 45 secondi che il battito si assesti, poi registra 1 minuto e calcola l'rMSSD, scartando i battiti anomali. Sempre stessa ora e stessa posizione.</p>
-      <p>Durante la misura vedi l'ECG della fascia: se la linea è piatta o piena di zigzag, inumidisci gli elettrodi. Finita la misura, sotto le caselle c'è il tracciato del minuto registrato: le tacche in basso sono i battiti che la fascia ha contato, in rosso gli intervalli scartati. Tocca il tracciato per leggere un intervallo.</p>
+      <p>Durante la misura vedi l'ECG della fascia: se la linea è piatta o piena di zigzag, inumidisci gli elettrodi. Finita la misura, sotto le caselle c'è il tracciato del minuto registrato: le tacche in basso sono i battiti che la fascia ha contato, in rosso gli intervalli scartati. Tocca il tracciato per leggere un intervallo. È disegnato sulla carta standard degli elettrocardiografi (25 mm/s, 10 mm/mV), sempre alla stessa scala: come leggere i quadretti è nella Guida della pagina ECG.</p>
       <p>Dentro un tratto rosso: due battiti normali vogliono dire che la fascia ne ha perso uno; un battito in anticipo, di forma diversa e seguito da una pausa più lunga, è un'extrasistole, comune anche nelle persone sane (se ne vedi tante ogni mattina, parlane con il medico). Non è un ECG medico: una sola derivazione, 130 campioni al secondo.</p>
       <p>Ogni tracciato resta sul telefono senza scadenza, nella pagina ECG insieme alle registrazioni libere: lì lo vedi anche a nastro o a righe di N battiti. Non va nel backup via mail: dalla pagina ECG si esporta in un file.</p>
       <p>Su iPhone il Bluetooth funziona solo in Bluefy, non in Safari: in Safari il tasto Misura non c'è e il valore lo scrivi nella casella. Se lo leggi da un'altra app, scrivi l'rMSSD in millisecondi.</p>
@@ -183,7 +183,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="esercizi.js?v=1"></script>
 <script src="core.js?v=3"></script>
-<script src="ecg.js?v=2"></script>
+<script src="ecg.js?v=4"></script>
 <script>
 (function () {
 "use strict";
@@ -587,7 +587,7 @@ function finishMeasure() {
 
 /* ---------- Tracciato ECG della misura ---------- */
 // Il tracciato sta nell'archivio della pagina ECG (IndexedDB, si legge in modo asincrono): ecgTok scarta le letture superate.
-var ecgRec = null, ecgHit = null, ecgOpen = false, ecgTok = 0;
+var ecgRec = null, ecgT = null, ecgOpen = false, ecgTok = 0;
 function renderEcgBox() {
   var box = $("ecgBox"), d = day(cur), tok = ++ecgTok;
   var hide = function () { if (tok !== ecgTok) return; ecgRec = null; box.classList.add("hidden"); box.open = false; ecgOpen = false; };
@@ -604,9 +604,18 @@ function renderEcgBox() {
     if (box.open) drawEcg();
   }, hide);
 }
+// Il minuto del mattino a nastro, sulla carta standard come nella pagina ECG; si apre sul primo battito scartato.
 function drawEcg() {
   if (!ecgRec || !$("ecgBox").open) return;
-  ecgHit = ecgStrip($("ecgStrip"), ecgRec);
+  if (!ecgT || ecgT.rec.id !== ecgRec.id) {
+    if (ecgT) ecgT.destroy();
+    var P = ecgPrep(ecgRec);
+    ecgT = ecgTape($("ecgTape"), $("ecgTapeCv"), $("ecgTapeW"), P);
+    ecgT.rec = ecgRec; ecgT.P = P;
+    $("ecgTape").scrollLeft = 0;
+    ecgT.layout();
+    if (P.beats && P.bad.length) { var k = P.bad[0].k; ecgT.jumpTo((P.beats[k] + P.beats[k + 1]) / 2); }
+  } else ecgT.layout();
   $("ecgLegend").classList.toggle("hidden", !ecgRec.beats);
   $("ecgTap").textContent = ecgRec.beats ? "" : ecgRec.amb
     ? "Battiti molto regolari: non riesco a capire quale battito della fascia va su quale QRS, quindi qui vedi solo l'ECG, senza i battiti scartati."
@@ -671,13 +680,12 @@ $("hrvIn").addEventListener("change", function () {
 $("btnMeasure").addEventListener("click", startMeasure);
 $("btnStop").addEventListener("click", function () { failMeasure("Misura annullata"); });
 $("ecgBox").addEventListener("toggle", drawEcg);
-$("ecgStrip").addEventListener("click", function (e) {
-  if (!ecgHit) return;
-  var b = this.getBoundingClientRect();
-  toast(ecgHitText(ecgHit(e.clientX - b.left, e.clientY - b.top)) || "Tocca tra due tacche per leggere l'intervallo");
+$("ecgTape").addEventListener("click", function (e) {
+  if (!ecgT) return;
+  toast(ecgHitText(ecgHitAt(ecgT.P, ecgT.sampleAt(e.clientX))) || "Tocca tra due tacche per leggere l'intervallo");
 });
 var ecgW = 0;
-window.addEventListener("resize", function () { var w = $("ecgStrip").clientWidth; if (w && w !== ecgW) { ecgW = w; drawEcg(); } });
+window.addEventListener("resize", function () { var w = $("ecgTape").clientWidth; if (w && w !== ecgW) { ecgW = w; drawEcg(); } });
 
 $("btnBackup").addEventListener("click", async function () {
   var md = backupMd(), text = summaryText(), subj = subject();
@@ -737,7 +745,7 @@ renderAll();
 // Durante la misura non si ridisegna: la pagina resta com'è finché la fascia non ha finito.
 onRefresh = function () { if (!meas) renderAll(); };
 if (DEMO) window.__prova = { summaryText: summaryText, backupMd: backupMd, restoreFrom: restoreFrom, color: color };
-window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { renderCharts(); drawEcg(); });
+window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { renderCharts(); if (ecgT) ecgT.recolor(); });
 })();
 </script>
 </body>

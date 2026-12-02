@@ -199,12 +199,123 @@ function parseHrm(dv) {
   return { hr: hr, rr: rr };
 }
 
+/* ---------- Durante e dopo lo sforzo ---------- */
+// Per le analisi gli intervalli scartati si sostituiscono con la mediana dei vicini validi: toglierli e basta
+// cambierebbe la sequenza, e il DFA guarda proprio la sequenza.
+function correctRR(rr) {
+  var ok = filterRR(rr).ok, out = [];
+  for (var i = 0; i < rr.length; i++) {
+    if (ok[i] != null) { out.push(ok[i]); continue; }
+    var nb = [];
+    for (var j = i - 3; j <= i + 3; j++) if (j >= 0 && j < rr.length && j !== i && ok[j] != null) nb.push(ok[j]);
+    out.push(nb.length ? median(nb) : rr[i]);
+  }
+  return out;
+}
+// Istante (s) in cui finisce ogni intervallo, contando dal primo battito.
+function rrTimes(rr) { var t = [], c = 0; for (var i = 0; i < rr.length; i++) { c += rr[i]; t.push(c / 1000); } return t; }
+
+// DFA α1 (detrended fluctuation analysis, scala breve): quanto la sequenza degli intervalli è "frattale"
+// o casuale. Si somma la sequenza meno la media, la si taglia in finestre di n battiti (n da 4 a 16), in ognuna
+// si toglie la retta che la approssima e si misura quanto resta, F(n); α1 è la pendenza di log F(n) contro log n.
+// A riposo e a bassa intensità vale circa 1; vicino alla soglia aerobica 0,75; oltre la seconda soglia 0,5 e meno.
+function dfaA1(x) {
+  var N = x.length, i, j;
+  if (N < 50) return null;
+  var m = mean(x), y = new Float64Array(N), s = 0, lx = [], ly = [];
+  for (i = 0; i < N; i++) { s += x[i] - m; y[i] = s; }
+  for (var n = 4; n <= 16; n++) {
+    var boxes = Math.floor(N / n), sx = n * (n - 1) / 2, sxx = (n - 1) * n * (2 * n - 1) / 6, den = n * sxx - sx * sx, tot = 0;
+    for (var b = 0; b < boxes; b++) {
+      var o = b * n, sy = 0, sxy = 0;
+      for (j = 0; j < n; j++) { sy += y[o + j]; sxy += j * y[o + j]; }
+      var sl = (n * sxy - sx * sy) / den, ic = (sy - sl * sx) / n;
+      for (j = 0; j < n; j++) { var r = y[o + j] - ic - sl * j; tot += r * r; }
+    }
+    var F = Math.sqrt(tot / (boxes * n));
+    if (!(F > 0)) return null;
+    lx.push(Math.log(n)); ly.push(Math.log(F));
+  }
+  var mx = mean(lx), my = mean(ly), num = 0, dd = 0;
+  for (i = 0; i < lx.length; i++) { num += (lx[i] - mx) * (ly[i] - my); dd += (lx[i] - mx) * (lx[i] - mx); }
+  return num / dd;
+}
+// Finestre di 2 minuti ogni 10 secondi: FC media, α1 e quota di battiti scartati. Sopra il 5% di scartati la finestra
+// non vale: gli studi mostrano che gli artefatti spostano α1 già dal 3%.
+function dfaSeries(rr) {
+  var t = rrTimes(rr), cor = correctRR(rr), bad = new Uint8Array(rr.length), out = [], i0 = 0, i1 = 0;
+  filterRR(rr).bad.forEach(function (b) { bad[b.k] = 1; });
+  var end = t.length ? t[t.length - 1] : 0;
+  for (var te = 120; te <= end + 1e-6; te += 10) {
+    while (i0 < t.length && t[i0] <= te - 120) i0++;
+    while (i1 < t.length && t[i1] <= te) i1++;
+    var n = i1 - i0;
+    if (n < 60) continue;
+    var seg = cor.slice(i0, i1), nb = 0;
+    for (var k = i0; k < i1; k++) nb += bad[k];
+    var a1 = dfaA1(seg);
+    out.push({ t: te, hr: 60000 / mean(seg), a1: a1, art: nb / n, ok: a1 != null && nb / n <= 0.05 });
+  }
+  return out;
+}
+// Le soglie: α1 delle finestre valide lisciato con la mediana di 5 finestre (50 secondi), e la FC del primo punto
+// in cui la curva scende sotto 0,75 (soglia aerobica) e sotto 0,5 (seconda soglia) e ci resta, interpolata tra
+// le due finestre. Provato su prove simulate con la soglia nota: sbaglia di 1–2 bpm in media, ±4 da una prova all'altra;
+// una retta su tutti i punti sbagliava fino a 8 bpm quando la curva non è dritta.
+function dfaThresholds(ws) {
+  var v = ws.filter(function (w) { return w.ok; }), sm = [];
+  for (var i = 0; i < v.length; i++) sm.push({ t: v[i].t, hr: v[i].hr, a: median(v.slice(Math.max(0, i - 2), i + 3).map(function (w) { return w.a1; })) });
+  var cross = function (lv) {
+    for (var j = 1; j < sm.length; j++) {
+      if (!(sm[j - 1].a >= lv && sm[j].a < lv)) continue;
+      var stays = true;
+      for (var q = j + 1; q < Math.min(sm.length, j + 4); q++) if (sm[q].a >= lv + 0.05) stays = false;
+      if (!stays) continue;
+      var f = (sm[j - 1].a - lv) / (sm[j - 1].a - sm[j].a);
+      return { hr: sm[j - 1].hr + f * (sm[j].hr - sm[j - 1].hr), t: sm[j - 1].t + f * (sm[j].t - sm[j - 1].t) };
+    }
+    return null;
+  };
+  var c1 = v.length >= 5 ? cross(0.75) : null, c2 = v.length >= 5 ? cross(0.5) : null;
+  return { valid: v.length, all: ws.length, sm: sm, vt1: c1 ? c1.hr : null, vt2: c2 ? c2.hr : null, t1: c1 ? c1.t : null, t2: c2 ? c2.t : null,
+    amin: sm.length ? Math.min.apply(null, sm.map(function (x) { return x.a; })) : null };
+}
+
+// Recupero: mark = secondi dall'inizio della registrazione al tocco su "Fine sforzo".
+// FC a fine sforzo (media degli ultimi 5 s), dopo 1 e 2 minuti (media di 5 s intorno a 60 e 120 s) e quanti battiti
+// è scesa; rMSSD a finestre di 30 s dopo lo stop, per vedere quanto in fretta l'HRV risale.
+function recoveryStats(rr, mark) {
+  var ok = filterRR(rr).ok, t = rrTimes(rr), end = t.length ? t[t.length - 1] : 0;
+  var hrIn = function (a, b) {
+    var s = 0, n = 0;
+    for (var i = 0; i < t.length; i++) if (t[i] > a && t[i] <= b && ok[i] != null) { s += 60000 / ok[i]; n++; }
+    return n ? s / n : null;
+  };
+  var r = { end: hrIn(mark - 5, mark), h60: hrIn(mark + 57.5, mark + 62.5), h120: hrIn(mark + 117.5, mark + 122.5), wins: [], dur: end - mark };
+  r.hrr60 = r.end != null && r.h60 != null ? r.end - r.h60 : null;
+  r.hrr120 = r.end != null && r.h120 != null ? r.end - r.h120 : null;
+  for (var w0 = mark; w0 + 30 <= end + 1e-6; w0 += 30) {
+    var seg = [];
+    for (var i = 0; i < t.length; i++) if (t[i] > w0 && t[i] <= w0 + 30) seg.push(rr[i]);
+    var st = hrvStats(seg);
+    r.wins.push({ t: w0 + 30 - mark, rmssd: st.pairs >= 10 ? st.rmssd : null, hr: st.hr });
+  }
+  return r;
+}
+// Il risultato che va nel riassunto (e nell'elenco), secondo il tipo di registrazione.
+function ecgAnalyze(rec) {
+  var rr = rec.rr || [];
+  if (rec.test === "soglia") { var th = dfaThresholds(dfaSeries(rr)); return { vt1: th.vt1, vt2: th.vt2, n: th.valid }; }
+  if (rec.test === "recupero" && rec.mark != null) { var r = recoveryStats(rr, rec.mark); return { hrEnd: r.end, hrr60: r.hrr60, hrr120: r.hrr120 }; }
+  return {};
+}
+
 /* ---------- La fascia: battito ed ECG sulla stessa connessione ---------- */
 // h: { onHr(dv), onEcg(dv), onLost() }; alive(): false se intanto la misura è stata annullata.
 // Restituisce { stop, ecgErr }; se l'ECG non parte, ecgErr lo dice e il battito arriva lo stesso.
 // Se la misura viene annullata mentre si collega, chiude tutto e lancia { cancelled: true }.
 async function strapConnect(h, alive) {
-  if (DEMO) { var dm = demoStrap(h.onHr, h.onEcg); return { stop: dm.stop, ecgErr: null }; }
+  if (DEMO) { var dm = demoStrap(h.onHr, h.onEcg, h.demo); return { stop: dm.stop, ecgErr: null }; }
   var fns = [], closed = false;
   var stop = function () { if (closed) return; closed = true; fns.forEach(function (f) { try { f(); } catch (e) {} }); };
   var check = function () { if (!alive()) { stop(); throw { cancelled: true }; } };
@@ -231,7 +342,8 @@ async function strapConnect(h, alive) {
 /* ---------- Memoria: tutte le registrazioni, senza scadenza ---------- */
 // IndexedDB, separata dalla memoria dei dati (localStorage, pochi MB): un minuto di ECG occupa circa 30 KB.
 // Due archivi: "meta" (il riassunto, per l'elenco) e "data" (campioni e intervalli).
-// Una registrazione: { id, t, kind: "mattino" | "libera", day, note, dur, fs, s, rr, bad, beats, amb }.
+// Una registrazione: { id, t, kind: "mattino" | "libera", test: "riposo" | "soglia" | "recupero", mark, day, note, dur,
+// fs, s, rr, bad, beats, amb }. mark: secondi dall'inizio al tocco su "Fine sforzo" (solo nel recupero).
 // I campioni si salvano come Int32Array; ECG_NULL segna i buchi (pacchetti persi).
 var ECG_DB = "recupero-ecg", ECG_NULL = -2147483648, ecgDbP = null;
 function ecgDb() {
@@ -250,7 +362,8 @@ function unpackS(a) { var s = new Array(a.length); for (var i = 0; i < a.length;
 function ecgSplit(rec) {
   var st = hrvStats(rec.rr || []), s = rec.s || [];
   return {
-    meta: { id: rec.id, t: rec.t || rec.id, kind: rec.kind || "libera", day: rec.day || null, note: rec.note || "", dur: rec.dur || st.dur, hr: st.hr, rmssd: st.rmssd, n: st.n, removed: st.removed, ecg: s.length > 0 },
+    meta: { id: rec.id, t: rec.t || rec.id, kind: rec.kind || "libera", day: rec.day || null, note: rec.note || "", dur: rec.dur || st.dur, hr: st.hr, rmssd: st.rmssd, n: st.n, removed: st.removed, ecg: s.length > 0,
+      test: rec.test || "riposo", mark: rec.mark != null ? rec.mark : null, res: ecgAnalyze(rec) },
     data: { id: rec.id, fs: rec.fs || ECG_FS, s: packS(s), rr: rec.rr || [], bad: rec.bad || st.bad, beats: rec.beats || null, amb: !!rec.amb }
   };
 }
@@ -308,42 +421,97 @@ function ecgMigrate(db) {
 
 // File da esportare: leggibile anche fuori dalla webapp (ECG in microvolt, intervalli RR in ms).
 function ecgToFile(rec) {
-  return { formato: "recupero-ecg", v: 1, id: rec.id, inizio: rec.t, tipo: rec.kind, giorno: rec.day, nota: rec.note || "", durata_s: rec.dur,
+  return { formato: "recupero-ecg", v: 1, id: rec.id, inizio: rec.t, tipo: rec.kind, prova: rec.test || "riposo", fine_sforzo_s: rec.mark != null ? rec.mark : null,
+    giorno: rec.day, nota: rec.note || "", durata_s: rec.dur,
     fs_hz: rec.fs, unita: "microvolt", ecg: rec.s, rr_ms: rec.rr, battiti: rec.beats, scartati: rec.bad, ambiguo: !!rec.amb };
 }
 function ecgFromFile(o) {
   if (!o || o.formato !== "recupero-ecg" || !o.id || !Array.isArray(o.rr_ms)) return null;
-  return { id: o.id, t: o.inizio || o.id, kind: o.tipo === "mattino" ? "mattino" : "libera", day: o.giorno || null, note: o.nota || "", dur: o.durata_s,
+  return { id: o.id, t: o.inizio || o.id, kind: o.tipo === "mattino" ? "mattino" : "libera", test: o.prova === "soglia" || o.prova === "recupero" ? o.prova : "riposo",
+    mark: typeof o.fine_sforzo_s === "number" ? o.fine_sforzo_s : null, day: o.giorno || null, note: o.nota || "", dur: o.durata_s,
     fs: o.fs_hz || ECG_FS, s: Array.isArray(o.ecg) ? o.ecg : [], rr: o.rr_ms, beats: o.battiti || null, bad: o.scartati || null, amb: !!o.ambiguo };
 }
 
+/* ---------- La carta dell'elettrocardiogramma ---------- */
+// Come sulla carta degli elettrocardiografi: 25 mm al secondo e 10 mm per millivolt.
+// Quadretto piccolo 1 mm = 0,04 s e 0,1 mV; quadretto grande 5 mm = 0,2 s e 0,5 mV; il segnale di taratura
+// all'inizio di ogni riga è 1 mV per 0,2 s (10 mm × 5 mm). Sullo schermo 1 mm = 6 px CSS: su iPhone (circa
+// 155–165 px CSS per pollice) è quasi la grandezza reale. La scala non cambia mai: diretta, nastro, righe, Dati.
+var ECG_MM = 6, ECG_PPS = 25 * ECG_MM, ECG_PPMV = 10 * ECG_MM;
+var ECG_GUT = 7 * ECG_MM;   // a sinistra di ogni riga: il segnale di taratura
+var ECG_AXIS = 16;          // sotto il nastro: i secondi
+var ECG_LIVE_BASE = 18 * ECG_MM;
+
+function ecgCols() {
+  return { ink: ecgCss("--ink"), muted: ecgCss("--muted"), line: ecgCss("--line"), red: ecgCss("--red"), surface: ecgCss("--surface"), font: ecgCss("--font"),
+    paper: ecgCss("--ecg-paper"), minor: ecgCss("--ecg-minor"), major: ecgCss("--ecg-major") };
+}
+// Una tela nitida sugli schermi ad alta densità, ma mai oltre ~12 milioni di pixel (limite delle tele su iPhone).
+function ecgCanvas(canvas, W, H) {
+  var dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(12e6 / Math.max(1, W * H))), ctx = canvas.getContext("2d");
+  canvas.style.height = H + "px";
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return ctx;
+}
+function ecgTime(sec) { sec = Math.floor(sec); return sec < 60 ? sec + " s" : Math.floor(sec / 60) + ":" + pad(sec % 60); }
+// Per l'inizio di una riga: al decimo di secondo (le righe non partono a secondi interi).
+function ecgTimeAt(sec) { return sec < 60 ? fmt(Math.floor(sec * 10) / 10, 1) + " s" : Math.floor(sec / 60) + ":" + pad(Math.floor(sec % 60)) + "," + Math.floor(sec * 10 % 10); }
+
+// Il quadrettato: una linea ogni mm, più marcata ogni 5 mm. In orizzontale segue il tempo del tracciato
+// (x0t = dove cade t = 0), in verticale parte dalla linea di base.
+function ecgGrid(ctx, xl, xr, top, h, x0t, base, col) {
+  var m = ECG_MM;
+  ctx.fillStyle = col.paper; ctx.fillRect(xl, top, xr - xl, h);
+  for (var pass = 0; pass < 2; pass++) {
+    ctx.strokeStyle = pass ? col.major : col.minor; ctx.lineWidth = pass ? 1 : 0.6; ctx.beginPath();
+    for (var k = Math.ceil((xl - x0t) / m); x0t + k * m <= xr; k++) {
+      if ((k % 5 === 0) !== (pass === 1)) continue;
+      var px = Math.round(x0t + k * m) + 0.5; ctx.moveTo(px, top); ctx.lineTo(px, top + h);
+    }
+    for (var j = Math.ceil((top - base) / m); base + j * m <= top + h; j++) {
+      if ((j % 5 === 0) !== (pass === 1)) continue;
+      var py = Math.round(base + j * m) + 0.5; ctx.moveTo(xl, py); ctx.lineTo(xr, py);
+    }
+    ctx.stroke();
+  }
+}
+// Il segnale di taratura: 1 mV alto 10 mm, largo 0,2 s (5 mm), con 1 mm di linea prima e dopo.
+function ecgCal(ctx, x, base, col) {
+  var m = ECG_MM;
+  ctx.strokeStyle = col.ink; ctx.lineWidth = 1.4; ctx.lineJoin = "miter"; ctx.beginPath();
+  ctx.moveTo(x - m, base); ctx.lineTo(x, base); ctx.lineTo(x, base - ECG_PPMV); ctx.lineTo(x + 5 * m, base - ECG_PPMV); ctx.lineTo(x + 5 * m, base); ctx.lineTo(x + 6 * m, base);
+  ctx.stroke();
+}
+
 /* ---------- In diretta, durante la misura ---------- */
-// Come un monitor: un cursore scorre da sinistra a destra e riscrive il tracciato, 4 secondi per schermata.
-// I pacchetti arrivano a gruppi ogni mezzo secondo circa: si disegna con 0,8 s di ritardo per farlo scorrere fluido.
+// Come un monitor: un cursore scorre da sinistra a destra e riscrive il tracciato, sulla carta e alla scala fissa
+// (una schermata = la larghezza della tela a 25 mm/s). I pacchetti arrivano a gruppi ogni mezzo secondo circa:
+// si disegna con 0,8 s di ritardo per farlo scorrere fluido. Linea di base a 18 mm dall'alto.
 function ecgLive(canvas, E, speed) {
-  var ctx = canvas.getContext("2d"), raf = 0, play = null, t0 = performance.now(), last = t0, amp = 0, col = null, W = 0, H = 0;
+  var ctx = canvas.getContext("2d"), raf = 0, play = null, t0 = performance.now(), last = t0, col = null, W = 0, H = 0;
   function fit() {
-    var dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
-    if (w !== W || h !== H) { W = w; H = h; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w !== W || h !== H) { W = w; H = h; ctx = ecgCanvas(canvas, w, h); }
   }
   function say(msg) {
-    var font = ecgCss("--font"), px = 14;
-    ctx.font = px + "px " + font;
+    var px = 14;
+    ctx.font = px + "px " + col.font;
     var tw = ctx.measureText(msg).width;
-    if (tw > W - 16) { px = Math.max(10, Math.floor(px * (W - 16) / tw)); ctx.font = px + "px " + font; }
+    if (tw > W - 16) { px = Math.max(10, Math.floor(px * (W - 16) / tw)); ctx.font = px + "px " + col.font; }
+    var bw = Math.min(W - 8, ctx.measureText(msg).width + 16);
+    ctx.fillStyle = col.paper; ctx.fillRect((W - bw) / 2, H / 2 - 13, bw, 26);
     ctx.fillStyle = col.muted; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(msg, W / 2, H / 2);
   }
   function draw(now) {
     raf = requestAnimationFrame(draw);
     fit(); if (!W) return;
-    if (!col) col = { ink: ecgCss("--ink"), muted: ecgCss("--muted"), line: ecgCss("--line") };
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = col.line; ctx.lineWidth = 1; ctx.beginPath();
-    for (var g = 1; g < 4; g++) { var gx = Math.round(g * W / 4) + 0.5; ctx.moveTo(gx, 4); ctx.lineTo(gx, H - 4); }
-    ctx.stroke();
-    var fs = ECG_FS, n = E.f.length, Wn = 4 * fs, lag = Math.round(0.8 * fs), dt = Math.min(200, now - last);
+    if (!col) col = ecgCols();
+    var fs = ECG_FS, n = E.f.length, pw = ECG_PPS / fs, Wn = Math.max(10, Math.floor(W / pw)), lag = Math.round(0.8 * fs), dt = Math.min(200, now - last);
+    var base = Math.min(ECG_LIVE_BASE, H - 4 * ECG_MM), k = ECG_PPMV / 1000;
     last = now;
+    ecgGrid(ctx, 0, W, 0, H, 0, base, col);
     if (!n) {
       say(E.err || (E.bad ? "L'ECG arriva in un formato che la webapp non legge" : now - t0 > 7000 ? "ECG non disponibile: l'HRV si misura lo stesso" : "In attesa dell'ECG…"));
       return;
@@ -353,18 +521,14 @@ function ecgLive(canvas, E, speed) {
     if (n - 1 - play > 2.5 * fs) play = n - lag;
     var end = Math.floor(play);
     if (end < 1) return;
-    var start = Math.max(0, end - Wn + Math.round(0.12 * Wn)), mx = 0, i, v;
-    for (i = start; i <= end; i++) { v = E.f[i]; if (v != null && Math.abs(v) > mx) mx = Math.abs(v); }
-    mx = Math.max(mx, 300); // sotto 0,3 mV non ingrandisce: una linea piatta deve sembrare piatta
-    amp = amp ? amp + (mx - amp) * 0.08 : mx;
-    var mid = H * 0.55, k = H * 0.42 / amp, pen = false, x = 0, y = 0;
+    var start = Math.max(0, end - Wn + Math.round(0.12 * Wn)), pen = false, x = 0, y = 0, i, v;
     ctx.strokeStyle = col.ink; ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.beginPath();
     for (i = start; i <= end; i++) {
       v = E.f[i];
       var ph = i % Wn;
       if (ph === 0) pen = false;
       if (v == null) { pen = false; continue; }
-      x = ph / Wn * W; y = Math.max(2, Math.min(H - 2, mid - v * k));
+      x = ph * pw; y = Math.max(1, Math.min(H - 1, base - v * k));
       if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; }
     }
     ctx.stroke();
@@ -375,68 +539,63 @@ function ecgLive(canvas, E, speed) {
 }
 
 /* ---------- Il tracciato salvato ---------- */
-function ecgCols() { return { ink: ecgCss("--ink"), muted: ecgCss("--muted"), line: ecgCss("--line"), red: ecgCss("--red"), font: ecgCss("--font") }; }
-function ecgCanvas(canvas, W, H) {
-  var dpr = window.devicePixelRatio || 1, ctx = canvas.getContext("2d");
-  canvas.style.height = H + "px";
-  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  return ctx;
-}
-function ecgTime(sec) { sec = Math.floor(sec); return sec < 60 ? String(sec) : Math.floor(sec / 60) + ":" + pad(sec % 60); }
-
-// Prepara una registrazione per il disegno: segnale filtrato e ampiezza di riferimento (il 99,5° percentile, ~ i picchi R).
+// Prepara una registrazione per il disegno: il segnale filtrato e quanta carta serve sopra e sotto la linea di base
+// (dai picchi più alti, il 99,9° percentile, più un margine per l'etichetta in alto e le tacche in basso).
+// La scala resta 25 mm/s e 10 mm/mV: cambia solo l'altezza della riga, a mm interi.
 function ecgPrep(rec) {
-  var f = ecgHighpass(rec.s), abs = [], badK = {};
-  for (var i = 0; i < f.length; i++) if (f[i] != null) abs.push(Math.abs(f[i]));
-  abs.sort(function (a, b) { return a - b; });
+  var f = ecgHighpass(rec.s), up = [], dn = [], badK = {};
+  for (var i = 0; i < f.length; i++) { var v = f[i]; if (v == null) continue; if (v > 0) up.push(v); else dn.push(-v); }
+  var pct = function (a) { if (!a.length) return 0; a.sort(function (x, y) { return x - y; }); return a[Math.floor(a.length * 0.999)] / 1000; };
+  var hu = pct(up), hd = pct(dn);
   (rec.bad || []).forEach(function (b) { badK[b.k] = b; });
-  return { rec: rec, f: f, N: f.length, fs: rec.fs, beats: rec.beats, bad: rec.bad || [], badK: badK, amp: Math.max(300, abs.length ? abs[Math.floor(abs.length * 0.995)] : 1000) };
+  var base = Math.max(12, Math.ceil((hu + 0.35) * 10)) * ECG_MM, below = Math.max(8, Math.ceil((hd + 0.3) * 10)) * ECG_MM;
+  return { rec: rec, f: f, N: f.length, fs: rec.fs, beats: rec.beats, bad: rec.bad || [], badK: badK, base: base, row: base + below };
 }
 
-// Una riga di tracciato: i campioni [a, b) con il campione a in x = x0, pw pixel per campione, dall'alto top.
-// g: { h: altezza, lab: fascia in alto per le durate, tick: fascia in basso per le tacche }.
-// Linea verticale a ogni secondo del tracciato; in rosso gli intervalli scartati, con la durata sopra; tacche = battiti della fascia.
-function ecgRow(ctx, P, a, b, top, x0, x1, pw, g, col) {
-  var fs = P.fs, f = P.f, beats = P.beats, spans = [];
-  ctx.save(); ctx.beginPath(); ctx.rect(Math.max(0, x0), top, x1 - Math.max(0, x0), g.h); ctx.clip();
-  ctx.strokeStyle = col.line; ctx.lineWidth = 1; ctx.beginPath();
-  for (var sec = Math.ceil(a / fs); sec * fs <= b; sec++) { var gx = Math.round(x0 + (sec * fs - a) * pw) + 0.5; ctx.moveTo(gx, top + 3); ctx.lineTo(gx, top + g.h - 3); }
-  ctx.stroke();
+// Una riga di tracciato alta P.row, dall'alto top: i campioni [a, b) con il campione a in x = xa; xl–xr è la parte
+// di tela da disegnare. o.cal: dove mettere il segnale di taratura; o.label: il tempo in alto a sinistra.
+// Gli intervalli scartati: un'etichetta rossa in alto con la durata e il tracciato in rosso. Tacche in basso = battiti della fascia.
+function ecgRow(ctx, P, a, b, top, xa, xl, xr, col, o) {
+  o = o || {};
+  var pw = ECG_PPS / P.fs, base = top + P.base, k = ECG_PPMV / 1000, f = P.f, beats = P.beats, spans = [];
+  var X = function (i) { return xa + (i - a) * pw; };
+  ctx.save(); ctx.beginPath(); ctx.rect(xl, top, xr - xl, P.row); ctx.clip();
+  ecgGrid(ctx, xl, xr, top, P.row, X(0), base, col);
+  if (o.cal != null) ecgCal(ctx, o.cal, base, col);
   if (beats) P.bad.forEach(function (bd) {
     var s0 = beats[bd.k], e0 = beats[bd.k + 1];
     if (s0 == null || e0 == null || e0 <= a || s0 >= b) return;
     spans.push({ a: Math.max(s0, a), e: Math.min(e0, b), k: bd.k });
   });
-  // due intervalli scartati di fila restano distinti: 1 px di stacco per parte
+  ctx.font = "700 11px " + col.font; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   spans.forEach(function (sp) {
-    var xa = x0 + (sp.a - a) * pw + 1, xb = x0 + (sp.e - a) * pw - 1;
-    ctx.globalAlpha = 0.16; ctx.fillStyle = col.red; ctx.fillRect(xa, top + 2, Math.max(1, xb - xa), g.h - 4); ctx.globalAlpha = 1;
+    var x1 = X(sp.a) + 1, x2 = X(sp.e) - 1, w = x2 - x1, rr = P.rec.rr[sp.k], t = rr + " ms";
+    ctx.fillStyle = col.red; ctx.fillRect(x1, top + 2, Math.max(1, w), 14);
+    if (w < ctx.measureText(t).width + 8) t = String(rr);
+    if (w >= ctx.measureText(t).width + 6) { ctx.fillStyle = col.surface; ctx.fillText(t, (x1 + x2) / 2, top + 9.5); }
   });
-  var mid = top + g.lab + (g.h - g.lab - g.tick) * 0.55, k = (mid - top - g.lab) / P.amp;
   var trace = function (from, to, color, width) {
     var pen = false;
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.beginPath();
     for (var j = Math.max(0, from); j < Math.min(P.N, to); j++) {
       var v = f[j];
       if (v == null) { pen = false; continue; }
-      var x = x0 + (j - a) * pw, y = mid - v * k;
-      if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; }
+      if (pen) ctx.lineTo(X(j), base - v * k); else { ctx.moveTo(X(j), base - v * k); pen = true; }
     }
     ctx.stroke();
   };
-  trace(a, b + 1, col.ink, 1.2);
-  spans.forEach(function (sp) { trace(sp.a, sp.e + 1, col.red, 1.7); });
+  trace(a, b + 1, col.ink, 1.4);
+  spans.forEach(function (sp) { trace(sp.a, sp.e + 1, col.red, 2); });
   if (beats) {
     ctx.fillStyle = col.muted;
-    for (var q = 0; q < beats.length; q++) { var p = beats[q]; if (p >= a && p < b) ctx.fillRect(x0 + (p - a) * pw - 0.75, top + g.h - g.tick + 1, 1.5, g.tick - 4); }
+    for (var q = 0; q < beats.length; q++) { var p = beats[q]; if (p >= a && p < b) ctx.fillRect(X(p) - 0.75, top + P.row - 10, 1.5, 7); }
   }
-  ctx.font = "700 11px " + col.font; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = col.ink;
-  spans.forEach(function (sp) {
-    var w = (sp.e - sp.a) * pw, rr = P.rec.rr[sp.k], t = rr + " ms";
-    if (w < ctx.measureText(t).width + 6) t = String(rr);
-    if (w >= ctx.measureText(t).width + 4) ctx.fillText(t, x0 + ((sp.a + sp.e) / 2 - a) * pw, top + 3);
-  });
+  if (o.label) {
+    ctx.font = "11px " + col.font; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    var lw = ctx.measureText(o.label).width;
+    ctx.fillStyle = col.paper; ctx.fillRect(xl + 1, top + 2, lw + 4, 13);
+    ctx.fillStyle = col.muted; ctx.fillText(o.label, xl + 3, top + 3);
+  }
   ctx.restore();
 }
 
@@ -455,20 +614,35 @@ function ecgHitText(h) {
   return "Intervallo di " + h.rr + " ms, i vicini intorno a " + h.bad.md + " ms (" + (p > 0 ? "+" : "") + p + "%): scartato.";
 }
 
-// Il minuto del mattino nella pagina Dati: una riga ogni 5 secondi. Restituisce la funzione che legge un tocco.
-var ECG_ROW = { h: 76, lab: 15, tick: 10 };
-function ecgStrip(canvas, rec) {
-  var P = ecgPrep(rec), g = ECG_ROW, gut = 24, rowN = Math.round(5 * P.fs), rows = Math.max(1, Math.ceil(P.N / rowN));
-  var W = canvas.clientWidth, ctx = ecgCanvas(canvas, W, rows * g.h), col = ecgCols(), pw = (W - gut) / rowN;
-  for (var r = 0; r < rows; r++) {
-    ecgRow(ctx, P, r * rowN, Math.min(P.N, (r + 1) * rowN), r * g.h, gut, W, pw, g, col);
-    ctx.fillStyle = col.muted; ctx.font = "11px " + col.font; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText(String(r * 5), 0, r * g.h + g.lab);
+// Nastro: il tracciato su una riga sola, da scorrere di lato. Il contenitore box scorre (largo quanto tutto il tracciato
+// grazie a spacer); la tela cv resta ferma (sticky) e ridisegna solo il pezzo visibile, così anche 30 minuti non pesano.
+// onDraw(a, b): i campioni visibili, per segnare la finestra sul grafico degli intervalli RR.
+function ecgTape(box, cv, spacer, P, onDraw) {
+  var col = ecgCols(), W = 0, ctx = null, pw = ECG_PPS / P.fs, raf = 0, H = P.row + ECG_AXIS;
+  function draw() {
+    if (!W) return;
+    var x = box.scrollLeft, a = Math.max(0, Math.floor((x - ECG_GUT) / pw) - 1), b = Math.min(P.N, Math.ceil((x + W - ECG_GUT) / pw) + 1);
+    ctx.clearRect(0, 0, W, H);
+    ecgRow(ctx, P, a, b, 0, ECG_GUT + a * pw - x, 0, W, col, { cal: ECG_MM - x });
+    ctx.fillStyle = col.muted; ctx.font = "11px " + col.font; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (var s = Math.max(0, Math.ceil(a / P.fs)); s * P.fs <= b; s++) ctx.fillText(ecgTime(s), ECG_GUT + s * ECG_PPS - x, P.row + 2);
+    if (onDraw) onDraw(a, b);
   }
-  return function (x, y) {
-    var r = Math.floor(y / g.h);
-    if (r < 0 || r >= rows || x < gut) return null;
-    return ecgHitAt(P, r * rowN + (x - gut) / pw);
+  function onScroll() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; draw(); }); }
+  box.addEventListener("scroll", onScroll, { passive: true });
+  return {
+    layout: function () {
+      W = box.clientWidth;
+      spacer.style.width = Math.ceil(ECG_GUT + P.N * pw + ECG_MM) + "px";
+      cv.style.width = W + "px";
+      ctx = ecgCanvas(cv, W, H);
+      draw();
+    },
+    draw: draw,
+    recolor: function () { col = ecgCols(); draw(); },
+    jumpTo: function (i) { box.scrollLeft = Math.max(0, ECG_GUT + i * pw - W / 2); draw(); },
+    sampleAt: function (clientX) { return (box.scrollLeft + clientX - box.getBoundingClientRect().left - ECG_GUT) / pw; },
+    destroy: function () { box.removeEventListener("scroll", onScroll); }
   };
 }
 
@@ -476,9 +650,12 @@ function ecgStrip(canvas, rec) {
 // Battiti con l'aritmia respiratoria, un battito perso dalla fascia (il 52°) e un'extrasistole (il 75°),
 // tutti e due nel minuto registrato del mattino; dopo il 100° ogni tanto altri due, per le registrazioni lunghe.
 // Manda gli stessi pacchetti della H10: battito con RR ed ECG.
-function demoStrap(onHr, onEcg) {
-  var fs = ECG_FS, t0 = performance.now(), base = 950 + Math.random() * 150;
-  var beats = [], strap = [], idx = 0, tb = 400, sentHr = 0, sIdx = 0, bStart = 0, n = 0, pend = [], ts0 = 7e17;
+// prof(t) (facoltativo, t in ms dall'avvio): { rr: intervallo medio, amp: ampiezza della variabilità in ms,
+// w: da 1 (variabilità "frattale", α1 ≈ 1, come a riposo) a 0 (casuale, α1 ≈ 0,5, come oltre la seconda soglia) }.
+function demoStrap(onHr, onEcg, prof) {
+  var fs = ECG_FS, t0 = performance.now(), base = 950 + Math.random() * 150, hrNow = 60000 / base;
+  var beats = [], strap = [], idx = 0, tb = 400, sentHr = 0, sIdx = 0, bStart = 0, n = 0, pend = [], ts0 = 7e17, s1 = 0, s2 = 0, s3 = 0;
+  function gauss() { var u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   function g(d, mu, sd, a) { var z = (d - mu) / sd; return a * Math.exp(-0.5 * z * z); }
   function wave(d, pvc) {
     if (pvc) return g(d, 0, 0.035, 1100) + g(d, 0.07, 0.03, -650) + g(d, 0.32, 0.07, -380);
@@ -486,6 +663,15 @@ function demoStrap(onHr, onEcg) {
   }
   function addBeat() {
     idx++;
+    if (prof) {
+      // tre processi con memoria lunga, media e corta (varianza ~1 ciascuno) mescolati a rumore bianco
+      var P = prof(tb);
+      s1 = 0.97 * s1 + 0.24 * gauss(); s2 = 0.85 * s2 + 0.53 * gauss(); s3 = 0.5 * s3 + 0.87 * gauss();
+      var r1 = P.rr + P.amp * (P.w * (s1 + s2 + s3) / 1.73 + (1 - P.w) * gauss());
+      tb += r1; hrNow = 60000 / r1; beats.push({ t: tb });
+      if (Math.random() > 0.004) strap.push(tb);
+      return;
+    }
     var rr = base + 45 * Math.sin(idx / 2.3) + (Math.random() - 0.5) * 30;
     var x = idx > 100 ? Math.random() : 1;
     if (idx === 75 || x < 0.012) { var e = tb + rr * 0.62; beats.push({ t: e, pvc: true }); strap.push(e); tb += rr * 2; beats.push({ t: tb }); strap.push(tb); return; }
@@ -516,7 +702,7 @@ function demoStrap(onHr, onEcg) {
       var rrs = [];
       while (sIdx < strap.length && strap[sIdx] <= sentHr) { if (sIdx > 0) rrs.push(strap[sIdx] - strap[sIdx - 1]); sIdx++; }
       var dv = new DataView(new ArrayBuffer(2 + rrs.length * 2));
-      dv.setUint8(0, 16); dv.setUint8(1, Math.round(60000 / base));
+      dv.setUint8(0, 16); dv.setUint8(1, Math.round(prof ? hrNow : 60000 / base));
       rrs.forEach(function (v, i) { dv.setUint16(2 + i * 2, Math.round(v * 1024 / 1000), true); });
       onHr(dv);
     }

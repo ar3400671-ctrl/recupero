@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>ECG</title>
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body class="p-ecg">
 <div class="wrap">
@@ -26,18 +26,21 @@
 <section id="registra">
   <div class="card">
     <div class="row between"><h3>Nuova registrazione</h3><span class="small muted">non tocca i dati del giorno</span></div>
-    <div class="chips" id="durChips" role="group" aria-label="Durata"></div>
+    <div class="chips" id="testChips" role="group" aria-label="Tipo di registrazione"></div>
+    <p class="small muted" id="testHint"></p>
+    <div class="row" id="durRow"><span class="small muted" id="durLabel">Durata</span><div class="chips" id="durChips" role="group" aria-label="Durata"></div></div>
     <button class="primary" id="btnRec" type="button">Collega e registra</button>
     <p class="small muted hidden" id="noBt">Per registrare apri questa pagina in Bluefy: qui il Bluetooth non c'è. Le registrazioni già fatte le vedi lo stesso.</p>
     <div class="mrun hidden" id="recRun">
       <div class="lgrid">
         <div><span class="big" id="lvHr">–</span><small class="muted">bpm</small></div>
-        <div><span class="big" id="lvRm">–</span><small class="muted">rMSSD, ultimo minuto</small></div>
-        <div><span class="big" id="lvT">0:00</span><small class="muted">registrati</small></div>
+        <div><span class="big" id="lvRm">–</span><small class="muted" id="lvRmL">rMSSD, ultimo minuto</small></div>
+        <div><span class="big" id="lvT">0:00</span><small class="muted" id="lvTL">registrati</small></div>
       </div>
-      <canvas class="ecglive tall" id="lvEcg" role="img" aria-label="ECG della fascia in diretta"></canvas>
+      <canvas class="ecglive" id="lvEcg" role="img" aria-label="ECG della fascia in diretta"></canvas>
       <div class="bar hidden" id="lvBarW"><i id="lvBar"></i></div>
       <p class="small muted" id="lvInfo"></p>
+      <button class="primary hidden" id="btnMark" type="button">Fine sforzo: inizia il recupero</button>
       <div class="row"><button class="primary" id="btnSave" type="button">Ferma e salva</button><button id="btnCancel" type="button">Annulla</button></div>
     </div>
   </div>
@@ -47,6 +50,15 @@
   <div class="card">
     <div class="row between"><h3 id="vTitle"></h3><button class="small" id="vClose" type="button">Chiudi</button></div>
     <div class="stats" id="vStats"></div>
+    <div class="hidden" id="vAn" style="display:flex;flex-direction:column;gap:10px">
+      <h3 id="vAnT"></h3>
+      <div class="stats" id="vAnS"></div>
+      <canvas class="tacho" id="vAnC1" role="img" aria-label="Grafico dell'analisi"></canvas>
+      <div class="legend" id="vAnL1"></div>
+      <canvas class="tacho hidden" id="vAnC2" role="img" aria-label="rMSSD dopo lo stop"></canvas>
+      <div class="legend hidden" id="vAnL2"></div>
+      <p class="small" id="vAnP"></p>
+    </div>
     <h3>Intervalli RR</h3>
     <canvas class="tacho" id="vTacho" role="img" aria-label="Intervalli tra i battiti nel tempo"></canvas>
     <div class="legend"><span><i style="background:var(--ink)"></i>intervallo valido (ms)</span><span><i class="lg-dot"></i>scartato</span><span>tocca per andare lì nel tracciato</span></div>
@@ -56,7 +68,7 @@
       <div class="chips" id="vMode" role="group" aria-label="Come vedere il tracciato"></div>
       <div class="chips hidden" id="vBreak" role="group" aria-label="Dove andare a capo"></div>
       <div class="row hidden" id="vNRow"><span class="small muted">Battiti per riga</span><div class="chips" id="vN" role="group" aria-label="Battiti per riga"></div></div>
-      <div class="row" id="vZoomRow"><span class="small muted">Zoom</span><button class="small" id="vZm" type="button" aria-label="Meno zoom">−</button><button class="small" id="vZp" type="button" aria-label="Più zoom">+</button><span class="small muted" id="vZl"></span></div>
+      <p class="small muted">Carta standard: 25 mm/s e 10 mm/mV. Quadretto piccolo 0,04 s e 0,1 mV, grande 0,2 s e 0,5 mV; a inizio riga la taratura, 1 mV.</p>
       <div class="tape hidden" id="vTape"><canvas id="vTapeCv" role="img" aria-label="Tracciato ECG a nastro: scorri a destra e a sinistra"></canvas><div class="tapew" id="vTapeW"></div></div>
       <div class="rows" id="vRows"></div>
       <div class="legend" id="vLegend"><span><i class="lg-bad"></i>intervallo scartato</span><span><i class="lg-tick"></i>battito contato dalla fascia</span></div>
@@ -87,8 +99,20 @@
       <p>Non toccano l'HRV del giorno né il semaforo: quelli vengono solo dalla misura del mattino della pagina Dati. Per confrontare due registrazioni tra loro, stessa posizione e stessa durata. Le misure del mattino sono in questo elenco anche loro, con l'etichetta "mattino".</p>
     </details>
     <details>
+      <summary>Soglia aerobica (DFA α1)</summary>
+      <p>Durante lo sforzo l'rMSSD crolla a pochi millisecondi e non dice più niente. Conta invece com'è fatta la variabilità: a bassa intensità gli intervalli tra i battiti cambiano in modo "frattale" e un indice chiamato DFA α1 vale circa 1; salendo d'intensità diventano casuali e α1 scende. Intorno a 0,75 sei alla soglia aerobica (il limite alto della zona 2), intorno a 0,5 alla seconda soglia.</p>
+      <p>Come fare la prova: fascia ben bagnata, tipo "Soglia aerobica", Collega e registra. 10 minuti di riscaldamento molto facile, poi aumenta l'intensità poco alla volta e in modo regolare, per esempio sulla bici 10–20 W ogni 2–3 minuti o sul tapis roulant 0,5 km/h ogni 2–3 minuti, finché α1 scende sotto 0,5 o sei molto affaticato; poi Ferma e salva. Bici e vogatore danno meno battiti scartati della corsa.</p>
+      <p>α1 si calcola su finestre di 2 minuti ogni 10 secondi; le finestre con più del 5% di battiti scartati non contano. Alla fine la webapp traccia α1 contro i battiti e trova dove la retta passa per 0,75 e 0,5. Vale solo da riposato: se sei già stanco α1 scende prima. Ripeti la prova ogni tanto, sempre uguale.</p>
+    </details>
+    <details>
+      <summary>Recupero</summary>
+      <p>Tipo "Recupero": collegati prima della fine della seduta o di una ripetuta (per esempio del 4x4). Quando smetti premi «Fine sforzo» e resta fermo, sempre nella stessa posizione; la registrazione si ferma da sola dopo i minuti scelti.</p>
+      <p>Il riassunto dice la frequenza a fine sforzo, di quanto scende in 1 e in 2 minuti, e l'rMSSD ogni 30 secondi con la linea del tuo mattino (media dei 7 giorni della pagina Dati). Più scende in fretta la frequenza e più presto risale l'HRV, meglio stai recuperando. Nei test da sforzo un calo di 12 battiti o meno in un minuto è considerato poco. Il numero assoluto conta meno del confronto con le tue registrazioni precedenti, che il riassunto ti mostra.</p>
+    </details>
+    <details>
       <summary>Come leggere il tracciato</summary>
-      <p><strong>Nastro</strong>: tutto il tracciato su una riga sola, da scorrere col dito. <strong>Righe</strong>: a capo dove finisce lo schermo, oppure ogni N battiti; in quel caso ogni riga parte poco prima di un battito, così le righe si confrontano una sotto l'altra.</p>
+      <p>Il tracciato è sulla carta standard degli elettrocardiografi: 25 mm al secondo e 10 mm per millivolt. Un quadretto piccolo è 0,04 s in orizzontale e 0,1 mV in verticale; uno grande (5 × 5 piccoli) 0,2 s e 0,5 mV, e 5 grandi fanno un secondo. Il gradino all'inizio di ogni riga è la taratura: 1 mV, alto 10 mm. La frequenza a occhio: 300 diviso i quadretti grandi tra due battiti (5 quadretti = 60 bpm). La scala non cambia mai, né in diretta né dopo: sull'iPhone è quasi a grandezza reale.</p>
+      <p><strong>Nastro</strong>: tutto il tracciato su una riga sola, da scorrere col dito. <strong>Righe</strong>: a capo dove finisce lo schermo, oppure ogni N battiti; in quel caso ogni riga parte poco prima di un battito, così le righe si confrontano una sotto l'altra, e scorrono di lato tutte insieme perché alla scala fissa sono più larghe dello schermo.</p>
       <p>Le tacche in basso sono i battiti contati dalla fascia, in rosso gli intervalli scartati: due battiti normali dentro un tratto rosso vogliono dire che la fascia ne ha perso uno; un battito in anticipo, di forma diversa e seguito da una pausa più lunga, è un'extrasistole. Tocca il tracciato per leggere un intervallo.</p>
       <p>Il grafico degli intervalli RR è l'HRV nel tempo: a riposo la linea sale e scende col respiro. I punti rossi sono gli intervalli scartati. Toccalo per andare a quel punto del tracciato. Non è un ECG medico: una sola derivazione, 130 campioni al secondo.</p>
     </details>
@@ -103,16 +127,13 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="core.js?v=3"></script>
-<script src="ecg.js?v=2"></script>
+<script src="ecg.js?v=4"></script>
 <script>
 (function () {
 "use strict";
 
 var DUR = [{ v: 60, t: "1′" }, { v: 120, t: "2′" }, { v: 300, t: "5′" }, { v: 600, t: "10′" }, { v: 0, t: "Libera" }];
-var MAX_S = 30 * 60;           // una registrazione libera si ferma comunque dopo 30 minuti
-var ZOOM = [40, 64, 100, 160]; // pixel per secondo di tracciato
 var NB = [3, 5, 10, 20];       // battiti per riga
-var RG = { h: 76, lab: 15, tick: 10 }, TG = { h: 120, lab: 15, tick: 10 }, AXIS = 16, GUT = 34, CHUNK = 8;
 var SPEED = DEMO ? DEMO_SPEED : 1;
 var BT = DEMO || (navigator.bluetooth && typeof navigator.bluetooth.requestDevice === "function");
 
@@ -120,10 +141,11 @@ var BT = DEMO || (navigator.bluetooth && typeof navigator.bluetooth.requestDevic
 function opts() {
   var v = state.settings.ecgView || (state.settings.ecgView = {});
   if (v.dur == null) v.dur = 0;
+  if (!v.test || !TESTS[v.test]) v.test = "riposo";
+  if (!v.durRec) v.durRec = 300;
   if (!v.mode) v.mode = "rows";
   if (!v.brk) v.brk = "page";
   if (!v.n) v.n = 5;
-  if (v.z == null) v.z = 1;
   return v;
 }
 function setOpt(k, val) { opts()[k] = val; save(); }
@@ -147,26 +169,64 @@ function chips(el, items, cur, onPick) {
 }
 
 /* ---------- Registrazione ---------- */
+// Tre tipi: a riposo (rMSSD), durante una prova a intensità crescente (DFA α1 e soglia aerobica),
+// dopo lo sforzo (quanto scendono i battiti e quanto risale l'HRV).
+var TESTS = {
+  riposo: { t: "Riposo", live: "rMSSD, ultimo minuto", max: 30 * 60,
+    hint: "Seduto o sdraiato, fermo: rMSSD come la misura del mattino, ma non ufficiale." },
+  soglia: { t: "Soglia aerobica", live: "α1, ultimi 2 minuti", max: 60 * 60,
+    hint: "Durante una prova a intensità crescente (bici, vogatore, corsa): α1 dagli intervalli RR e alla fine la frequenza della soglia aerobica. La fermi tu. Come farla: Guida." },
+  recupero: { t: "Recupero", live: "calo dalla fine sforzo", max: 60 * 60,
+    hint: "Collegati mentre ti alleni; quando smetti premi «Fine sforzo» e resta fermo: quanti battiti scendi in 1 e 2 minuti e quanto risale l'HRV." }
+};
+var DUR_REC = [{ v: 120, t: "2′" }, { v: 300, t: "5′" }, { v: 600, t: "10′" }];
 var R = null;
-function renderDur() {
-  chips($("durChips"), DUR, opts().dur, function (v) { if (R) return; setOpt("dur", v); renderDur(); });
+function renderTest() {
+  var o = opts();
+  chips($("testChips"), Object.keys(TESTS).map(function (k) { return { v: k, t: TESTS[k].t }; }), o.test, function (v) { if (R) return; setOpt("test", v); renderTest(); });
+  $("testHint").textContent = TESTS[o.test].hint;
+  $("durLabel").textContent = o.test === "recupero" ? "Recupero di" : "Durata";
+  $("durRow").classList.toggle("hidden", o.test === "soglia");
+  if (o.test === "recupero") chips($("durChips"), DUR_REC, o.durRec, function (v) { if (R) return; setOpt("durRec", v); renderTest(); });
+  else chips($("durChips"), DUR, o.dur, function (v) { if (R) return; setOpt("dur", v); renderTest(); });
+}
+
+// Nella prova (#demo) la fascia simulata segue un andamento: una rampa da 95 a 175 bpm in 10 minuti con la
+// variabilità che passa da "frattale" a casuale (α1 da circa 1,1 a 0,6), oppure lo sforzo e poi il recupero.
+function demoProfile(r) {
+  if (r.test === "soglia") return function (tb) {
+    var x = Math.max(0, Math.min(1, (tb / 1000 - 60) / 600));
+    return { rr: 60000 / (95 + 80 * x), w: 1 - x, amp: 35 - 29 * x };
+  };
+  if (r.test === "recupero") return function (tb) {
+    if (r.markDev == null || tb < r.markDev) return { rr: 60000 / 165, w: 0.1, amp: 5 };
+    var s = (tb - r.markDev) / 1000;
+    return { rr: 60000 / (75 + 90 * Math.exp(-s / 90)), w: 0.1 + 0.7 * Math.min(1, s / 120), amp: 5 + 35 * Math.min(1, s / 180) };
+  };
+  return null;
 }
 
 async function startRec() {
   if (R) return;
   if (!BT) { toast("Bluetooth non disponibile: apri la pagina in Bluefy"); return; }
-  var r = R = { rr: [], ecg: ecgBuffer(), phase: "connect", stopFns: [], recIdx: 0, t0: 0, tReal: 0, dur: opts().dur, timer: null };
+  var o = opts(), test = o.test;
+  var r = R = { test: test, rr: [], ecg: ecgBuffer(), phase: "connect", stopFns: [], recIdx: 0, t0: 0, tReal: 0, timer: null,
+    dur: test === "riposo" ? o.dur : test === "recupero" ? o.durRec : 0, max: TESTS[test].max, mark: null, hrLast: null, lastA1: -10 };
   $("btnRec").disabled = true; $("recRun").classList.remove("hidden");
   $("lvHr").textContent = "–"; $("lvRm").textContent = "–"; $("lvT").textContent = "0:00"; $("lvInfo").textContent = "Collegamento alla fascia…";
-  $("lvBarW").classList.toggle("hidden", !r.dur); $("lvBar").style.width = "0";
+  $("lvRmL").textContent = TESTS[test].live; $("lvTL").textContent = "registrati";
+  $("lvBarW").classList.toggle("hidden", test !== "riposo" || !r.dur); $("lvBar").style.width = "0";
+  $("btnMark").classList.add("hidden");
   var cv = $("lvEcg");
   cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+  r.demoT0 = performance.now();
   try {
     // requestDevice parte subito, ancora dentro il tocco sul tasto (il browser lo richiede)
     var conn = await strapConnect({
       onHr: function (dv) { onHr(r, dv); },
       onEcg: function (dv) { if (R === r) ecgPush(r.ecg, dv); },
-      onLost: function () { if (R === r) endRec(true, "La fascia si è scollegata"); }
+      onLost: function () { if (R === r) endRec(true, "La fascia si è scollegata"); },
+      demo: DEMO ? demoProfile(r) : null
     }, function () { return R === r; });
     r.stopFns.unshift(conn.stop);
     r.ecg.err = conn.ecgErr;
@@ -195,32 +255,71 @@ async function startRec() {
 function elapsed(r) { return (performance.now() - r.tReal) / 1000 * SPEED; }
 function beginRec(r) {
   r.phase = "record"; r.recIdx = r.ecg.s.length; r.t0 = Date.now(); r.tReal = performance.now();
+  if (r.test === "recupero") $("btnMark").classList.remove("hidden");
+  tick(r);
+}
+// Recupero: il tocco su "Fine sforzo" segna l'istante da cui contano 1 e 2 minuti e la durata scelta.
+function markEnd() {
+  var r = R;
+  if (!r || r.phase !== "record" || r.mark != null) return;
+  r.mark = elapsed(r); r.hrMark = r.hrLast;
+  if (DEMO) r.markDev = (performance.now() - r.demoT0) * SPEED;
+  $("btnMark").classList.add("hidden");
+  $("lvBarW").classList.remove("hidden"); $("lvTL").textContent = "di recupero";
   tick(r);
 }
 function tick(r) {
   if (R !== r) return;
-  var el = elapsed(r);
-  $("lvT").textContent = fmtClock(el);
-  if (r.dur) $("lvBar").style.width = Math.min(100, el / r.dur * 100) + "%";
+  clearTimeout(r.timer);
+  var el = elapsed(r), since = r.mark != null ? el - r.mark : null;
+  $("lvT").textContent = fmtClock(since != null ? since : el);
+  if (r.test === "riposo" && r.dur) $("lvBar").style.width = Math.min(100, el / r.dur * 100) + "%";
+  if (since != null) {
+    $("lvBar").style.width = Math.min(100, since / r.dur * 100) + "%";
+    if (r.h60 == null && since >= 60) r.h60 = r.hrLast;
+    if (r.h120 == null && since >= 120) r.h120 = r.hrLast;
+  }
   info(r);
-  if (r.dur && el >= r.dur) { endRec(true); return; }
-  if (el >= MAX_S) { endRec(true, "Arrivata a 30 minuti"); return; }
+  if (r.test === "riposo" && r.dur && el >= r.dur) { endRec(true); return; }
+  if (since != null && since >= r.dur) { endRec(true); return; }
+  if (el >= r.max) { endRec(true, "Arrivata a " + Math.round(r.max / 60) + " minuti"); return; }
   r.timer = setTimeout(function () { tick(r); }, 250);
 }
+function zoneOf(a1) { return a1 >= 0.85 ? "sotto la soglia aerobica" : a1 >= 0.65 ? "intorno alla soglia aerobica" : a1 >= 0.5 ? "tra le due soglie" : "oltre la seconda soglia"; }
 function info(r) {
-  $("lvInfo").textContent = (r.dur ? "Si ferma da sola a " + fmtDur(r.dur) : "Premi Ferma e salva quando vuoi (al massimo 30 minuti)") + " · " + r.rr.length + " battiti";
+  var t;
+  if (r.test === "soglia") t = (r.a1 != null ? zoneOf(r.a1) : r.a1Msg || "α1 compare dopo 2 minuti") + " · " + r.rr.length + " battiti · Ferma e salva quando hai finito";
+  else if (r.test === "recupero") {
+    if (r.mark == null) t = "Quando smetti di allenarti premi «Fine sforzo» e resta fermo · " + r.rr.length + " battiti";
+    else t = (r.hrMark != null && r.h60 != null ? "1′: −" + (r.hrMark - r.h60) + " bpm" : "1′: …") + (r.h120 != null && r.hrMark != null ? " · 2′: −" + (r.hrMark - r.h120) + " bpm" : "") + " · si ferma a " + fmtDur(r.dur);
+  } else t = (r.dur ? "Si ferma da sola a " + fmtDur(r.dur) : "Premi Ferma e salva quando vuoi (al massimo 30 minuti)") + " · " + r.rr.length + " battiti";
+  $("lvInfo").textContent = t;
 }
 function onHr(r, dv) {
   if (R !== r) return;
   var p = parseHrm(dv);
-  $("lvHr").textContent = p.hr;
+  $("lvHr").textContent = p.hr; r.hrLast = p.hr;
   if (r.phase !== "record") return;
   Array.prototype.push.apply(r.rr, p.rr);
-  // rMSSD dell'ultimo minuto, con gli stessi scarti della misura del mattino
-  var w = [], tot = 0;
-  for (var i = r.rr.length - 1; i >= 0 && tot < 60000; i--) { w.unshift(r.rr[i]); tot += r.rr[i]; }
-  var st = hrvStats(w);
-  $("lvRm").textContent = st.pairs >= 20 ? fmt(st.rmssd, 0) : "–";
+  var el = elapsed(r), w = [], tot = 0, i;
+  if (r.test === "riposo") {
+    // rMSSD dell'ultimo minuto, con gli stessi scarti della misura del mattino
+    for (i = r.rr.length - 1; i >= 0 && tot < 60000; i--) { w.unshift(r.rr[i]); tot += r.rr[i]; }
+    var st = hrvStats(w);
+    $("lvRm").textContent = st.pairs >= 20 ? fmt(st.rmssd, 0) : "–";
+  } else if (r.test === "soglia" && el - r.lastA1 >= 5) {
+    // α1 sugli ultimi 2 minuti, ricalcolato ogni 5 secondi
+    r.lastA1 = el;
+    for (i = r.rr.length - 1; i >= 0 && tot < 120000; i--) { w.unshift(r.rr[i]); tot += r.rr[i]; }
+    if (tot >= 110000) {
+      var art = filterRR(w).bad.length / w.length, a1 = dfaA1(correctRR(w));
+      r.a1 = art <= 0.05 ? a1 : null;
+      r.a1Msg = art > 0.05 ? "troppi battiti scartati (" + fmt(art * 100, 0) + "%): bagna la fascia, muovi meno il busto" : null;
+      $("lvRm").textContent = r.a1 != null ? fmt(r.a1, 2) : "–";
+    }
+  } else if (r.test === "recupero" && r.mark != null && r.hrMark != null) {
+    $("lvRm").textContent = "−" + Math.max(0, r.hrMark - p.hr);
+  }
   info(r);
 }
 function endRec(keep, msg) {
@@ -231,9 +330,11 @@ function endRec(keep, msg) {
   $("recRun").classList.add("hidden"); $("btnRec").disabled = false;
   if (!keep || r.phase !== "record") { if (msg) toast(msg); return; }
   if (r.rr.length < 20) { toast((msg ? msg + ". " : "") + "Troppo corta per salvarla: servono almeno 20 battiti"); return; }
+  if (r.test === "recupero" && r.mark == null) { r.mark = 0; msg = (msg ? msg + ". " : "") + "«Fine sforzo» non premuto: il recupero conta dall'inizio"; }
   var id = new Date(r.t0).toISOString(), bad = filterRR(r.rr).bad;
   var rec = ecgRecord(r.rr, bad, r.ecg, r.recIdx, id) || { s: [], fs: ECG_FS, rr: r.rr.map(Math.round), bad: bad, beats: null };
-  rec.id = rec.t = id; rec.kind = "libera"; rec.day = keyOf(new Date(r.t0)); rec.dur = Math.round(elapsed(r));
+  rec.id = rec.t = id; rec.kind = "libera"; rec.test = r.test; rec.mark = r.mark != null ? Math.round(r.mark * 10) / 10 : null;
+  rec.day = keyOf(new Date(r.t0)); rec.dur = Math.round(elapsed(r));
   ecgPut(rec).then(function () {
     toast((msg ? msg + ". " : "") + "Registrazione salvata");
     renderList(); openView(id, true);
@@ -252,10 +353,12 @@ function renderList() {
       var b = document.createElement("button"), top = document.createElement("span"), when = document.createElement("b"), tag = document.createElement("span"), sub = document.createElement("span");
       b.type = "button"; b.className = "recrow" + (m.id === openId ? " sel" : "");
       when.textContent = fmtWhen(m.t);
-      tag.className = "tag"; tag.textContent = m.kind === "mattino" ? "mattino" : "libera";
+      tag.className = "tag"; tag.textContent = m.kind === "mattino" ? "mattino" : m.test === "soglia" ? "soglia" : m.test === "recupero" ? "recupero" : "libera";
+      var res = m.res || {}, extra = m.test === "soglia" ? (res.vt1 != null ? "soglia aerobica " + fmt(res.vt1, 0) + " bpm" : "soglia non trovata")
+        : m.test === "recupero" ? (res.hrr60 != null ? "−" + fmt(res.hrr60, 0) + " bpm in 1′" : null) : null;
       top.appendChild(when); top.appendChild(tag);
       sub.className = "small muted";
-      sub.textContent = [fmtDur(m.dur), m.hr ? "FC " + fmt(m.hr, 0) : null, m.rmssd ? "rMSSD " + fmt(m.rmssd, 0) + " ms" : null,
+      sub.textContent = [fmtDur(m.dur), extra, m.hr && !extra ? "FC " + fmt(m.hr, 0) : null, m.rmssd && (!m.test || m.test === "riposo") ? "rMSSD " + fmt(m.rmssd, 0) + " ms" : null,
         m.removed ? m.removed + (m.removed === 1 ? " scartato" : " scartati") : null, m.ecg ? null : "senza ECG", m.note || null].filter(Boolean).join(" · ");
       b.appendChild(top); b.appendChild(sub);
       b.addEventListener("click", function () { openView(m.id, true); });
@@ -274,18 +377,21 @@ function openView(id, scroll) {
   return ecgLoad(id).then(function (rec) {
     if (!rec) { toast("Registrazione non trovata"); return; }
     openId = id;
+    if (V && V.tape) V.tape.destroy();
+    $("vTape").scrollLeft = 0; $("vRows").scrollLeft = 0;
     V = { rec: rec, P: rec.s.length ? ecgPrep(rec) : null, st: hrvStats(rec.rr), col: ecgCols(), win: null };
     $("vista").classList.remove("hidden");
-    $("vTitle").textContent = fmtWhen(rec.t) + (rec.kind === "mattino" ? " · mattino" : "");
+    $("vTitle").textContent = fmtWhen(rec.t) + (rec.kind === "mattino" ? " · mattino" : rec.test === "soglia" ? " · soglia aerobica" : rec.test === "recupero" ? " · recupero" : "");
     $("vNote").value = rec.note || "";
     disarm($("vDel"));
-    renderStats(); renderTrace();
+    renderStats(); renderAnalysis(); renderTrace();
     renderList();
     if (scroll) $("vista").scrollIntoView({ block: "start" });
     try { history.replaceState(null, "", "?r=" + encodeURIComponent(id) + location.hash); } catch (e) {}
   }, function () { toast("Memoria del browser non disponibile"); });
 }
 function closeView() {
+  if (V && V.tape) V.tape.destroy();
   V = null; openId = null;
   if (rowsObs) rowsObs.disconnect();
   $("vRows").innerHTML = "";
@@ -353,11 +459,165 @@ function drawTacho() {
   V.tacho = { t: t, L: L, Rm: Rm, W: W, tot: tot };
 }
 
-/* ---------- Tracciato: a nastro o a righe ---------- */
+/* ---------- Soglia aerobica e recupero ---------- */
+// Un grafico semplice: assi, linee di riferimento orizzontali (hl) e verticali (vl), serie di punti o linee.
+// o: { H, x: [min, max], y: [min, max], yt: valori sull'asse y, yf/xf: formato, xt: valori sull'asse x,
+//      hl: [{ y, t }], vl: [{ x, t }], s: [{ p: [[x, y]], line, dot, color, hollow }] }
+function plot(cv, o) {
+  var W = cv.clientWidth, H = o.H || 150, ctx = ecgCanvas(cv, W, H), col = V.col, acc = accent();
+  var L = 40, Rm = 10, T = 14, B = 20;
+  var X = function (x) { return L + (x - o.x[0]) / (o.x[1] - o.x[0] || 1) * (W - L - Rm); };
+  var Y = function (y) { return T + (H - T - B) * (1 - (y - o.y[0]) / (o.y[1] - o.y[0] || 1)); };
+  ctx.font = "11px " + col.font; ctx.lineWidth = 1;
+  (o.yt || []).forEach(function (v) {
+    var y = Math.round(Y(v)) + 0.5;
+    ctx.strokeStyle = col.line; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - Rm, y); ctx.stroke();
+    ctx.fillStyle = col.muted; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(o.yf ? o.yf(v) : fmt(v, 0), L - 6, y);
+  });
+  ctx.textBaseline = "alphabetic";
+  (o.xt || []).forEach(function (v, i, a) {
+    ctx.fillStyle = col.muted; ctx.textAlign = i === 0 ? "left" : i === a.length - 1 ? "right" : "center";
+    ctx.fillText(o.xf ? o.xf(v) : fmt(v, 0), X(v), H - 4);
+  });
+  (o.hl || []).forEach(function (h) {
+    var y = Math.round(Y(h.y)) + 0.5;
+    ctx.strokeStyle = col.muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - Rm, y); ctx.stroke(); ctx.setLineDash([]);
+    if (h.t) { ctx.fillStyle = col.muted; ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(h.t, W - Rm, y - 2); ctx.textBaseline = "alphabetic"; }
+  });
+  (o.vl || []).forEach(function (v) {
+    var x = Math.round(X(v.x)) + 0.5;
+    ctx.strokeStyle = v.strong ? acc : col.muted; ctx.lineWidth = v.strong ? 2 : 1; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, H - B); ctx.stroke(); ctx.lineWidth = 1;
+    if (v.t) { ctx.fillStyle = v.strong ? col.ink : col.muted; ctx.font = (v.strong ? "700 " : "") + "11px " + col.font; ctx.textAlign = x > W - 50 ? "right" : x < L + 30 ? "left" : "center"; ctx.textBaseline = "top"; ctx.fillText(v.t, x, 1); ctx.font = "11px " + col.font; ctx.textBaseline = "alphabetic"; }
+  });
+  (o.s || []).forEach(function (s) {
+    var c = s.color || col.ink;
+    if (s.line) {
+      ctx.strokeStyle = c; ctx.lineWidth = s.width || 1.6; ctx.lineJoin = "round"; ctx.beginPath();
+      var pen = false;
+      s.p.forEach(function (q) { if (q[1] == null) { pen = false; return; } var x = X(q[0]), y = Y(q[1]); if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; } });
+      ctx.stroke(); ctx.lineWidth = 1;
+    }
+    if (s.dot) s.p.forEach(function (q) {
+      if (q[1] == null) return;
+      ctx.beginPath(); ctx.arc(X(q[0]), Math.max(T, Math.min(H - B, Y(q[1]))), s.dot, 0, 2 * Math.PI);
+      if (s.hollow) { ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1; }
+      else { ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = col.surface; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1; }
+    });
+  });
+  return { X: X, Y: Y, L: L, Rm: Rm, W: W, xAt: function (px) { return o.x[0] + (px - L) / (W - L - Rm) * (o.x[1] - o.x[0]); } };
+}
+// Il colore della pagina (prugna): sta su body, non sulla radice del documento.
+function accent() { return getComputedStyle(document.body).getPropertyValue("--accent").trim(); }
+function ticks(lo, hi, step) { var a = []; for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) a.push(Math.round(v * 1000) / 1000); return a; }
+function stat(el, items) {
+  el.innerHTML = "";
+  items.forEach(function (it) {
+    var d = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span");
+    b.textContent = it[0]; s.textContent = it[1]; d.appendChild(b); d.appendChild(s); el.appendChild(d);
+  });
+}
+// L'HRV del mattino della pagina Dati, media degli ultimi 7 giorni (come la riga verde del grafico), per confronto.
+function morningRmssd() { var v = valuesBetween(todayKey, -6, 0, getLn); return v.length >= 3 ? Math.exp(mean(v)) : null; }
+// Porta il tracciato all'istante t (s dal primo battito).
+function jumpToTime(t) { if (V.P) jumpTo((V.P.beats ? V.P.beats[0] : 0) + t * V.P.fs); }
+
+function renderAnalysis() {
+  var rec = V.rec, box = $("vAn"), test = rec.test || "riposo";
+  V.an = null;
+  box.classList.toggle("hidden", test === "riposo");
+  $("vAnC2").classList.add("hidden"); $("vAnL2").classList.add("hidden");
+  if (test === "soglia") renderThreshold(); else if (test === "recupero") renderRecovery();
+}
+
+function renderThreshold() {
+  var ws = dfaSeries(V.rec.rr), th = dfaThresholds(ws), valid = ws.filter(function (w) { return w.ok; });
+  V.an = { kind: "soglia", ws: ws };
+  $("vAnT").textContent = "Soglia aerobica (DFA α1)";
+  stat($("vAnS"), [
+    [th.vt1 != null ? fmt(th.vt1, 0) + " bpm" : "–", "soglia aerobica (α1 0,75)"],
+    [th.vt2 != null ? fmt(th.vt2, 0) + " bpm" : "–", "seconda soglia (α1 0,5)"],
+    [valid.length + " su " + ws.length, "finestre di 2′ valide"]
+  ]);
+  var p = $("vAnP");
+  if (!ws.length) {
+    $("vAnC1").classList.add("hidden"); $("vAnL1").classList.add("hidden");
+    p.textContent = "Servono almeno 2 minuti di registrazione per il primo valore di α1.";
+    return;
+  }
+  $("vAnC1").classList.remove("hidden"); $("vAnL1").classList.remove("hidden");
+  var hr = ws.map(function (w) { return w.hr; }), hlo = Math.floor((Math.min.apply(null, hr) - 5) / 10) * 10, hhi = Math.ceil((Math.max.apply(null, hr) + 5) / 10) * 10;
+  var s = [
+    { p: ws.filter(function (w) { return !w.ok && w.a1 != null; }).map(function (w) { return [w.hr, w.a1]; }), dot: 3, hollow: true, color: V.col.red },
+    { p: valid.map(function (w) { return [w.hr, w.a1]; }), dot: 3 }
+  ];
+  if (th.sm.length >= 2) s.push({ p: th.sm.map(function (q) { return [q.hr, q.a]; }), line: true, color: accent(), width: 2 });
+  var vl = [];
+  if (th.vt1 != null) vl.push({ x: th.vt1, t: fmt(th.vt1, 0) + " bpm", strong: true });
+  if (th.vt2 != null) vl.push({ x: th.vt2, t: fmt(th.vt2, 0) + " bpm", strong: true });
+  V.an.plot = plot($("vAnC1"), { H: 170, x: [hlo, hhi], y: [0.2, 1.5], yt: [0.25, 0.5, 0.75, 1, 1.25, 1.5], yf: function (v) { return fmt(v, 2); },
+    xt: ticks(hlo, hhi, hhi - hlo > 60 ? 20 : 10), xf: function (v) { return String(v); },
+    hl: [{ y: 0.75, t: "0,75" }, { y: 0.5, t: "0,5" }], vl: vl, s: s });
+  $("vAnL1").innerHTML = "<span><i class='lg-dotk'></i>α1 di una finestra di 2′, contro la FC media (bpm)</span><span><i class='lg-ring'></i>troppi scartati (oltre 5%)</span><span><i style='background:var(--accent)'></i>α1 lisciato (mediana di 5 finestre)</span>";
+  var txt;
+  if (th.vt1 != null) txt = "Soglia aerobica intorno a " + fmt(th.vt1, 0) + " bpm: sotto questa frequenza l'allenamento è davvero facile (zona 2). " +
+    (th.vt2 != null ? "Seconda soglia intorno a " + fmt(th.vt2, 0) + " bpm. " : "La seconda soglia (α1 0,5) non l'hai raggiunta. ");
+  else if (valid.length < 5) txt = "Troppe poche finestre valide: bagna bene gli elettrodi e muovi meno il busto (bici o vogatore vanno meglio della corsa). ";
+  else if (th.amin != null && th.amin >= 0.75) txt = "α1 non è sceso sotto 0,75: alza l'intensità più a lungo, finché supera la soglia. ";
+  else txt = "α1 non scende in modo netto e costante: serve una prova a intensità crescente, regolare, dal facile al faticoso. ";
+  p.textContent = txt + "Vale se la prova era a intensità crescente e non eri già stanco; ripetila ogni tanto con lo stesso protocollo. Tocca un punto per vederlo nel tracciato.";
+}
+
+function renderRecovery() {
+  var rec = V.rec, mark = rec.mark || 0, r = recoveryStats(rec.rr, mark), base = morningRmssd();
+  V.an = { kind: "recupero", r: r, mark: mark };
+  $("vAnT").textContent = "Recupero";
+  stat($("vAnS"), [
+    [r.end != null ? fmt(r.end, 0) + " bpm" : "–", "a fine sforzo"],
+    [r.hrr60 != null ? "−" + fmt(r.hrr60, 0) + " bpm" : "–", "in 1 minuto"],
+    [r.hrr120 != null ? "−" + fmt(r.hrr120, 0) + " bpm" : "–", "in 2 minuti"]
+  ]);
+  // FC battito per battito, da 30 s prima dello stop alla fine
+  var ok = filterRR(rec.rr).ok, t = rrTimes(rec.rr), pts = [];
+  for (var i = 0; i < t.length; i++) if (t[i] >= mark - 30) pts.push([t[i] - mark, ok[i] != null ? 60000 / ok[i] : null]);
+  var hv = pts.filter(function (q) { return q[1] != null; }).map(function (q) { return q[1]; });
+  $("vAnC1").classList.remove("hidden"); $("vAnL1").classList.remove("hidden");
+  if (hv.length) {
+    var x1 = Math.max(60, pts[pts.length - 1][0]), lo = Math.floor((Math.min.apply(null, hv) - 5) / 10) * 10, hi = Math.ceil((Math.max.apply(null, hv) + 5) / 10) * 10;
+    var vl = [{ x: 0, t: "stop", strong: true }];
+    if (x1 >= 60) vl.push({ x: 60, t: "1′" });
+    if (x1 >= 120) vl.push({ x: 120, t: "2′" });
+    V.an.plot = plot($("vAnC1"), { H: 160, x: [Math.min(-30, pts[0][0]), x1], y: [lo, hi], yt: ticks(lo, hi, hi - lo > 60 ? 20 : 10),
+      xt: [Math.min(-30, pts[0][0]), x1], xf: function (v) { return (v < 0 ? "−" : "") + fmtClock(Math.abs(v)); }, vl: vl, s: [{ p: pts, line: true }] });
+  }
+  $("vAnL1").innerHTML = "<span><i style='background:var(--ink)'></i>FC battito per battito (bpm)</span><span>tocca per andare lì nel tracciato</span>";
+  // rMSSD ogni 30 s dopo lo stop, con l'HRV del mattino
+  var wp = r.wins.filter(function (w) { return w.rmssd != null; }).map(function (w) { return [w.t, w.rmssd]; });
+  if (wp.length >= 2) {
+    $("vAnC2").classList.remove("hidden"); $("vAnL2").classList.remove("hidden");
+    var ys = wp.map(function (q) { return q[1]; }).concat(base ? [base] : []), ymax = Math.ceil((Math.max.apply(null, ys) * 1.15) / 10) * 10;
+    plot($("vAnC2"), { H: 140, x: [0, wp[wp.length - 1][0]], y: [0, ymax], yt: ticks(0, ymax, ymax > 80 ? 20 : 10),
+      xt: [0, wp[wp.length - 1][0]], xf: function (v) { return v === 0 ? "stop" : fmtClock(v); },
+      hl: base ? [{ y: base, t: "il tuo mattino " + fmt(base, 0) + " ms" }] : [], s: [{ p: wp, line: true, dot: 4 }] });
+    $("vAnL2").innerHTML = "<span><i class='lg-dotk'></i>rMSSD di 30″ (ms)</span>" + (base ? "<span><i class='lg-dash'></i>media dei tuoi ultimi 7 mattini</span>" : "");
+  }
+  var last = wp.length ? wp[wp.length - 1][1] : null, txt = "";
+  if (r.hrr60 != null) txt += "In un minuto la frequenza è scesa di " + fmt(r.hrr60, 0) + " battiti. Nei test da sforzo 12 o meno è considerato poco; chi è allenato di solito scende molto di più. ";
+  if (last != null) txt += "Alla fine l'rMSSD era " + fmt(last, 0) + " ms" + (base ? " (" + fmt(last / base * 100, 0) + "% del tuo mattino)" : "") + ". ";
+  $("vAnP").textContent = txt + "Confronta le registrazioni tra loro, sempre dopo lo stesso sforzo e nella stessa posizione.";
+  // le registrazioni di recupero precedenti, per il confronto
+  ecgList().then(function (L) {
+    if (!V || V.rec !== rec) return;
+    var prev = L.filter(function (m) { return m.test === "recupero" && m.id !== rec.id && m.res && m.res.hrr60 != null; }).slice(0, 5);
+    if (prev.length) $("vAnP").textContent += " Le tue ultime: " + prev.map(function (m) { return dm(keyOf(new Date(m.t))) + " −" + fmt(m.res.hrr60, 0); }).join(", ") + " bpm in 1′.";
+  }, function () {});
+}
+
+/* ---------- Tracciato: a nastro o a righe, sempre a 25 mm/s e 10 mm/mV ---------- */
 function renderTrace() {
   var P = V.P, o = opts();
   $("vEcgNone").classList.toggle("hidden", !!P);
   $("vEcgPart").classList.toggle("hidden", !P);
+  if (V.tape) { V.tape.destroy(); V.tape = null; }
   if (!P) { V.win = null; drawTacho(); return; }
   var canBeats = !!P.beats, brk = canBeats ? o.brk : "page", byBeats = o.mode === "rows" && brk === "beats";
   chips($("vMode"), [{ v: "tape", t: "Nastro" }, { v: "rows", t: "Righe" }], o.mode, function (v) { setOpt("mode", v); renderTrace(); });
@@ -365,8 +625,6 @@ function renderTrace() {
   chips($("vN"), NB.map(function (n) { return { v: n, t: String(n) }; }), o.n, function (v) { setOpt("n", v); renderTrace(); });
   $("vBreak").classList.toggle("hidden", o.mode !== "rows");
   $("vNRow").classList.toggle("hidden", !byBeats);
-  $("vZoomRow").classList.toggle("hidden", byBeats);
-  $("vZm").disabled = o.z <= 0; $("vZp").disabled = o.z >= ZOOM.length - 1;
   $("vLegend").classList.toggle("hidden", !canBeats);
   $("vMsg").textContent = canBeats ? "" : V.rec.amb
     ? "Battiti molto regolari: non riesco a capire quale battito della fascia va su quale QRS, quindi vedi solo l'ECG, senza tacche né scartati."
@@ -375,101 +633,74 @@ function renderTrace() {
     if (rowsObs) rowsObs.disconnect();
     $("vRows").innerHTML = ""; V.rows = null;
     $("vTape").classList.remove("hidden");
-    layoutTape();
+    V.tape = ecgTape($("vTape"), $("vTapeCv"), $("vTapeW"), P, function (a, b) {
+      var b0 = P.beats ? P.beats[0] : 0;
+      V.win = [(a - b0) / P.fs, (b - b0) / P.fs];
+      drawTacho();
+    });
+    V.tape.layout();
   } else {
-    $("vTape").classList.add("hidden"); V.tape = null; V.win = null;
+    $("vTape").classList.add("hidden"); V.win = null;
     layoutRows(brk);
     drawTacho();
   }
 }
 
-// Nastro: un contenitore che scorre di lato, largo quanto tutto il tracciato; la tela resta ferma (sticky)
-// e ridisegna solo il pezzo visibile, così anche 30 minuti non pesano.
-function layoutTape() {
-  var box = $("vTape"), P = V.P, pps = ZOOM[opts().z], W = box.clientWidth;
-  $("vTapeW").style.width = Math.ceil(P.N / P.fs * pps) + "px";
-  $("vTapeCv").style.width = W + "px";
-  V.tape = { pps: pps, W: W, ctx: ecgCanvas($("vTapeCv"), W, TG.h + AXIS) };
-  $("vZl").textContent = fmt(W / pps, 1) + " s per schermata";
-  drawTape();
-}
-function drawTape() {
-  if (!V || !V.tape) return;
-  var T = V.tape, P = V.P, col = V.col, x = $("vTape").scrollLeft, pw = T.pps / P.fs, ctx = T.ctx;
-  var a = Math.max(0, Math.floor(x / pw) - 1), b = Math.min(P.N, Math.ceil((x + T.W) / pw) + 1);
-  ctx.clearRect(0, 0, T.W, TG.h + AXIS);
-  ecgRow(ctx, P, a, b, 0, a * pw - x, T.W, pw, TG, col);
-  ctx.fillStyle = col.muted; ctx.font = "11px " + col.font; ctx.textAlign = "center"; ctx.textBaseline = "top";
-  var step = T.pps < 60 ? 2 : 1;
-  for (var s = Math.ceil(a / P.fs / step) * step; s * P.fs <= b; s += step) ctx.fillText(ecgTime(s), s * T.pps - x, TG.h + 2);
-  var b0 = P.beats ? P.beats[0] : 0;
-  V.win = [(a - b0) / P.fs, (b - b0) / P.fs];
-  drawTacho();
-}
-
-// Righe: a capo dove finisce lo schermo (zoom = secondi per riga) oppure ogni N battiti, con ogni riga che parte
-// 0,25 s prima del suo primo battito. Le righe si disegnano a gruppi di 8 solo quando sono vicine allo schermo.
+// Righe: a capo dove finisce lo schermo, oppure ogni N battiti con ogni riga che parte 0,25 s prima del suo primo
+// battito. La scala non cambia: le righe di N battiti sono più larghe dello schermo e scorrono di lato tutte insieme.
+// Si disegnano a gruppi di 6 righe, solo quando sono vicine allo schermo.
+var CHUNK = 6;
 var rowsObs = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
   es.forEach(function (e) { var d = e.target; if (e.isIntersecting) drawChunk(d); else if (d.firstChild) d.textContent = ""; });
 }, { rootMargin: "800px 0px" }) : null;
 function layoutRows(brk) {
-  var P = V.P, box = $("vRows"), W = box.clientWidth, o = opts(), rows = [], pw, j;
+  var P = V.P, box = $("vRows"), W = box.clientWidth, o = opts(), rows = [], pw = ECG_PPS / P.fs, w = W, j;
   if (brk === "beats") {
     var B = P.beats, n = o.n, pre = Math.round(0.25 * P.fs), mx = 1;
     for (j = 0; j < B.length - 1; j += n) {
       var a = Math.max(0, B[j] - pre), e = j + n < B.length - 1 ? B[j + n] - pre : Math.min(P.N, B[B.length - 1] + 2 * pre);
       if (e > a) { rows.push({ a: a, b: e }); mx = Math.max(mx, e - a); }
     }
-    pw = (W - GUT) / mx;
+    w = Math.max(W, Math.ceil(ECG_GUT + mx * pw + ECG_MM));
   } else {
-    pw = ZOOM[o.z] / P.fs;
-    var rowN = Math.max(10, Math.floor((W - GUT) / pw));
+    var rowN = Math.max(10, Math.floor((W - ECG_GUT) / pw));
     for (j = 0; j < P.N; j += rowN) rows.push({ a: j, b: Math.min(P.N, j + rowN) });
-    $("vZl").textContent = fmt(rowN / P.fs, 1) + " s per riga";
   }
-  V.rows = { list: rows, pw: pw, W: W };
+  box.classList.toggle("hscroll", w > W);
+  V.rows = { list: rows, W: w };
   if (rowsObs) rowsObs.disconnect();
   box.innerHTML = "";
   for (var c = 0; c < rows.length; c += CHUNK) {
     var d = document.createElement("div");
-    d.style.height = Math.min(CHUNK, rows.length - c) * RG.h + "px"; d.dataset.c = c;
+    d.style.width = w + "px"; d.style.height = Math.min(CHUNK, rows.length - c) * P.row + "px"; d.dataset.c = c;
     box.appendChild(d);
     if (rowsObs) rowsObs.observe(d); else drawChunk(d);
   }
 }
 function drawChunk(d) {
   if (d.firstChild || !V || !V.rows) return;
-  var Rw = V.rows, P = V.P, col = V.col, c = +d.dataset.c, n = Math.min(CHUNK, Rw.list.length - c), cv = document.createElement("canvas");
+  var Rw = V.rows, P = V.P, c = +d.dataset.c, n = Math.min(CHUNK, Rw.list.length - c), cv = document.createElement("canvas");
   cv.style.width = Rw.W + "px";
   d.appendChild(cv);
-  var ctx = ecgCanvas(cv, Rw.W, n * RG.h);
+  var ctx = ecgCanvas(cv, Rw.W, n * P.row);
   for (var i = 0; i < n; i++) {
-    var row = Rw.list[c + i], top = i * RG.h;
-    ecgRow(ctx, P, row.a, row.b, top, GUT, Rw.W, Rw.pw, RG, col);
-    ctx.fillStyle = col.muted; ctx.font = "11px " + col.font; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText(ecgTime(row.a / P.fs), 0, top + RG.lab);
+    var row = Rw.list[c + i];
+    ecgRow(ctx, P, row.a, row.b, i * P.row, ECG_GUT, 0, Rw.W, V.col, { cal: ECG_MM, label: ecgTimeAt(row.a / P.fs) });
   }
 }
 
 function tapText(i) { return ecgHitText(ecgHitAt(V.P, i)) || (V.P.beats ? "Tocca tra due tacche per leggere l'intervallo" : "Qui i battiti della fascia non sono segnati"); }
-// Porta il tracciato al campione i: al centro del nastro, oppure alla sua riga.
+// Porta il tracciato al campione i: al centro del nastro, oppure alla sua riga (e, se le righe scorrono di lato, lì).
 function jumpTo(i) {
   if (V.tape) {
-    var box = $("vTape");
-    box.scrollLeft = Math.max(0, i * V.tape.pps / V.P.fs - V.tape.W / 2);
-    box.scrollIntoView({ block: "nearest" });
+    V.tape.jumpTo(i);
+    $("vTape").scrollIntoView({ block: "nearest" });
   } else if (V.rows) {
-    var L = V.rows.list, r = 0;
+    var L = V.rows.list, r = 0, box = $("vRows");
     while (r < L.length - 1 && i >= L[r].b) r++;
-    window.scrollTo(0, $("vRows").getBoundingClientRect().top + window.scrollY + r * RG.h - 90);
+    if (box.classList.contains("hscroll")) box.scrollLeft = Math.max(0, ECG_GUT + (i - L[r].a) * ECG_PPS / V.P.fs - box.clientWidth / 2);
+    window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY + r * V.P.row - 90);
   }
-}
-function zoom(d) {
-  var o = opts(), z = Math.max(0, Math.min(ZOOM.length - 1, o.z + d));
-  if (z === o.z || !V || !V.P) return;
-  var center = V.tape ? ($("vTape").scrollLeft + V.tape.W / 2) / (V.tape.pps / V.P.fs) : null;
-  setOpt("z", z); renderTrace();
-  if (center != null) jumpTo(center);
 }
 
 /* ---------- File ---------- */
@@ -492,23 +723,19 @@ function disarm(b) { clearTimeout(b._t); b.classList.remove("armed"); b.textCont
 
 /* ---------- Eventi ---------- */
 $("btnRec").addEventListener("click", startRec);
+$("btnMark").addEventListener("click", markEnd);
 $("btnSave").addEventListener("click", function () { endRec(true); });
 $("btnCancel").addEventListener("click", function () { endRec(false, "Registrazione annullata"); });
 $("vClose").addEventListener("click", closeView);
-$("vZm").addEventListener("click", function () { zoom(-1); });
-$("vZp").addEventListener("click", function () { zoom(1); });
 
-var tapeRaf = 0;
-$("vTape").addEventListener("scroll", function () { if (!tapeRaf) tapeRaf = requestAnimationFrame(function () { tapeRaf = 0; drawTape(); }); }, { passive: true });
 $("vTape").addEventListener("click", function (e) {
   if (!V || !V.tape) return;
-  var x = e.clientX - this.getBoundingClientRect().left;
-  toast(tapText((this.scrollLeft + x) / (V.tape.pps / V.P.fs)));
+  toast(tapText(V.tape.sampleAt(e.clientX)));
 });
 $("vRows").addEventListener("click", function (e) {
   if (!V || !V.rows || e.target.tagName !== "CANVAS") return;
-  var cv = e.target, b = cv.getBoundingClientRect(), x = e.clientX - b.left, row = V.rows.list[+cv.parentNode.dataset.c + Math.floor((e.clientY - b.top) / RG.h)];
-  if (row && x >= GUT) toast(tapText(row.a + (x - GUT) / V.rows.pw));
+  var cv = e.target, b = cv.getBoundingClientRect(), x = e.clientX - b.left, row = V.rows.list[+cv.parentNode.dataset.c + Math.floor((e.clientY - b.top) / V.P.row)];
+  if (row && x >= ECG_GUT) toast(tapText(row.a + (x - ECG_GUT) / (ECG_PPS / V.P.fs)));
 });
 $("vTacho").addEventListener("click", function (e) {
   if (!V || !V.tacho) return;
@@ -519,6 +746,20 @@ $("vTacho").addEventListener("click", function (e) {
   if (V.P) jumpTo(V.P.beats ? (V.P.beats[k] + V.P.beats[k + 1]) / 2 : T.t[k] * V.P.fs);
 });
 
+$("vAnC1").addEventListener("click", function (e) {
+  if (!V || !V.an || !V.an.plot) return;
+  var Pl = V.an.plot, x = e.clientX - this.getBoundingClientRect().left, best = null, bd = Infinity;
+  if (V.an.kind === "soglia") {
+    V.an.ws.forEach(function (w) { if (w.a1 == null) return; var d = Math.abs(Pl.X(w.hr) - x); if (d < bd) { bd = d; best = w; } });
+    if (!best) return;
+    toast("A " + fmtClock(best.t) + ": " + fmt(best.hr, 0) + " bpm, α1 " + fmt(best.a1, 2) + (best.ok ? "" : ", troppi scartati (" + fmt(best.art * 100, 0) + "%)"));
+    jumpToTime(best.t - 60);
+  } else {
+    var tx = Pl.xAt(x);
+    toast((tx < 0 ? "−" : "") + fmtClock(Math.abs(tx)) + " dallo stop");
+    jumpToTime(V.an.mark + tx);
+  }
+});
 $("vNote").addEventListener("change", function () {
   if (!V) return;
   var v = this.value.trim(), id = V.rec.id;
@@ -592,8 +833,8 @@ window.addEventListener("beforeunload", function (e) { if (R) { e.preventDefault
 /* ---------- Avvio ---------- */
 initNav();
 lastW = document.documentElement.clientWidth;
-renderDur();
-if (!BT) { $("btnRec").classList.add("hidden"); $("durChips").classList.add("hidden"); $("noBt").classList.remove("hidden"); }
+renderTest();
+if (!BT) { $("btnRec").classList.add("hidden"); $("durRow").classList.add("hidden"); $("noBt").classList.remove("hidden"); }
 renderList();
 var q = null;
 try { q = new URLSearchParams(location.search).get("r"); } catch (e) {}
