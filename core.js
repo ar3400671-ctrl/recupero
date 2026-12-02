@@ -196,43 +196,79 @@ function foodLine(keys, pre) {
 }
 
 /* ---------- Allenamento ---------- */
-// Esercizi per gruppo. Tutto a un lato (un braccio o una gamba), tranne squat e panca piana.
-// Push e pull: nei giorni lower sono la spinta di gamba (ginocchio) e la tirata d'anca.
-var EX = {
-  uwarm: ["Bici 5′ · serratus punch sdraiato + Y su panca inclinata 2×12", "Bici 5′ · push-up plus + scrollate 1 braccio 2×12",
-    "Bici 5′ · wall slide con elastico + Y al cavo basso 2×12"],
-  lwarm: ["Bici 5′ · tuffi con peso da rialzo, oltre le punte, avanti e laterali 2×10", "Bici 5′ · Jefferson curl da rialzo + flessioni laterali al cavo 2×10"],
-  upush: ["Panca piana", "Lento avanti 1 braccio, in piedi", "Panca inclinata 1 braccio", "Panca piana 1 braccio", "Landmine press 1 braccio",
-    "Chest press al cavo 1 braccio", "Lento avanti 1 braccio, in ginocchio", "Croci al cavo 1 braccio", "Alzate laterali al cavo 1 braccio"],
-  upull: ["Rematore 1 braccio su panca", "Lat machine 1 braccio", "Rematore al cavo basso 1 braccio", "Pullover al cavo 1 braccio", "Rematore Meadows",
-    "Rematore al cavo 1 braccio, con torsione", "Alzate posteriori al cavo 1 braccio", "Face pull 1 braccio"],
-  lpush: ["Squat", "Split squat bulgaro", "Step-up su box alto", "Leg press 1 gamba", "Affondo indietro da rialzo", "Pistol squat su box, con peso", "Leg extension 1 gamba"],
-  lpull: ["Stacco rumeno 1 gamba", "Stacco 1 gamba, bilanciere o landmine", "Hip thrust 1 gamba", "Leg curl 1 gamba", "Ponte 1 gamba, piede su panca",
-    "Iperestensioni 1 gamba", "Kettlebell swing 1 braccio"],
-  abs: ["Woodchop al cavo, dall'alto", "Rotazione con landmine", "Pallof press in ginocchio", "Flessioni laterali a 45°, disco", "Woodchop al cavo, dal basso",
-    "Russian twist con disco", "Copenhagen plank", "Side plank con rematore al cavo"],
-  uspec: ["Push-up plus a cedimento + tenuta in Y 2×30″", "Scapular pull-up a cedimento + sospensione attiva 2×30″", "Serratus punch al cavo a cedimento + scrollata tenuta 3″"],
-  lspec: ["Salti sul box 1 gamba + skater, 3×6", "Drop jump basso + salti laterali 1 gamba, 3×6", "Salti in lungo 1 gamba + hop and stick, 3×6"],
-  umob: ["Pullover con manubrio, tenuta 3×30″ + rotazione esterna a 90°", "Sospensione alla sbarra 3×30″ + croci, tenuta in basso", "Rotazione esterna a 90° + pettorale con peso, tenuta"],
-  lmob: ["Cossack squat con kettlebell + affondo profondo, tenuta 30″", "Pancake con disco + polpacci 1 gamba sul gradino", "Goblet squat profondo, tenuta + Jefferson curl lento"]
-};
+// Gli esercizi, con le varianti per attrezzo, sono in esercizi.js (EXG, EXV). Tutto a un lato tranne squat e panca.
+// Ogni superserie (un push e un pull) sta su un asse solo: nei giorni upper orizzontale o verticale,
+// nei lower spinta di gamba (ginocchio) e tirata d'anca. Le alternative proposte restano nello stesso gruppo (cat).
 var TSLOT = [{ k: "warm", t: "Riscald.", s: "pesato" }, { k: "push1", t: "Push-1", s: "3×12", kg: 1 }, { k: "pull1", t: "Pull-1", s: "3×12", kg: 1 },
   { k: "push2", t: "Push-2", s: "3×12", kg: 1 }, { k: "pull2", t: "Pull-2", s: "3×12", kg: 1 }, { k: "abs", t: "Abs", s: "3×12", kg: 1 },
   { k: "spec", t: "Specific" }, { k: "mob", t: "Mobilità", s: "con pesi" }];
-var UCAT = ["uwarm", "upush", "upull", "upush", "upull", "abs", "uspec", "umob"];
-var LCAT = ["lwarm", "lpush", "lpull", "lpush", "lpull", "abs", "lspec", "lmob"];
-// def: per ogni riga di TSLOT, la posizione dell'esercizio di partenza nel suo gruppo.
+// Per ogni seduta: il gruppo di ogni riga di TSLOT e la variante consigliata.
+// Upper A apre con la coppia orizzontale, Upper B con la verticale; la seconda coppia è sull'altro asse,
+// così spinta e tirata di ogni asse tornano due volte a settimana.
 var GYM = {
-  UA: { t: "Upper A", sub: "orizzontali", up: 1, sess: "Upper A", def: [0, 0, 0, 2, 2, 0, 0, 0] },
-  UB: { t: "Upper B", sub: "verticali", up: 1, sess: "Upper B", def: [1, 1, 1, 4, 3, 1, 1, 1] },
-  LA: { t: "Lower A", sub: "squat", up: 0, sess: "Lower A", def: [0, 0, 0, 1, 3, 2, 0, 0] },
-  LB: { t: "Lower B", sub: "stacco", up: 0, sess: "Lower B", def: [0, 2, 1, 3, 2, 3, 1, 1] }
+  UA: { t: "Upper A", sub: "orizzontale, poi verticale", up: 1, sess: "Upper A",
+    cat: ["uwarm", "hpush", "hpull", "vpush", "vpull", "abs", "uspec", "umob"],
+    def: ["uw1", "pinc_man", "rem_1b", "landmine_1b", "lat_1b", "wood_alto", "us1", "um1"] },
+  UB: { t: "Upper B", sub: "verticale, poi orizzontale", up: 1, sess: "Upper B",
+    cat: ["uwarm", "vpush", "vpull", "hpush", "hpull", "abs", "uspec", "umob"],
+    def: ["uw2", "lento_1b", "traz", "panca_man", "remc_1b", "rot_decl", "shrug_man", "um2"] },
+  LA: { t: "Lower A", sub: "squat", up: 0, sess: "Lower A",
+    cat: ["lwarm", "gin", "anca", "gin", "anca", "abs", "lspec", "lmob"],
+    def: ["lw1", "squat_bil", "thrust_mac1", "aff_ind", "legcurl_1g", "flat45", "ls1", "lm1"] },
+  LB: { t: "Lower B", sub: "stacco", up: 0, sess: "Lower B",
+    cat: ["lwarm", "gin", "anca", "gin", "anca", "abs", "lspec", "lmob"],
+    def: ["lw1", "bulgaro", "sgt_1g", "legext_1g", "kick_mac", "rot_landmine", "ls2", "lm2"] }
 };
+var AXIS = { hpush: "↔", hpull: "↔", vpush: "↕", vpull: "↕" };
 var TWEEK = { 1: { am: "4x4", pm: "UA" }, 2: { pm: "LA" }, 3: { pm: "UB" }, 4: { pm: "REF" }, 5: { pm: "LB" }, 6: { am: "CIRC" }, 0: {} };
 var TTAG = { UA: "UP A", UB: "UP B", LA: "LOW A", LB: "LOW B", REF: "REF" };
 
-function initTrain() { var t = state.train = state.train || {}; t.pick = t.pick || {}; t.extra = t.extra || {}; }
-function pickOf(id, i) { var c = (GYM[id].up ? UCAT : LCAT)[i]; return state.train.pick[id + "." + TSLOT[i].k] || EX[c][GYM[id].def[i]]; }
+// state.train: pick = la variante consigliata scelta da te per una riga ("UA.push1": id), extra = esercizi scritti a mano per gruppo.
+// Nel giorno: ex = la sostituzione di quel giorno ("UA.push1": id), kg = i chili per variante.
+function initTrain() {
+  var t = state.train = state.train || {}; t.pick = t.pick || {}; t.extra = t.extra || {};
+  // esercizi.js è caricato da Allenamento e Dati: le altre pagine lasciano i dati come sono.
+  // In cima al file GYM non è ancora pronto: la migrazione parte dalla chiamata dopo le definizioni qui sotto.
+  if (t.v !== 2 && typeof EXV !== "undefined" && GYM) migrateTrain(t);
+}
+// Prima versione: esercizi per nome, gruppi upush/upull/lpush/lpull. Ora: id delle varianti di esercizi.js.
+function migrateTrain(t) {
+  var OLDCAT = { upush: "hpush", upull: "hpull", lpush: "gin", lpull: "anca" }, own = {};
+  Object.keys(t.extra).forEach(function (c) {
+    var nc = OLDCAT[c] || c;
+    (t.extra[c] || []).forEach(function (n) { if (EXOLD[n]) return; own[n] = 1; var L = t.extra[nc] = t.extra[nc] || []; if (L.indexOf(n) < 0) L.push(n); });
+    if (nc !== c) delete t.extra[c];
+  });
+  Object.keys(t.pick).forEach(function (key) {
+    var p = key.split("."), G = GYM[p[0]], i = TSLOT.map(function (s) { return s.k; }).indexOf(p[1]), n = t.pick[key], id = EXOLD[n] || n;
+    if (!G || i < 0) { delete t.pick[key]; return; }
+    var cat = G.cat[i];
+    if (EXV[id] && EXV[id].g.cat === cat) t.pick[key] = id;
+    else if (own[n]) { var L = t.extra[cat] = t.extra[cat] || []; if (L.indexOf(n) < 0) L.push(n); }
+    else delete t.pick[key];
+  });
+  Object.keys(state.days).forEach(function (k) {
+    var g = state.days[k].kg; if (!g) return;
+    Object.keys(g).forEach(function (n) { var id = EXOLD[n]; if (id && g[id] == null) { g[id] = g[n]; delete g[n]; } });
+  });
+  t.v = 2;
+}
+function exOk(id, cat) { return EXV[id] ? EXV[id].g.cat === cat : (state.train.extra[cat] || []).indexOf(id) >= 0; }
+// La consigliata: la tua scelta fissa se c'è, altrimenti quella del programma.
+function recOf(gid, i) { var p = state.train.pick[gid + "." + TSLOT[i].k]; return p && exOk(p, GYM[gid].cat[i]) ? p : GYM[gid].def[i]; }
+// Quella del giorno: la sostituzione del giorno se c'è, altrimenti la consigliata.
+function exOf(gid, i, k) { var o = (day(k).ex || {})[gid + "." + TSLOT[i].k]; return o && exOk(o, GYM[gid].cat[i]) ? o : recOf(gid, i); }
+// L'ultimo carico di ogni variante prima del giorno k: dai giorni della webapp e dal registro di ottobre.
+function lastLoads(k) {
+  var rows = EXLOG.filter(function (r) { return r[0] < k; }).map(function (r) { return { k: r[0], id: r[1], kg: r[2], r: r[3] }; });
+  Object.keys(state.days).forEach(function (d) {
+    var g = state.days[d].kg; if (d >= k || !g) return;
+    Object.keys(g).forEach(function (id) { rows.push({ k: d, id: id, kg: g[id] }); });
+  });
+  rows.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
+  var out = {}; rows.forEach(function (r) { out[r.id] = r; });
+  return out;
+}
 // Il 4x4 di riserva: il giovedì, se il lunedì era rosso e il 4x4 non risulta fatto.
 function reserve4x4(k) {
   var mon = addDays(k, -3);
@@ -249,10 +285,7 @@ function dayTrain(k) {
   if (!tags.length) tags.push("riposo");
   return { am: am, pm: W.pm || null, tags: tags };
 }
-function lastKg(name, k) {
-  for (var i = 1; i <= 180; i++) { var d = state.days[addDays(k, -i)]; if (d && d.kg && d.kg[name] != null) return d.kg[name]; }
-  return null;
-}
+initTrain();
 
 /* ---------- Cibo: alimenti di base ---------- */
 // Per 100 g di parte edibile: proteine, grassi, carboidrati netti, grassi saturi (tabelle CREA e USDA, arrotondati).

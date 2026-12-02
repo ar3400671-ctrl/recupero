@@ -1,7 +1,7 @@
-/* Stili comuni alle tre pagine. Ogni pagina ha il suo colore: Dati verde, Allenamento blu, Cibo terracotta. Tutto resta nel telefono. */
+/* Stili comuni alle pagine. Ogni pagina ha il suo colore: Dati verde, Allenamento blu, Cibo terracotta, ECG prugna. Tutto resta nel telefono. */
 :root {
   --bg: #f3f5ee; --surface: #ffffff; --ink: #1b1f16; --muted: #5a6152; --line: #dce0d3;
-  --app-dati: #4d6a1c; --app-allen: #2b5f8e; --app-cibo: #9a4a22;
+  --app-dati: #4d6a1c; --app-allen: #2b5f8e; --app-cibo: #9a4a22; --app-ecg: #6b3f8f;
   --accent: var(--app-dati); --accent-soft: #e5ecd4;
   --green: #2f7d4f; --yellow: #b07d00; --red: #b03a2a; --grey: #8a9180;
   --band: rgba(77,106,28,0.13);
@@ -10,10 +10,11 @@
 }
 body.p-allen { --accent: var(--app-allen); --accent-soft: #dde8f2; }
 body.p-cibo { --accent: var(--app-cibo); --accent-soft: #f3e3d8; }
+body.p-ecg { --accent: var(--app-ecg); --accent-soft: #ece3f3; }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #121510; --surface: #1b1f18; --ink: #e8ebe1; --muted: #a4aa98; --line: #2f352a;
-    --app-dati: #a8c45c; --app-allen: #86b6e3; --app-cibo: #e59a70;
+    --app-dati: #a8c45c; --app-allen: #86b6e3; --app-cibo: #e59a70; --app-ecg: #c39be3;
     --accent-soft: #283219;
     --green: #6cc48f; --yellow: #e2b65a; --red: #ec7f6c; --grey: #8a9180;
     --band: rgba(168,196,92,0.16);
@@ -21,6 +22,7 @@ body.p-cibo { --accent: var(--app-cibo); --accent-soft: #f3e3d8; }
   }
   body.p-allen { --accent-soft: #1c2a36; }
   body.p-cibo { --accent-soft: #36241a; }
+  body.p-ecg { --accent-soft: #2c2236; }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -42,7 +44,7 @@ header h1 { font-size: 22px; }
 nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin: 4px -16px 0; padding: 6px 16px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 nav::-webkit-scrollbar { display: none; }
 nav a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--c); text-decoration: none; font-size: 15px; font-weight: 700; }
-nav a.dati { --c: var(--app-dati); } nav a.allen { --c: var(--app-allen); } nav a.cibo { --c: var(--app-cibo); }
+nav a.dati { --c: var(--app-dati); } nav a.allen { --c: var(--app-allen); } nav a.cibo { --c: var(--app-cibo); } nav a.ecg { --c: var(--app-ecg); }
 nav a[aria-current="page"] { background: var(--c); border-color: var(--c); color: var(--surface); }
 
 section { scroll-margin-top: 56px; margin-top: 26px; display: flex; flex-direction: column; gap: 12px; }
@@ -171,6 +173,27 @@ details.sema ul, details.sema p { margin-top: 2px; }
 details.tc summary .muted { font-weight: 400; }
 .legend i.lg-bad { width: 14px; height: 10px; background: var(--red); opacity: 0.3; }
 .legend i.lg-tick { width: 2px; height: 8px; background: var(--muted); border-radius: 0; }
+.legend i.lg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+
+/* ECG: registrazioni libere */
+.ecglive.tall { height: 120px; }
+.lgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: baseline; }
+.lgrid .big { font-size: 28px; }
+.lgrid small { display: block; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stats div { display: flex; flex-direction: column; }
+.stats b { font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stats span { font-size: 12px; color: var(--muted); }
+.tacho { display: block; width: 100%; height: 130px; cursor: pointer; touch-action: manipulation; }
+.tape { overflow-x: auto; overflow-y: hidden; border-radius: 10px; background: var(--bg); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.tape canvas { position: sticky; left: 0; display: block; }
+.tapew { height: 1px; margin-top: -1px; }
+.rows canvas { display: block; touch-action: manipulation; cursor: pointer; }
+.reclist { display: flex; flex-direction: column; }
+.recrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 0; padding: 9px 6px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; font-weight: 400; font-size: 15px; line-height: 1.3; }
+.recrow:first-child { border-top: 0; }
+.recrow.sel { background: var(--accent-soft); border-radius: 10px; }
+.recrow .tag { font-size: 12px; padding: 0 8px; margin-left: 6px; }
 
 /* Allenamento */
 .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
@@ -199,6 +222,21 @@ details.tc[open] summary::after { content: "▴"; }
 .ex .en select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; min-height: 0; }
 .ex input.kg { width: 58px; min-height: 36px; padding: 4px 8px; text-align: right; font-size: 16px; }
 .exs { margin-top: 8px; }
+/* Esercizio della seduta: il nome apre le alternative */
+.ex button.exb { min-height: 36px; padding: 2px 0; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.3; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.ex button.exb span::after { content: " ▾"; color: var(--muted); font-size: 11px; }
+.ex button.exb[aria-expanded="true"] span::after { content: " ▴"; }
+.ex button.exb small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.ex button.exb.swap small { color: var(--accent); }
+.alt { background: var(--accent-soft); border-radius: 12px; padding: 10px; margin: 0 0 8px; display: flex; flex-direction: column; gap: 8px; }
+.alt .alth { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 2px; }
+.alt .altg > span { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.alt .chips button { min-height: 40px; padding: 4px 12px; border-radius: 12px; display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.alt .chips button small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.alt .chips button.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.alt .chips button.on small { color: var(--surface); }
+.alt .chips button.rec span::before { content: "★ "; color: var(--accent); }
+.alt .chips button.on.rec span::before { color: var(--surface); }
 .sem1 { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 8px; }
 
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 15px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 10; max-width: calc(100% - 32px); text-align: center; }

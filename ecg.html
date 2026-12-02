@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5ee">
+<meta name="robots" content="noindex, nofollow">
+<title>ECG</title>
+<link rel="stylesheet" href="app.css?v=5">
+</head>
+<body class="p-ecg">
+<div class="wrap">
+
+<header>
+  <h1>ECG</h1>
+  <span class="small muted">registrazioni libere</span>
+</header>
+
+<nav aria-label="Le pagine">
+  <a class="dati" href="./">Dati</a>
+  <a class="allen" href="allenamento.html">Allenamento</a>
+  <a class="cibo" href="cibo.html">Cibo</a>
+  <a class="ecg" href="ecg.html" aria-current="page">ECG</a>
+</nav>
+
+<section id="registra">
+  <div class="card">
+    <div class="row between"><h3>Nuova registrazione</h3><span class="small muted">non tocca i dati del giorno</span></div>
+    <div class="chips" id="durChips" role="group" aria-label="Durata"></div>
+    <button class="primary" id="btnRec" type="button">Collega e registra</button>
+    <p class="small muted hidden" id="noBt">Per registrare apri questa pagina in Bluefy: qui il Bluetooth non c'è. Le registrazioni già fatte le vedi lo stesso.</p>
+    <div class="mrun hidden" id="recRun">
+      <div class="lgrid">
+        <div><span class="big" id="lvHr">–</span><small class="muted">bpm</small></div>
+        <div><span class="big" id="lvRm">–</span><small class="muted">rMSSD, ultimo minuto</small></div>
+        <div><span class="big" id="lvT">0:00</span><small class="muted">registrati</small></div>
+      </div>
+      <canvas class="ecglive tall" id="lvEcg" role="img" aria-label="ECG della fascia in diretta"></canvas>
+      <div class="bar hidden" id="lvBarW"><i id="lvBar"></i></div>
+      <p class="small muted" id="lvInfo"></p>
+      <div class="row"><button class="primary" id="btnSave" type="button">Ferma e salva</button><button id="btnCancel" type="button">Annulla</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="vista" class="hidden">
+  <div class="card">
+    <div class="row between"><h3 id="vTitle"></h3><button class="small" id="vClose" type="button">Chiudi</button></div>
+    <div class="stats" id="vStats"></div>
+    <h3>Intervalli RR</h3>
+    <canvas class="tacho" id="vTacho" role="img" aria-label="Intervalli tra i battiti nel tempo"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>intervallo valido (ms)</span><span><i class="lg-dot"></i>scartato</span><span>tocca per andare lì nel tracciato</span></div>
+    <p class="small muted hidden" id="vEcgNone">In questa registrazione non c'è l'ECG: solo gli intervalli RR.</p>
+    <div id="vEcgPart" class="card" style="padding:0;border:0;gap:8px">
+      <h3>Tracciato</h3>
+      <div class="chips" id="vMode" role="group" aria-label="Come vedere il tracciato"></div>
+      <div class="chips hidden" id="vBreak" role="group" aria-label="Dove andare a capo"></div>
+      <div class="row hidden" id="vNRow"><span class="small muted">Battiti per riga</span><div class="chips" id="vN" role="group" aria-label="Battiti per riga"></div></div>
+      <div class="row" id="vZoomRow"><span class="small muted">Zoom</span><button class="small" id="vZm" type="button" aria-label="Meno zoom">−</button><button class="small" id="vZp" type="button" aria-label="Più zoom">+</button><span class="small muted" id="vZl"></span></div>
+      <div class="tape hidden" id="vTape"><canvas id="vTapeCv" role="img" aria-label="Tracciato ECG a nastro: scorri a destra e a sinistra"></canvas><div class="tapew" id="vTapeW"></div></div>
+      <div class="rows" id="vRows"></div>
+      <div class="legend" id="vLegend"><span><i class="lg-bad"></i>intervallo scartato</span><span><i class="lg-tick"></i>battito contato dalla fascia</span></div>
+      <p class="small" id="vMsg"></p>
+    </div>
+    <label class="field"><span>Nota</span><input id="vNote" type="text" placeholder="in piedi, dopo il caffè…" style="width:190px"></label>
+    <div class="row"><button id="vExport" type="button">Esporta</button><button id="vDel" type="button">Elimina</button></div>
+  </div>
+</section>
+
+<section id="elenco">
+  <h2>Registrazioni</h2>
+  <div class="card">
+    <div class="reclist" id="list"></div>
+    <p class="small muted hidden" id="listEmpty">Ancora nessuna registrazione.</p>
+  </div>
+  <div class="row"><button class="small" id="btnExpAll" type="button">Esporta tutte</button><button class="small" id="btnImp" type="button">Importa</button><span class="small muted" id="listInfo"></span></div>
+  <input type="file" id="impFile" accept=".json,application/json" class="hidden">
+  <p class="small muted">Restano su questo telefono senza scadenza, ma non vanno nel backup via mail: ogni tanto esportale e salva il file.</p>
+</section>
+
+<section id="guida">
+  <h2>Guida</h2>
+  <div class="card">
+    <details>
+      <summary>Le registrazioni libere</summary>
+      <p>Collega la fascia e registra quando vuoi: a riposo, in piedi, dopo un esercizio di respirazione, dopo una seduta. Con una durata scelta si ferma da sola; con Libera la fermi tu (al massimo 30 minuti).</p>
+      <p>Non toccano l'HRV del giorno né il semaforo: quelli vengono solo dalla misura del mattino della pagina Dati. Per confrontare due registrazioni tra loro, stessa posizione e stessa durata. Le misure del mattino sono in questo elenco anche loro, con l'etichetta "mattino".</p>
+    </details>
+    <details>
+      <summary>Come leggere il tracciato</summary>
+      <p><strong>Nastro</strong>: tutto il tracciato su una riga sola, da scorrere col dito. <strong>Righe</strong>: a capo dove finisce lo schermo, oppure ogni N battiti; in quel caso ogni riga parte poco prima di un battito, così le righe si confrontano una sotto l'altra.</p>
+      <p>Le tacche in basso sono i battiti contati dalla fascia, in rosso gli intervalli scartati: due battiti normali dentro un tratto rosso vogliono dire che la fascia ne ha perso uno; un battito in anticipo, di forma diversa e seguito da una pausa più lunga, è un'extrasistole. Tocca il tracciato per leggere un intervallo.</p>
+      <p>Il grafico degli intervalli RR è l'HRV nel tempo: a riposo la linea sale e scende col respiro. I punti rossi sono gli intervalli scartati. Toccalo per andare a quel punto del tracciato. Non è un ECG medico: una sola derivazione, 130 campioni al secondo.</p>
+    </details>
+    <details>
+      <summary>Dove restano</summary>
+      <p>Su questo telefono, senza scadenza, nella memoria del browser riservata ai file (separata da quella dei dati, che è piccola). Un minuto di ECG occupa circa 30 KB.</p>
+      <p>Non vanno nel backup via mail perché sono pesanti: ogni tanto usa Esporta tutte e salva il file in File o mandalo via mail; Importa le rimette. Se cancelli i dati di Bluefy o lo disinstalli, senza un file esportato le registrazioni si perdono.</p>
+    </details>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="core.js?v=3"></script>
+<script src="ecg.js?v=2"></script>
+<script>
+(function () {
+"use strict";
+
+var DUR = [{ v: 60, t: "1′" }, { v: 120, t: "2′" }, { v: 300, t: "5′" }, { v: 600, t: "10′" }, { v: 0, t: "Libera" }];
+var MAX_S = 30 * 60;           // una registrazione libera si ferma comunque dopo 30 minuti
+var ZOOM = [40, 64, 100, 160]; // pixel per secondo di tracciato
+var NB = [3, 5, 10, 20];       // battiti per riga
+var RG = { h: 76, lab: 15, tick: 10 }, TG = { h: 120, lab: 15, tick: 10 }, AXIS = 16, GUT = 34, CHUNK = 8;
+var SPEED = DEMO ? DEMO_SPEED : 1;
+var BT = DEMO || (navigator.bluetooth && typeof navigator.bluetooth.requestDevice === "function");
+
+// Le scelte di visualizzazione restano tra una volta e l'altra (nella memoria dei dati, impostazioni).
+function opts() {
+  var v = state.settings.ecgView || (state.settings.ecgView = {});
+  if (v.dur == null) v.dur = 0;
+  if (!v.mode) v.mode = "rows";
+  if (!v.brk) v.brk = "page";
+  if (!v.n) v.n = 5;
+  if (v.z == null) v.z = 1;
+  return v;
+}
+function setOpt(k, val) { opts()[k] = val; save(); }
+
+function fmtDur(s) { s = Math.round(s || 0); var m = Math.floor(s / 60), r = s % 60; return m ? m + "′" + (r ? pad(r) + "″" : "") : r + "″"; }
+function fmtClock(s) { s = Math.floor(s); return Math.floor(s / 60) + ":" + pad(s % 60); }
+function fmtSec(s) { return s < 60 ? fmt(s, 1) + " s" : fmtClock(s); }
+function fmtWhen(t) { var d = new Date(t); return DOW[d.getDay()] + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+
+function chips(el, items, cur, onPick) {
+  el.innerHTML = "";
+  items.forEach(function (it) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = it.t;
+    if (it.v === cur) b.className = "on";
+    b.setAttribute("aria-pressed", it.v === cur ? "true" : "false");
+    if (it.dis) b.disabled = true;
+    b.addEventListener("click", function () { onPick(it.v); });
+    el.appendChild(b);
+  });
+}
+
+/* ---------- Registrazione ---------- */
+var R = null;
+function renderDur() {
+  chips($("durChips"), DUR, opts().dur, function (v) { if (R) return; setOpt("dur", v); renderDur(); });
+}
+
+async function startRec() {
+  if (R) return;
+  if (!BT) { toast("Bluetooth non disponibile: apri la pagina in Bluefy"); return; }
+  var r = R = { rr: [], ecg: ecgBuffer(), phase: "connect", stopFns: [], recIdx: 0, t0: 0, tReal: 0, dur: opts().dur, timer: null };
+  $("btnRec").disabled = true; $("recRun").classList.remove("hidden");
+  $("lvHr").textContent = "–"; $("lvRm").textContent = "–"; $("lvT").textContent = "0:00"; $("lvInfo").textContent = "Collegamento alla fascia…";
+  $("lvBarW").classList.toggle("hidden", !r.dur); $("lvBar").style.width = "0";
+  var cv = $("lvEcg");
+  cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+  try {
+    // requestDevice parte subito, ancora dentro il tocco sul tasto (il browser lo richiede)
+    var conn = await strapConnect({
+      onHr: function (dv) { onHr(r, dv); },
+      onEcg: function (dv) { if (R === r) ecgPush(r.ecg, dv); },
+      onLost: function () { if (R === r) endRec(true, "La fascia si è scollegata"); }
+    }, function () { return R === r; });
+    r.stopFns.unshift(conn.stop);
+    r.ecg.err = conn.ecgErr;
+  } catch (e) {
+    if (e && e.cancelled) return;
+    if (R === r) endRec(false, e && e.name === "NotFoundError" ? "Nessuna fascia scelta" : "Collegamento non riuscito: " + (e && e.message ? e.message : e));
+    return;
+  }
+  try {
+    if (navigator.wakeLock) {
+      var wl = await navigator.wakeLock.request("screen");
+      if (R === r) r.stopFns.push(function () { wl.release().catch(function () {}); }); else wl.release().catch(function () {});
+    }
+  } catch (e) {}
+  if (R !== r) return;
+  r.stopFns.push(ecgLive(cv, r.ecg, SPEED).stop);
+  r.phase = "prep"; $("lvInfo").textContent = "Aspetto che arrivi l'ECG…";
+  var t = performance.now();
+  var wait = function () {
+    if (R !== r) return;
+    if (r.ecg.s.length >= ECG_FS * 1.5 || r.ecg.err || performance.now() - t > 6000) beginRec(r);
+    else r.timer = setTimeout(wait, 150);
+  };
+  wait();
+}
+function elapsed(r) { return (performance.now() - r.tReal) / 1000 * SPEED; }
+function beginRec(r) {
+  r.phase = "record"; r.recIdx = r.ecg.s.length; r.t0 = Date.now(); r.tReal = performance.now();
+  tick(r);
+}
+function tick(r) {
+  if (R !== r) return;
+  var el = elapsed(r);
+  $("lvT").textContent = fmtClock(el);
+  if (r.dur) $("lvBar").style.width = Math.min(100, el / r.dur * 100) + "%";
+  info(r);
+  if (r.dur && el >= r.dur) { endRec(true); return; }
+  if (el >= MAX_S) { endRec(true, "Arrivata a 30 minuti"); return; }
+  r.timer = setTimeout(function () { tick(r); }, 250);
+}
+function info(r) {
+  $("lvInfo").textContent = (r.dur ? "Si ferma da sola a " + fmtDur(r.dur) : "Premi Ferma e salva quando vuoi (al massimo 30 minuti)") + " · " + r.rr.length + " battiti";
+}
+function onHr(r, dv) {
+  if (R !== r) return;
+  var p = parseHrm(dv);
+  $("lvHr").textContent = p.hr;
+  if (r.phase !== "record") return;
+  Array.prototype.push.apply(r.rr, p.rr);
+  // rMSSD dell'ultimo minuto, con gli stessi scarti della misura del mattino
+  var w = [], tot = 0;
+  for (var i = r.rr.length - 1; i >= 0 && tot < 60000; i--) { w.unshift(r.rr[i]); tot += r.rr[i]; }
+  var st = hrvStats(w);
+  $("lvRm").textContent = st.pairs >= 20 ? fmt(st.rmssd, 0) : "–";
+  info(r);
+}
+function endRec(keep, msg) {
+  var r = R;
+  if (!r) return;
+  R = null; clearTimeout(r.timer);
+  r.stopFns.forEach(function (f) { try { f(); } catch (e) {} });
+  $("recRun").classList.add("hidden"); $("btnRec").disabled = false;
+  if (!keep || r.phase !== "record") { if (msg) toast(msg); return; }
+  if (r.rr.length < 20) { toast((msg ? msg + ". " : "") + "Troppo corta per salvarla: servono almeno 20 battiti"); return; }
+  var id = new Date(r.t0).toISOString(), bad = filterRR(r.rr).bad;
+  var rec = ecgRecord(r.rr, bad, r.ecg, r.recIdx, id) || { s: [], fs: ECG_FS, rr: r.rr.map(Math.round), bad: bad, beats: null };
+  rec.id = rec.t = id; rec.kind = "libera"; rec.day = keyOf(new Date(r.t0)); rec.dur = Math.round(elapsed(r));
+  ecgPut(rec).then(function () {
+    toast((msg ? msg + ". " : "") + "Registrazione salvata");
+    renderList(); openView(id, true);
+  }, function () { toast("Non riesco a salvarla: memoria del browser non disponibile"); });
+}
+
+/* ---------- Elenco ---------- */
+var openId = null;
+function renderList() {
+  return ecgList().then(function (L) {
+    var el = $("list");
+    el.innerHTML = "";
+    $("listEmpty").classList.toggle("hidden", L.length > 0);
+    $("listInfo").textContent = L.length ? L.length + (L.length === 1 ? " registrazione" : " registrazioni") : "";
+    L.forEach(function (m) {
+      var b = document.createElement("button"), top = document.createElement("span"), when = document.createElement("b"), tag = document.createElement("span"), sub = document.createElement("span");
+      b.type = "button"; b.className = "recrow" + (m.id === openId ? " sel" : "");
+      when.textContent = fmtWhen(m.t);
+      tag.className = "tag"; tag.textContent = m.kind === "mattino" ? "mattino" : "libera";
+      top.appendChild(when); top.appendChild(tag);
+      sub.className = "small muted";
+      sub.textContent = [fmtDur(m.dur), m.hr ? "FC " + fmt(m.hr, 0) : null, m.rmssd ? "rMSSD " + fmt(m.rmssd, 0) + " ms" : null,
+        m.removed ? m.removed + (m.removed === 1 ? " scartato" : " scartati") : null, m.ecg ? null : "senza ECG", m.note || null].filter(Boolean).join(" · ");
+      b.appendChild(top); b.appendChild(sub);
+      b.addEventListener("click", function () { openView(m.id, true); });
+      el.appendChild(b);
+    });
+  }, function () {
+    $("list").innerHTML = "";
+    $("listEmpty").textContent = "Memoria del browser non disponibile: le registrazioni non si possono salvare.";
+    $("listEmpty").classList.remove("hidden");
+  });
+}
+
+/* ---------- Una registrazione ---------- */
+var V = null;
+function openView(id, scroll) {
+  return ecgLoad(id).then(function (rec) {
+    if (!rec) { toast("Registrazione non trovata"); return; }
+    openId = id;
+    V = { rec: rec, P: rec.s.length ? ecgPrep(rec) : null, st: hrvStats(rec.rr), col: ecgCols(), win: null };
+    $("vista").classList.remove("hidden");
+    $("vTitle").textContent = fmtWhen(rec.t) + (rec.kind === "mattino" ? " · mattino" : "");
+    $("vNote").value = rec.note || "";
+    disarm($("vDel"));
+    renderStats(); renderTrace();
+    renderList();
+    if (scroll) $("vista").scrollIntoView({ block: "start" });
+    try { history.replaceState(null, "", "?r=" + encodeURIComponent(id) + location.hash); } catch (e) {}
+  }, function () { toast("Memoria del browser non disponibile"); });
+}
+function closeView() {
+  V = null; openId = null;
+  if (rowsObs) rowsObs.disconnect();
+  $("vRows").innerHTML = "";
+  $("vista").classList.add("hidden");
+  renderList();
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+}
+
+function renderStats() {
+  var st = V.st, rec = V.rec, el = $("vStats");
+  var items = [
+    [fmtDur(rec.dur || st.dur), "durata"],
+    [st.hr ? fmt(st.hr, 0) : "–", "FC media"],
+    [st.removed + " su " + st.n, "scartati"],
+    [st.rmssd != null ? fmt(st.rmssd, 0) + " ms" : "–", "rMSSD"],
+    [st.rmssd ? fmt(Math.log(st.rmssd), 2) : "–", "ln rMSSD"],
+    [st.sdnn != null ? fmt(st.sdnn, 0) + " ms" : "–", "SDNN"]
+  ];
+  el.innerHTML = "";
+  items.forEach(function (it) {
+    var d = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span");
+    b.textContent = it[0]; s.textContent = it[1];
+    d.appendChild(b); d.appendChild(s); el.appendChild(d);
+  });
+}
+
+// Tacogramma: ogni intervallo RR nel momento in cui finisce. La linea unisce gli intervalli validi, i punti rossi sono gli scartati.
+function drawTacho() {
+  var cv = $("vTacho"), rec = V.rec, rr = rec.rr, W = cv.clientWidth, H = 130;
+  if (!W || !rr.length) return;
+  var ctx = ecgCanvas(cv, W, H), col = V.col, bad = {}, t = [], c = 0, vals = [];
+  (rec.bad || []).forEach(function (b) { bad[b.k] = 1; });
+  rr.forEach(function (x, k) { c += x; t.push(c / 1000); if (!bad[k]) vals.push(x); });
+  if (!vals.length) vals = rr.slice();
+  var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals), padv = Math.max(15, (vmax - vmin) * 0.12);
+  var lo = vmin - padv, hi = vmax + padv, L = 40, Rm = 8, T = 6, B = 20, tot = c / 1000;
+  var X = function (s) { return L + s / tot * (W - L - Rm); };
+  var Y = function (v) { return Math.max(T, Math.min(H - B, T + (H - T - B) * (1 - (v - lo) / (hi - lo)))); };
+  if (V.win) {
+    ctx.fillStyle = col.line;
+    var xa = Math.max(L, X(V.win[0])), xb = Math.min(W - Rm, X(V.win[1]));
+    if (xb > xa) ctx.fillRect(xa, T, Math.max(2, xb - xa), H - T - B);
+  }
+  ctx.strokeStyle = col.line; ctx.lineWidth = 1; ctx.font = "11px " + col.font; ctx.fillStyle = col.muted; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (var g = 0; g <= 2; g++) {
+    var gv = vmin + (vmax - vmin) * g / 2, gy = Math.round(Y(gv)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(L, gy); ctx.lineTo(W - Rm, gy); ctx.stroke();
+    ctx.fillText(fmt(gv, 0), L - 6, gy);
+  }
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.fillText("0", L, H - 4);
+  ctx.textAlign = "right"; ctx.fillText(fmtSec(tot), W - Rm, H - 4);
+  ctx.strokeStyle = col.ink; ctx.lineWidth = 1.5; ctx.lineJoin = "round"; ctx.beginPath();
+  var pen = false;
+  rr.forEach(function (x, k) {
+    if (bad[k]) { pen = false; return; }
+    var px = X(t[k]), py = Y(x);
+    if (pen) ctx.lineTo(px, py); else { ctx.moveTo(px, py); pen = true; }
+  });
+  ctx.stroke();
+  rr.forEach(function (x, k) {
+    if (!bad[k]) return;
+    ctx.beginPath(); ctx.arc(X(t[k]), Y(x), 4, 0, 2 * Math.PI);
+    ctx.fillStyle = col.red; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ecgCss("--surface"); ctx.stroke();
+  });
+  V.tacho = { t: t, L: L, Rm: Rm, W: W, tot: tot };
+}
+
+/* ---------- Tracciato: a nastro o a righe ---------- */
+function renderTrace() {
+  var P = V.P, o = opts();
+  $("vEcgNone").classList.toggle("hidden", !!P);
+  $("vEcgPart").classList.toggle("hidden", !P);
+  if (!P) { V.win = null; drawTacho(); return; }
+  var canBeats = !!P.beats, brk = canBeats ? o.brk : "page", byBeats = o.mode === "rows" && brk === "beats";
+  chips($("vMode"), [{ v: "tape", t: "Nastro" }, { v: "rows", t: "Righe" }], o.mode, function (v) { setOpt("mode", v); renderTrace(); });
+  chips($("vBreak"), [{ v: "page", t: "A fine pagina" }, { v: "beats", t: "Ogni N battiti", dis: !canBeats }], brk, function (v) { setOpt("brk", v); renderTrace(); });
+  chips($("vN"), NB.map(function (n) { return { v: n, t: String(n) }; }), o.n, function (v) { setOpt("n", v); renderTrace(); });
+  $("vBreak").classList.toggle("hidden", o.mode !== "rows");
+  $("vNRow").classList.toggle("hidden", !byBeats);
+  $("vZoomRow").classList.toggle("hidden", byBeats);
+  $("vZm").disabled = o.z <= 0; $("vZp").disabled = o.z >= ZOOM.length - 1;
+  $("vLegend").classList.toggle("hidden", !canBeats);
+  $("vMsg").textContent = canBeats ? "" : V.rec.amb
+    ? "Battiti molto regolari: non riesco a capire quale battito della fascia va su quale QRS, quindi vedi solo l'ECG, senza tacche né scartati."
+    : "Non sono riuscito a far combaciare i battiti della fascia con il tracciato: vedi solo l'ECG.";
+  if (o.mode === "tape") {
+    if (rowsObs) rowsObs.disconnect();
+    $("vRows").innerHTML = ""; V.rows = null;
+    $("vTape").classList.remove("hidden");
+    layoutTape();
+  } else {
+    $("vTape").classList.add("hidden"); V.tape = null; V.win = null;
+    layoutRows(brk);
+    drawTacho();
+  }
+}
+
+// Nastro: un contenitore che scorre di lato, largo quanto tutto il tracciato; la tela resta ferma (sticky)
+// e ridisegna solo il pezzo visibile, così anche 30 minuti non pesano.
+function layoutTape() {
+  var box = $("vTape"), P = V.P, pps = ZOOM[opts().z], W = box.clientWidth;
+  $("vTapeW").style.width = Math.ceil(P.N / P.fs * pps) + "px";
+  $("vTapeCv").style.width = W + "px";
+  V.tape = { pps: pps, W: W, ctx: ecgCanvas($("vTapeCv"), W, TG.h + AXIS) };
+  $("vZl").textContent = fmt(W / pps, 1) + " s per schermata";
+  drawTape();
+}
+function drawTape() {
+  if (!V || !V.tape) return;
+  var T = V.tape, P = V.P, col = V.col, x = $("vTape").scrollLeft, pw = T.pps / P.fs, ctx = T.ctx;
+  var a = Math.max(0, Math.floor(x / pw) - 1), b = Math.min(P.N, Math.ceil((x + T.W) / pw) + 1);
+  ctx.clearRect(0, 0, T.W, TG.h + AXIS);
+  ecgRow(ctx, P, a, b, 0, a * pw - x, T.W, pw, TG, col);
+  ctx.fillStyle = col.muted; ctx.font = "11px " + col.font; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  var step = T.pps < 60 ? 2 : 1;
+  for (var s = Math.ceil(a / P.fs / step) * step; s * P.fs <= b; s += step) ctx.fillText(ecgTime(s), s * T.pps - x, TG.h + 2);
+  var b0 = P.beats ? P.beats[0] : 0;
+  V.win = [(a - b0) / P.fs, (b - b0) / P.fs];
+  drawTacho();
+}
+
+// Righe: a capo dove finisce lo schermo (zoom = secondi per riga) oppure ogni N battiti, con ogni riga che parte
+// 0,25 s prima del suo primo battito. Le righe si disegnano a gruppi di 8 solo quando sono vicine allo schermo.
+var rowsObs = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+  es.forEach(function (e) { var d = e.target; if (e.isIntersecting) drawChunk(d); else if (d.firstChild) d.textContent = ""; });
+}, { rootMargin: "800px 0px" }) : null;
+function layoutRows(brk) {
+  var P = V.P, box = $("vRows"), W = box.clientWidth, o = opts(), rows = [], pw, j;
+  if (brk === "beats") {
+    var B = P.beats, n = o.n, pre = Math.round(0.25 * P.fs), mx = 1;
+    for (j = 0; j < B.length - 1; j += n) {
+      var a = Math.max(0, B[j] - pre), e = j + n < B.length - 1 ? B[j + n] - pre : Math.min(P.N, B[B.length - 1] + 2 * pre);
+      if (e > a) { rows.push({ a: a, b: e }); mx = Math.max(mx, e - a); }
+    }
+    pw = (W - GUT) / mx;
+  } else {
+    pw = ZOOM[o.z] / P.fs;
+    var rowN = Math.max(10, Math.floor((W - GUT) / pw));
+    for (j = 0; j < P.N; j += rowN) rows.push({ a: j, b: Math.min(P.N, j + rowN) });
+    $("vZl").textContent = fmt(rowN / P.fs, 1) + " s per riga";
+  }
+  V.rows = { list: rows, pw: pw, W: W };
+  if (rowsObs) rowsObs.disconnect();
+  box.innerHTML = "";
+  for (var c = 0; c < rows.length; c += CHUNK) {
+    var d = document.createElement("div");
+    d.style.height = Math.min(CHUNK, rows.length - c) * RG.h + "px"; d.dataset.c = c;
+    box.appendChild(d);
+    if (rowsObs) rowsObs.observe(d); else drawChunk(d);
+  }
+}
+function drawChunk(d) {
+  if (d.firstChild || !V || !V.rows) return;
+  var Rw = V.rows, P = V.P, col = V.col, c = +d.dataset.c, n = Math.min(CHUNK, Rw.list.length - c), cv = document.createElement("canvas");
+  cv.style.width = Rw.W + "px";
+  d.appendChild(cv);
+  var ctx = ecgCanvas(cv, Rw.W, n * RG.h);
+  for (var i = 0; i < n; i++) {
+    var row = Rw.list[c + i], top = i * RG.h;
+    ecgRow(ctx, P, row.a, row.b, top, GUT, Rw.W, Rw.pw, RG, col);
+    ctx.fillStyle = col.muted; ctx.font = "11px " + col.font; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(ecgTime(row.a / P.fs), 0, top + RG.lab);
+  }
+}
+
+function tapText(i) { return ecgHitText(ecgHitAt(V.P, i)) || (V.P.beats ? "Tocca tra due tacche per leggere l'intervallo" : "Qui i battiti della fascia non sono segnati"); }
+// Porta il tracciato al campione i: al centro del nastro, oppure alla sua riga.
+function jumpTo(i) {
+  if (V.tape) {
+    var box = $("vTape");
+    box.scrollLeft = Math.max(0, i * V.tape.pps / V.P.fs - V.tape.W / 2);
+    box.scrollIntoView({ block: "nearest" });
+  } else if (V.rows) {
+    var L = V.rows.list, r = 0;
+    while (r < L.length - 1 && i >= L[r].b) r++;
+    window.scrollTo(0, $("vRows").getBoundingClientRect().top + window.scrollY + r * RG.h - 90);
+  }
+}
+function zoom(d) {
+  var o = opts(), z = Math.max(0, Math.min(ZOOM.length - 1, o.z + d));
+  if (z === o.z || !V || !V.P) return;
+  var center = V.tape ? ($("vTape").scrollLeft + V.tape.W / 2) / (V.tape.pps / V.P.fs) : null;
+  setOpt("z", z); renderTrace();
+  if (center != null) jumpTo(center);
+}
+
+/* ---------- File ---------- */
+function fileName(t) { var d = new Date(t); return "ecg-" + keyOf(d) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".json"; }
+function makeFile(name, obj) { var text = JSON.stringify(obj); try { return { f: new File([text], name, { type: "application/json" }), text: text, name: name }; } catch (e) { return { f: null, text: text, name: name }; } }
+// Condivisione (Mail, File…) se il browser la offre, altrimenti scaricamento. Va chiamata dentro un tocco.
+function shareFile(x) {
+  if (x.f && navigator.canShare && navigator.canShare({ files: [x.f] })) {
+    navigator.share({ files: [x.f], title: x.name }).catch(function (e) { if (!e || e.name !== "AbortError") download(x); });
+    return;
+  }
+  download(x);
+}
+function download(x) {
+  var a = document.createElement("a"), url = URL.createObjectURL(new Blob([x.text], { type: "application/json" }));
+  a.href = url; a.download = x.name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
+}
+function disarm(b) { clearTimeout(b._t); b.classList.remove("armed"); b.textContent = "Elimina"; }
+
+/* ---------- Eventi ---------- */
+$("btnRec").addEventListener("click", startRec);
+$("btnSave").addEventListener("click", function () { endRec(true); });
+$("btnCancel").addEventListener("click", function () { endRec(false, "Registrazione annullata"); });
+$("vClose").addEventListener("click", closeView);
+$("vZm").addEventListener("click", function () { zoom(-1); });
+$("vZp").addEventListener("click", function () { zoom(1); });
+
+var tapeRaf = 0;
+$("vTape").addEventListener("scroll", function () { if (!tapeRaf) tapeRaf = requestAnimationFrame(function () { tapeRaf = 0; drawTape(); }); }, { passive: true });
+$("vTape").addEventListener("click", function (e) {
+  if (!V || !V.tape) return;
+  var x = e.clientX - this.getBoundingClientRect().left;
+  toast(tapText((this.scrollLeft + x) / (V.tape.pps / V.P.fs)));
+});
+$("vRows").addEventListener("click", function (e) {
+  if (!V || !V.rows || e.target.tagName !== "CANVAS") return;
+  var cv = e.target, b = cv.getBoundingClientRect(), x = e.clientX - b.left, row = V.rows.list[+cv.parentNode.dataset.c + Math.floor((e.clientY - b.top) / RG.h)];
+  if (row && x >= GUT) toast(tapText(row.a + (x - GUT) / V.rows.pw));
+});
+$("vTacho").addEventListener("click", function (e) {
+  if (!V || !V.tacho) return;
+  var T = V.tacho, s = (e.clientX - this.getBoundingClientRect().left - T.L) / (T.W - T.L - T.Rm) * T.tot, k = 0, best = Infinity;
+  T.t.forEach(function (tk, i) { var d = Math.abs(tk - s); if (d < best) { best = d; k = i; } });
+  var bad = (V.rec.bad || []).some(function (b) { return b.k === k; });
+  toast("Intervallo " + (k + 1) + " a " + fmtSec(T.t[k]) + ": " + V.rec.rr[k] + " ms" + (bad ? ", scartato" : ""));
+  if (V.P) jumpTo(V.P.beats ? (V.P.beats[k] + V.P.beats[k + 1]) / 2 : T.t[k] * V.P.fs);
+});
+
+$("vNote").addEventListener("change", function () {
+  if (!V) return;
+  var v = this.value.trim(), id = V.rec.id;
+  V.rec.note = v;
+  ecgSetNote(id, v).then(renderList, function () { toast("Nota non salvata"); });
+});
+$("vExport").addEventListener("click", function () { if (V) shareFile(makeFile(fileName(V.rec.t), ecgToFile(V.rec))); });
+$("vDel").addEventListener("click", function () {
+  var b = this;
+  if (!V) return;
+  if (!b.classList.contains("armed")) {
+    b.classList.add("armed"); b.textContent = "Tocca di nuovo per eliminarla";
+    b._t = setTimeout(function () { disarm(b); }, 3500);
+    return;
+  }
+  var id = V.rec.id, morning = V.rec.kind === "mattino";
+  disarm(b);
+  ecgDelete(id).then(function () { closeView(); toast(morning ? "Tracciato eliminato: l'HRV del mattino resta nei Dati" : "Registrazione eliminata"); },
+    function () { toast("Non riesco a eliminarla"); });
+});
+
+// Esporta tutte: leggere l'archivio richiede un attimo e la condivisione va lanciata dentro un tocco,
+// quindi il primo tocco prepara il file e il secondo lo condivide.
+var allFile = null;
+$("btnExpAll").addEventListener("click", function () {
+  var b = this;
+  if (allFile) { var x = allFile; allFile = null; b.textContent = "Esporta tutte"; shareFile(x); return; }
+  b.disabled = true; b.textContent = "Preparo il file…";
+  ecgList().then(function (L) {
+    return L.reduce(function (p, m) { return p.then(function (acc) { return ecgLoad(m.id).then(function (r) { if (r) acc.push(ecgToFile(r)); return acc; }); }); }, Promise.resolve([]));
+  }).then(function (recs) {
+    b.disabled = false;
+    if (!recs.length) { b.textContent = "Esporta tutte"; toast("Nessuna registrazione da esportare"); return; }
+    allFile = makeFile("ecg-tutte-" + todayKey + ".json", { formato: "recupero-ecg-tutte", v: 1, registrazioni: recs });
+    b.textContent = "Condividi il file (" + recs.length + ")";
+    setTimeout(function () { if (allFile) { allFile = null; b.textContent = "Esporta tutte"; } }, 60000);
+  }, function () { b.disabled = false; b.textContent = "Esporta tutte"; toast("Non riesco a leggere le registrazioni"); });
+});
+$("btnImp").addEventListener("click", function () { $("impFile").click(); });
+$("impFile").addEventListener("change", function () {
+  var f = this.files && this.files[0], inp = this;
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    inp.value = "";
+    var o = null;
+    try { o = JSON.parse(rd.result); } catch (e) {}
+    var list = o && o.formato === "recupero-ecg-tutte" && Array.isArray(o.registrazioni) ? o.registrazioni : [o];
+    var recs = list.map(ecgFromFile).filter(Boolean);
+    if (!recs.length) { toast("Il file non contiene registrazioni ECG di questa webapp"); return; }
+    recs.reduce(function (p, r) { return p.then(function () { return ecgPut(r); }); }, Promise.resolve())
+      .then(function () { toast(recs.length === 1 ? "Importata 1 registrazione" : "Importate " + recs.length + " registrazioni"); renderList(); },
+        function () { toast("Importazione non riuscita"); });
+  };
+  rd.readAsText(f);
+});
+
+var lastW = 0;
+window.addEventListener("resize", function () {
+  var w = document.documentElement.clientWidth;
+  if (w === lastW) return;
+  lastW = w;
+  if (V) renderTrace();
+});
+window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+  if (V) { V.col = ecgCols(); renderTrace(); }
+});
+// Una registrazione in corso non si perde per un tocco sbagliato su un'altra pagina.
+window.addEventListener("beforeunload", function (e) { if (R) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- Avvio ---------- */
+initNav();
+lastW = document.documentElement.clientWidth;
+renderDur();
+if (!BT) { $("btnRec").classList.add("hidden"); $("durChips").classList.add("hidden"); $("noBt").classList.remove("hidden"); }
+renderList();
+var q = null;
+try { q = new URLSearchParams(location.search).get("r"); } catch (e) {}
+if (q) openView(q, true);
+onRefresh = function () { if (!R) renderList(); };
+if (DEMO) window.__prova = { openView: function (id) { return openView(id); }, view: function () { return V; } };
+})();
+</script>
+</body>
+</html>

@@ -1,12 +1,10 @@
-/* ECG della fascia Polar H10, solo per la pagina Dati.
+/* ECG e HRV della fascia Polar H10, per le pagine Dati (la misura del mattino) ed ECG (le registrazioni libere).
    La fascia manda l'ECG grezzo (130 campioni al secondo, in microvolt) su un servizio Bluetooth suo, il PMD
    (Polar Measurement Data), separato dal servizio standard del battito da cui arrivano gli intervalli RR.
    Protocollo dal documento di Polar "Polar Measurement Data", polar-ble-sdk, technical_documentation/online_measurement.pdf.
    L'ECG serve a guardare: l'rMSSD resta calcolato sugli intervalli RR della fascia, più precisi (1 ms contro 7,7 ms). */
 
 var ECG_FS = 130;
-var ECG_KEY = "recupero-ecg";
-var ECG_DAYS = 7;
 var DEMO_SPEED = 8; // in prova (#demo) la fascia simulata va 8 volte più veloce
 var PMD_SVC = "fb005c80-02e7-f387-1cad-8acd2d8df0c8";
 var PMD_CP = "fb005c81-02e7-f387-1cad-8acd2d8df0c8";
@@ -167,15 +165,156 @@ function ecgRecord(rr, bad, E, recIdx, t) {
   return { t: t, fs: Math.round(fs * 1000) / 1000, s: s, rr: rr.map(Math.round), bad: bad, beats: beats, amb: !!al.amb };
 }
 
-/* ---------- Memoria: gli ultimi 7 giorni, solo sul telefono, fuori dal backup ---------- */
-function ecgAll() { try { return JSON.parse(localStorage.getItem(ECG_KEY)) || {}; } catch (e) { return {}; } }
-function ecgGet(k) { return ecgAll()[k] || null; }
-function ecgSave(k, rec) {
-  var all = ecgAll(); all[k] = rec;
-  var keys = Object.keys(all).sort();
-  while (keys.length > ECG_DAYS) delete all[keys.shift()];
-  try { localStorage.setItem(ECG_KEY, JSON.stringify(all)); return true; } catch (e) {}
-  try { var one = {}; one[k] = rec; localStorage.setItem(ECG_KEY, JSON.stringify(one)); return true; } catch (e) { return false; }
+/* ---------- HRV dagli intervalli RR ---------- */
+// Scarta gli intervalli impossibili (fuori da 300–2000 ms) e quelli lontani più del 20% dalla mediana
+// dei 3 battiti prima e dei 3 dopo. bad dice quali e perché (md = la mediana dei vicini).
+function filterRR(rr) {
+  var ok = [], bad = [];
+  for (var k = 0; k < rr.length; k++) {
+    var x = rr[k];
+    if (x < 300 || x > 2000) { ok.push(null); bad.push({ k: k, md: null }); continue; }
+    var nb = rr.slice(Math.max(0, k - 3), k).concat(rr.slice(k + 1, k + 4)).filter(function (v) { return v >= 300 && v <= 2000; });
+    var md = median(nb);
+    if (md && Math.abs(x - md) / md > 0.2) { ok.push(null); bad.push({ k: k, md: Math.round(md) }); continue; }
+    ok.push(x);
+  }
+  return { ok: ok, bad: bad };
+}
+// rMSSD sulle coppie di battiti validi consecutivi, SDNN, FC media, durata (somma degli intervalli).
+function hrvStats(rr) {
+  var fl = filterRR(rr), ok = fl.ok, valid = ok.filter(function (v) { return v != null; }), s = 0, n = 0, tot = 0;
+  for (var j = 1; j < ok.length; j++) if (ok[j] != null && ok[j - 1] != null) { var d = ok[j] - ok[j - 1]; s += d * d; n++; }
+  rr.forEach(function (x) { tot += x; });
+  var m = mean(valid);
+  return { n: rr.length, removed: fl.bad.length, bad: fl.bad, pairs: n, rmssd: n ? Math.sqrt(s / n) : null, sdnn: sd(valid), hr: m ? 60000 / m : null, dur: tot / 1000 };
+}
+
+// Battito dal servizio standard: FC e intervalli RR (in 1/1024 di secondo).
+function parseHrm(dv) {
+  var flags = dv.getUint8(0), i = 1, hr;
+  if (flags & 1) { hr = dv.getUint16(i, true); i += 2; } else { hr = dv.getUint8(i); i += 1; }
+  if (flags & 8) i += 2;
+  var rr = [];
+  if (flags & 16) for (; i + 1 < dv.byteLength; i += 2) rr.push(dv.getUint16(i, true) * 1000 / 1024);
+  return { hr: hr, rr: rr };
+}
+
+/* ---------- La fascia: battito ed ECG sulla stessa connessione ---------- */
+// h: { onHr(dv), onEcg(dv), onLost() }; alive(): false se intanto la misura è stata annullata.
+// Restituisce { stop, ecgErr }; se l'ECG non parte, ecgErr lo dice e il battito arriva lo stesso.
+// Se la misura viene annullata mentre si collega, chiude tutto e lancia { cancelled: true }.
+async function strapConnect(h, alive) {
+  if (DEMO) { var dm = demoStrap(h.onHr, h.onEcg); return { stop: dm.stop, ecgErr: null }; }
+  var fns = [], closed = false;
+  var stop = function () { if (closed) return; closed = true; fns.forEach(function (f) { try { f(); } catch (e) {} }); };
+  var check = function () { if (!alive()) { stop(); throw { cancelled: true }; } };
+  var device = await navigator.bluetooth.requestDevice({ filters: [{ services: ["heart_rate"] }], optionalServices: [PMD_SVC] });
+  check();
+  var server = await device.gatt.connect();
+  fns.push(function () { try { device.gatt.disconnect(); } catch (e) {} });
+  check();
+  var svc = await server.getPrimaryService("heart_rate");
+  var ch = await svc.getCharacteristic("heart_rate_measurement");
+  var onHr = function (e) { h.onHr(e.target.value); };
+  ch.addEventListener("characteristicvaluechanged", onHr);
+  await ch.startNotifications();
+  fns.unshift(function () { ch.removeEventListener("characteristicvaluechanged", onHr); ch.stopNotifications().catch(function () {}); });
+  device.addEventListener("gattserverdisconnected", function () { if (!closed && h.onLost) h.onLost(); });
+  check();
+  var res = { stop: stop, ecgErr: null };
+  try { var e = await ecgStart(server, h.onEcg); fns.unshift(e.stop); }
+  catch (err) { res.ecgErr = "ECG non disponibile: l'HRV si misura lo stesso"; }
+  check();
+  return res;
+}
+
+/* ---------- Memoria: tutte le registrazioni, senza scadenza ---------- */
+// IndexedDB, separata dalla memoria dei dati (localStorage, pochi MB): un minuto di ECG occupa circa 30 KB.
+// Due archivi: "meta" (il riassunto, per l'elenco) e "data" (campioni e intervalli).
+// Una registrazione: { id, t, kind: "mattino" | "libera", day, note, dur, fs, s, rr, bad, beats, amb }.
+// I campioni si salvano come Int32Array; ECG_NULL segna i buchi (pacchetti persi).
+var ECG_DB = "recupero-ecg", ECG_NULL = -2147483648, ecgDbP = null;
+function ecgDb() {
+  if (!ecgDbP) ecgDbP = new Promise(function (res, rej) {
+    var r = indexedDB.open(ECG_DB, 1);
+    r.onupgradeneeded = function () { var db = r.result; db.createObjectStore("meta", { keyPath: "id" }); db.createObjectStore("data", { keyPath: "id" }); };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  }).then(function (db) { return ecgMigrate(db).then(function () { return db; }, function () { return db; }); });
+  return ecgDbP;
+}
+function txDone(tx) { return new Promise(function (res, rej) { tx.oncomplete = function () { res(); }; tx.onerror = tx.onabort = function () { rej(tx.error); }; }); }
+function reqDone(r) { return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
+function packS(s) { var a = new Int32Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s[i] == null ? ECG_NULL : s[i]; return a; }
+function unpackS(a) { var s = new Array(a.length); for (var i = 0; i < a.length; i++) s[i] = a[i] === ECG_NULL ? null : a[i]; return s; }
+function ecgSplit(rec) {
+  var st = hrvStats(rec.rr || []), s = rec.s || [];
+  return {
+    meta: { id: rec.id, t: rec.t || rec.id, kind: rec.kind || "libera", day: rec.day || null, note: rec.note || "", dur: rec.dur || st.dur, hr: st.hr, rmssd: st.rmssd, n: st.n, removed: st.removed, ecg: s.length > 0 },
+    data: { id: rec.id, fs: rec.fs || ECG_FS, s: packS(s), rr: rec.rr || [], bad: rec.bad || st.bad, beats: rec.beats || null, amb: !!rec.amb }
+  };
+}
+function ecgPut(rec) {
+  return ecgDb().then(function (db) {
+    var p = ecgSplit(rec), tx = db.transaction(["meta", "data"], "readwrite");
+    tx.objectStore("meta").put(p.meta); tx.objectStore("data").put(p.data);
+    return txDone(tx).then(function () { return p.meta; });
+  });
+}
+function ecgList() {
+  return ecgDb().then(function (db) { return reqDone(db.transaction("meta").objectStore("meta").getAll()); })
+    .then(function (L) { return L.sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }); });
+}
+function ecgLoad(id) {
+  return ecgDb().then(function (db) {
+    var tx = db.transaction(["meta", "data"]);
+    return Promise.all([reqDone(tx.objectStore("meta").get(id)), reqDone(tx.objectStore("data").get(id))]);
+  }).then(function (r) {
+    if (!r[0] || !r[1]) return null;
+    var rec = Object.assign({}, r[0], r[1]);
+    rec.s = unpackS(r[1].s || []);
+    return rec;
+  });
+}
+function ecgDelete(id) {
+  return ecgDb().then(function (db) {
+    var tx = db.transaction(["meta", "data"], "readwrite");
+    tx.objectStore("meta").delete(id); tx.objectStore("data").delete(id);
+    return txDone(tx);
+  });
+}
+function ecgSetNote(id, note) {
+  return ecgDb().then(function (db) {
+    var tx = db.transaction("meta", "readwrite"), st = tx.objectStore("meta");
+    return reqDone(st.get(id)).then(function (m) { if (m) { m.note = note; st.put(m); } return txDone(tx); });
+  });
+}
+// La prima versione teneva gli ECG del mattino in localStorage, solo 7 giorni: li sposto qui, una volta.
+function ecgMigrate(db) {
+  var raw = null;
+  try { raw = localStorage.getItem("recupero-ecg"); } catch (e) {}
+  if (!raw) return Promise.resolve();
+  var all = {};
+  try { all = JSON.parse(raw) || {}; } catch (e) {}
+  var tx = db.transaction(["meta", "data"], "readwrite");
+  Object.keys(all).forEach(function (k) {
+    var r = all[k];
+    if (!r || !r.t || !r.rr) return;
+    var p = ecgSplit(Object.assign({}, r, { id: r.t, kind: "mattino", day: k }));
+    tx.objectStore("meta").put(p.meta); tx.objectStore("data").put(p.data);
+  });
+  return txDone(tx).then(function () { try { localStorage.removeItem("recupero-ecg"); } catch (e) {} });
+}
+
+// File da esportare: leggibile anche fuori dalla webapp (ECG in microvolt, intervalli RR in ms).
+function ecgToFile(rec) {
+  return { formato: "recupero-ecg", v: 1, id: rec.id, inizio: rec.t, tipo: rec.kind, giorno: rec.day, nota: rec.note || "", durata_s: rec.dur,
+    fs_hz: rec.fs, unita: "microvolt", ecg: rec.s, rr_ms: rec.rr, battiti: rec.beats, scartati: rec.bad, ambiguo: !!rec.amb };
+}
+function ecgFromFile(o) {
+  if (!o || o.formato !== "recupero-ecg" || !o.id || !Array.isArray(o.rr_ms)) return null;
+  return { id: o.id, t: o.inizio || o.id, kind: o.tipo === "mattino" ? "mattino" : "libera", day: o.giorno || null, note: o.nota || "", dur: o.durata_s,
+    fs: o.fs_hz || ECG_FS, s: Array.isArray(o.ecg) ? o.ecg : [], rr: o.rr_ms, beats: o.battiti || null, bad: o.scartati || null, amb: !!o.ambiguo };
 }
 
 /* ---------- In diretta, durante la misura ---------- */
@@ -236,85 +375,107 @@ function ecgLive(canvas, E, speed) {
 }
 
 /* ---------- Il tracciato salvato ---------- */
-// Una riga ogni 5 secondi, una linea verticale ogni secondo. In rosso gli intervalli scartati, con la durata sopra
-// (in una fascia sua, così non copre il tracciato); in basso una tacca per ogni battito contato dalla fascia.
-// Restituisce la funzione che dice cosa c'è sotto un tocco.
-function ecgStrip(canvas, rec) {
-  var fs = rec.fs, s = rec.s, f = ecgHighpass(s), N = s.length, beats = rec.beats;
-  var rowN = Math.round(5 * fs), rows = Math.max(1, Math.ceil(N / rowN)), rowH = 76, gut = 24, labH = 15, tickH = 10;
-  var W = canvas.clientWidth, H = rows * rowH, dpr = window.devicePixelRatio || 1;
+function ecgCols() { return { ink: ecgCss("--ink"), muted: ecgCss("--muted"), line: ecgCss("--line"), red: ecgCss("--red"), font: ecgCss("--font") }; }
+function ecgCanvas(canvas, W, H) {
+  var dpr = window.devicePixelRatio || 1, ctx = canvas.getContext("2d");
   canvas.style.height = H + "px";
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-  var ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  var col = { ink: ecgCss("--ink"), muted: ecgCss("--muted"), line: ecgCss("--line"), red: ecgCss("--red") }, font = ecgCss("--font");
-  var abs = [];
-  for (var i = 0; i < N; i++) if (f[i] != null) abs.push(Math.abs(f[i]));
-  abs.sort(function (a, b) { return a - b; });
-  var amp = Math.max(300, abs.length ? abs[Math.floor(abs.length * 0.995)] : 1000), pw = (W - gut) / rowN;
-  var badK = {};
-  (rec.bad || []).forEach(function (b) { badK[b.k] = b; });
+  return ctx;
+}
+function ecgTime(sec) { sec = Math.floor(sec); return sec < 60 ? String(sec) : Math.floor(sec / 60) + ":" + pad(sec % 60); }
 
-  function trace(a, b, top, i0, color, width) {
-    var mid = top + labH + (rowH - labH - tickH) * 0.55, k = (mid - top - labH) / amp, pen = false;
+// Prepara una registrazione per il disegno: segnale filtrato e ampiezza di riferimento (il 99,5° percentile, ~ i picchi R).
+function ecgPrep(rec) {
+  var f = ecgHighpass(rec.s), abs = [], badK = {};
+  for (var i = 0; i < f.length; i++) if (f[i] != null) abs.push(Math.abs(f[i]));
+  abs.sort(function (a, b) { return a - b; });
+  (rec.bad || []).forEach(function (b) { badK[b.k] = b; });
+  return { rec: rec, f: f, N: f.length, fs: rec.fs, beats: rec.beats, bad: rec.bad || [], badK: badK, amp: Math.max(300, abs.length ? abs[Math.floor(abs.length * 0.995)] : 1000) };
+}
+
+// Una riga di tracciato: i campioni [a, b) con il campione a in x = x0, pw pixel per campione, dall'alto top.
+// g: { h: altezza, lab: fascia in alto per le durate, tick: fascia in basso per le tacche }.
+// Linea verticale a ogni secondo del tracciato; in rosso gli intervalli scartati, con la durata sopra; tacche = battiti della fascia.
+function ecgRow(ctx, P, a, b, top, x0, x1, pw, g, col) {
+  var fs = P.fs, f = P.f, beats = P.beats, spans = [];
+  ctx.save(); ctx.beginPath(); ctx.rect(Math.max(0, x0), top, x1 - Math.max(0, x0), g.h); ctx.clip();
+  ctx.strokeStyle = col.line; ctx.lineWidth = 1; ctx.beginPath();
+  for (var sec = Math.ceil(a / fs); sec * fs <= b; sec++) { var gx = Math.round(x0 + (sec * fs - a) * pw) + 0.5; ctx.moveTo(gx, top + 3); ctx.lineTo(gx, top + g.h - 3); }
+  ctx.stroke();
+  if (beats) P.bad.forEach(function (bd) {
+    var s0 = beats[bd.k], e0 = beats[bd.k + 1];
+    if (s0 == null || e0 == null || e0 <= a || s0 >= b) return;
+    spans.push({ a: Math.max(s0, a), e: Math.min(e0, b), k: bd.k });
+  });
+  // due intervalli scartati di fila restano distinti: 1 px di stacco per parte
+  spans.forEach(function (sp) {
+    var xa = x0 + (sp.a - a) * pw + 1, xb = x0 + (sp.e - a) * pw - 1;
+    ctx.globalAlpha = 0.16; ctx.fillStyle = col.red; ctx.fillRect(xa, top + 2, Math.max(1, xb - xa), g.h - 4); ctx.globalAlpha = 1;
+  });
+  var mid = top + g.lab + (g.h - g.lab - g.tick) * 0.55, k = (mid - top - g.lab) / P.amp;
+  var trace = function (from, to, color, width) {
+    var pen = false;
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.beginPath();
-    for (var j = Math.max(0, a); j < Math.min(N, b); j++) {
+    for (var j = Math.max(0, from); j < Math.min(P.N, to); j++) {
       var v = f[j];
       if (v == null) { pen = false; continue; }
-      var x = gut + (j - i0) * pw, y = mid - v * k;
+      var x = x0 + (j - a) * pw, y = mid - v * k;
       if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; }
     }
     ctx.stroke();
+  };
+  trace(a, b + 1, col.ink, 1.2);
+  spans.forEach(function (sp) { trace(sp.a, sp.e + 1, col.red, 1.7); });
+  if (beats) {
+    ctx.fillStyle = col.muted;
+    for (var q = 0; q < beats.length; q++) { var p = beats[q]; if (p >= a && p < b) ctx.fillRect(x0 + (p - a) * pw - 0.75, top + g.h - g.tick + 1, 1.5, g.tick - 4); }
   }
+  ctx.font = "700 11px " + col.font; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = col.ink;
+  spans.forEach(function (sp) {
+    var w = (sp.e - sp.a) * pw, rr = P.rec.rr[sp.k], t = rr + " ms";
+    if (w < ctx.measureText(t).width + 6) t = String(rr);
+    if (w >= ctx.measureText(t).width + 4) ctx.fillText(t, x0 + ((sp.a + sp.e) / 2 - a) * pw, top + 3);
+  });
+  ctx.restore();
+}
 
+// Cosa c'è al campione i: l'intervallo tra due battiti della fascia, valido o scartato.
+function ecgHitAt(P, i) {
+  var B = P.beats;
+  if (!B) return null;
+  for (var k = 0; k < B.length - 1; k++) if (i >= B[k] && i < B[k + 1]) return { k: k, rr: P.rec.rr[k], bad: P.badK[k] || null };
+  return null;
+}
+function ecgHitText(h) {
+  if (!h) return "";
+  if (!h.bad) return "Intervallo di " + h.rr + " ms: valido.";
+  if (h.bad.md == null) return "Intervallo di " + h.rr + " ms: fuori da 300–2000 ms, scartato.";
+  var p = Math.round((h.rr - h.bad.md) / h.bad.md * 100);
+  return "Intervallo di " + h.rr + " ms, i vicini intorno a " + h.bad.md + " ms (" + (p > 0 ? "+" : "") + p + "%): scartato.";
+}
+
+// Il minuto del mattino nella pagina Dati: una riga ogni 5 secondi. Restituisce la funzione che legge un tocco.
+var ECG_ROW = { h: 76, lab: 15, tick: 10 };
+function ecgStrip(canvas, rec) {
+  var P = ecgPrep(rec), g = ECG_ROW, gut = 24, rowN = Math.round(5 * P.fs), rows = Math.max(1, Math.ceil(P.N / rowN));
+  var W = canvas.clientWidth, ctx = ecgCanvas(canvas, W, rows * g.h), col = ecgCols(), pw = (W - gut) / rowN;
   for (var r = 0; r < rows; r++) {
-    var i0 = r * rowN, i1 = Math.min(N, i0 + rowN), top = r * rowH;
-    ctx.save(); ctx.beginPath(); ctx.rect(gut, top, W - gut, rowH); ctx.clip();
-    ctx.strokeStyle = col.line; ctx.lineWidth = 1; ctx.beginPath();
-    for (var g = 0; g <= 5; g++) { var gx = Math.round(gut + g * fs * pw) + 0.5; ctx.moveTo(gx, top + 3); ctx.lineTo(gx, top + rowH - 3); }
-    ctx.stroke();
-    var spans = [];
-    if (beats) (rec.bad || []).forEach(function (b) {
-      var a = beats[b.k], e = beats[b.k + 1];
-      if (a == null || e == null || e <= i0 || a >= i1) return;
-      spans.push({ a: Math.max(a, i0), e: Math.min(e, i1), b: b, whole: a >= i0 && e <= i1 });
-    });
-    // due intervalli scartati di fila restano distinti: 1 px di stacco per parte
-    spans.forEach(function (sp) {
-      var x1 = gut + (sp.a - i0) * pw + 1, x2 = gut + (sp.e - i0) * pw - 1;
-      ctx.globalAlpha = 0.16; ctx.fillStyle = col.red;
-      ctx.fillRect(x1, top + 2, Math.max(1, x2 - x1), rowH - 4);
-      ctx.globalAlpha = 1;
-    });
-    trace(i0, i1 + 1, top, i0, col.ink, 1.2);
-    spans.forEach(function (sp) { trace(sp.a, sp.e + 1, top, i0, col.red, 1.7); });
-    if (beats) {
-      ctx.fillStyle = col.muted;
-      beats.forEach(function (p) { if (p >= i0 && p < i1) ctx.fillRect(gut + (p - i0) * pw - 0.75, top + rowH - tickH + 1, 1.5, tickH - 4); });
-    }
-    ctx.font = "700 11px " + font; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = col.ink;
-    spans.forEach(function (sp) {
-      var w = (sp.e - sp.a) * pw, t = rec.rr[sp.b.k] + " ms";
-      if (w < ctx.measureText(t).width + 6) t = String(rec.rr[sp.b.k]);
-      if (w >= ctx.measureText(t).width + 4) ctx.fillText(t, gut + ((sp.a + sp.e) / 2 - i0) * pw, top + 3);
-    });
-    ctx.restore();
-    ctx.fillStyle = col.muted; ctx.font = "11px " + font; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText(String(r * 5), 0, top + labH);
+    ecgRow(ctx, P, r * rowN, Math.min(P.N, (r + 1) * rowN), r * g.h, gut, W, pw, g, col);
+    ctx.fillStyle = col.muted; ctx.font = "11px " + col.font; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(String(r * 5), 0, r * g.h + g.lab);
   }
-
   return function (x, y) {
-    var row = Math.floor(y / rowH);
-    if (!beats || row < 0 || row >= rows || x < gut) return null;
-    var i = row * rowN + (x - gut) / pw;
-    for (var k = 0; k < beats.length - 1; k++) if (i >= beats[k] && i < beats[k + 1]) return { rr: rec.rr[k], bad: badK[k] || null };
-    return null;
+    var r = Math.floor(y / g.h);
+    if (r < 0 || r >= rows || x < gut) return null;
+    return ecgHitAt(P, r * rowN + (x - gut) / pw);
   };
 }
 
 /* ---------- Fascia simulata (#demo) ---------- */
 // Battiti con l'aritmia respiratoria, un battito perso dalla fascia (il 52°) e un'extrasistole (il 75°),
-// tutti e due nel minuto registrato. Manda gli stessi pacchetti della H10: battito con RR ed ECG.
+// tutti e due nel minuto registrato del mattino; dopo il 100° ogni tanto altri due, per le registrazioni lunghe.
+// Manda gli stessi pacchetti della H10: battito con RR ed ECG.
 function demoStrap(onHr, onEcg) {
   var fs = ECG_FS, t0 = performance.now(), base = 950 + Math.random() * 150;
   var beats = [], strap = [], idx = 0, tb = 400, sentHr = 0, sIdx = 0, bStart = 0, n = 0, pend = [], ts0 = 7e17;
@@ -326,9 +487,10 @@ function demoStrap(onHr, onEcg) {
   function addBeat() {
     idx++;
     var rr = base + 45 * Math.sin(idx / 2.3) + (Math.random() - 0.5) * 30;
-    if (idx === 75) { var e = tb + rr * 0.62; beats.push({ t: e, pvc: true }); strap.push(e); tb += rr * 2; beats.push({ t: tb }); strap.push(tb); return; }
+    var x = idx > 100 ? Math.random() : 1;
+    if (idx === 75 || x < 0.012) { var e = tb + rr * 0.62; beats.push({ t: e, pvc: true }); strap.push(e); tb += rr * 2; beats.push({ t: tb }); strap.push(tb); return; }
     tb += rr; beats.push({ t: tb });
-    if (idx !== 52) strap.push(tb);
+    if (idx !== 52 && !(x >= 0.012 && x < 0.024)) strap.push(tb);
   }
   function ecgAt(t) {
     while (bStart < beats.length && beats[bStart].t < t - 700) bStart++;

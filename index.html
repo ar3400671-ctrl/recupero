@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -20,10 +20,11 @@
   </div>
 </header>
 
-<nav aria-label="Le tre pagine">
+<nav aria-label="Le pagine">
   <a class="dati" href="./" aria-current="page">Dati</a>
   <a class="allen" href="allenamento.html">Allenamento</a>
   <a class="cibo" href="cibo.html">Cibo</a>
+  <a class="ecg" href="ecg.html">ECG</a>
 </nav>
 
 <div id="backupBanner" class="banner hidden" style="margin-top:10px"></div>
@@ -63,7 +64,7 @@
     <canvas class="ecgstrip" id="ecgStrip" role="img" aria-label="Tracciato ECG del minuto registrato, una riga ogni 5 secondi"></canvas>
     <div class="legend" id="ecgLegend"><span><i class="lg-bad"></i>intervallo scartato</span><span><i class="lg-tick"></i>battito contato dalla fascia</span></div>
     <p class="small" id="ecgTap"></p>
-    <p class="small muted">Una riga = 5 secondi, una linea = 1 secondo. Come leggerlo: Guida › La misura con la fascia.</p>
+    <p class="small muted">Una riga = 5 secondi, una linea = 1 secondo. Come leggerlo: Guida › La misura con la fascia. <a id="ecgOpenPage" href="ecg.html">Apri nella pagina ECG</a> (a nastro o a righe di N battiti).</p>
   </details>
 </section>
 
@@ -165,13 +166,14 @@
       <summary>La misura con la fascia</summary>
       <p>Appena sveglio, dopo il bagno. Inumidisci gli elettrodi, metti la fascia, sdraiati o siediti e premi Misura. La webapp aspetta 45 secondi che il battito si assesti, poi registra 1 minuto e calcola l'rMSSD, scartando i battiti anomali. Sempre stessa ora e stessa posizione.</p>
       <p>Durante la misura vedi l'ECG della fascia: se la linea è piatta o piena di zigzag, inumidisci gli elettrodi. Finita la misura, sotto le caselle c'è il tracciato del minuto registrato: le tacche in basso sono i battiti che la fascia ha contato, in rosso gli intervalli scartati. Tocca il tracciato per leggere un intervallo.</p>
-      <p>Dentro un tratto rosso: due battiti normali vogliono dire che la fascia ne ha perso uno; un battito in anticipo, di forma diversa e seguito da una pausa più lunga, è un'extrasistole, comune anche nelle persone sane (se ne vedi tante ogni mattina, parlane con il medico). Il tracciato resta solo su questo telefono per 7 giorni e non va nel backup. Non è un ECG medico: una sola derivazione, 130 campioni al secondo.</p>
+      <p>Dentro un tratto rosso: due battiti normali vogliono dire che la fascia ne ha perso uno; un battito in anticipo, di forma diversa e seguito da una pausa più lunga, è un'extrasistole, comune anche nelle persone sane (se ne vedi tante ogni mattina, parlane con il medico). Non è un ECG medico: una sola derivazione, 130 campioni al secondo.</p>
+      <p>Ogni tracciato resta sul telefono senza scadenza, nella pagina ECG insieme alle registrazioni libere: lì lo vedi anche a nastro o a righe di N battiti. Non va nel backup via mail: dalla pagina ECG si esporta in un file.</p>
       <p>Su iPhone il Bluetooth funziona solo in Bluefy, non in Safari: in Safari il tasto Misura non c'è e il valore lo scrivi nella casella. Se lo leggi da un'altra app, scrivi l'rMSSD in millisecondi.</p>
     </details>
     <details>
-      <summary>Le tre pagine</summary>
-      <p>Dati, Allenamento e Cibo sono tre pagine separate allo stesso indirizzo. Nello stesso browser condividono la memoria: Allenamento vede il semaforo di oggi, Dati vede il carico delle sedute, il backup contiene tutto.</p>
-      <p>Aprile tutte e tre in Bluefy (la misura con la fascia funziona solo lì) e salvale come segnalibri. Una pagina messa sulla schermata Home da Safari avrebbe una memoria sua, separata: non vedrebbe i dati delle altre.</p>
+      <summary>Le pagine</summary>
+      <p>Dati, Allenamento, Cibo ed ECG sono pagine separate allo stesso indirizzo. Nello stesso browser condividono la memoria: Allenamento vede il semaforo di oggi, Dati vede il carico delle sedute, il backup contiene tutto tranne i tracciati ECG. Nella pagina ECG fai registrazioni libere, quando vuoi: non toccano i dati del giorno.</p>
+      <p>Aprile tutte in Bluefy (la misura con la fascia funziona solo lì) e salvale come segnalibri. Una pagina messa sulla schermata Home da Safari avrebbe una memoria sua, separata: non vedrebbe i dati delle altre.</p>
     </details>
   </div>
   <p class="small muted">I dati restano solo in questo browser. Fai il backup una volta a settimana. Indicazioni generali per una persona sana, non un dispositivo medico.</p>
@@ -179,8 +181,9 @@
 
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="core.js?v=2"></script>
-<script src="ecg.js?v=1"></script>
+<script src="esercizi.js?v=1"></script>
+<script src="core.js?v=3"></script>
+<script src="ecg.js?v=2"></script>
 <script>
 (function () {
 "use strict";
@@ -367,7 +370,7 @@ function summaryText() {
     if (cmjMean(d) != null) p.push("salto " + fmt(cmjMean(d)) + " cm");
     lines.push("  " + (p.length ? p.join(" · ") : "nessun dato del mattino"));
     (d.sessions || []).forEach(function (s) { lines.push("  " + s.type + " " + s.min + "′ × " + fmt(s.rpe) + " = " + fmt(s.min * s.rpe, 0) + (s.cont ? " · " + s.cont + " contatti" : "")); });
-    if (d.kg) lines.push("  Carichi: " + Object.keys(d.kg).map(function (n) { return n + " " + fmt(d.kg[n]) + " kg"; }).join(", "));
+    if (d.kg) lines.push("  Carichi: " + Object.keys(d.kg).map(function (n) { return exLabel(n) + " " + fmt(d.kg[n]) + " kg"; }).join(", "));
     if (d.cibo) {
       var f = dayFood(k), ex = extrasText(k);
       lines.push("  Cibo: " + mLong(f.proj) + " · come da piano " + f.ok + " su " + f.planned + (f.alt ? ", diversi " + f.alt : "") + (f.no ? ", saltati " + f.no : "") + (ex ? " · aggiunte: " + ex : ""));
@@ -419,7 +422,7 @@ function backupMd() {
     L.push("");
     L.push("| Data | Esercizio | kg |");
     L.push("|---|---|---|");
-    kk.forEach(function (k) { var g = state.days[k].kg; Object.keys(g).forEach(function (n) { L.push("| " + dmy(k) + " | " + n + " | " + fmt(g[n]) + " |"); }); });
+    kk.forEach(function (k) { var g = state.days[k].kg; Object.keys(g).forEach(function (n) { L.push("| " + dmy(k) + " | " + exLabel(n) + " | " + fmt(g[n]) + " |"); }); });
   }
   var mw = weekOf(addDays(todayKey, 1));
   L.push("");
@@ -486,30 +489,6 @@ function restoreFrom(text) {
 var meas = null;
 function btAvailable() { return DEMO || (navigator.bluetooth && typeof navigator.bluetooth.requestDevice === "function"); }
 
-function parseHrm(dv) {
-  var flags = dv.getUint8(0), i = 1, hr;
-  if (flags & 1) { hr = dv.getUint16(i, true); i += 2; } else { hr = dv.getUint8(i); i += 1; }
-  if (flags & 8) i += 2;
-  var rr = [];
-  if (flags & 16) for (; i + 1 < dv.byteLength; i += 2) rr.push(dv.getUint16(i, true) * 1000 / 1024);
-  return { hr: hr, rr: rr };
-}
-
-// Scarta gli intervalli impossibili (fuori da 300–2000 ms) e quelli lontani più del 20% dalla mediana
-// dei 3 battiti prima e dei 3 dopo. bad dice quali e perché (md = la mediana dei vicini), per il tracciato ECG.
-function filterRR(rr) {
-  var ok = [], bad = [];
-  for (var k = 0; k < rr.length; k++) {
-    var x = rr[k];
-    if (x < 300 || x > 2000) { ok.push(null); bad.push({ k: k, md: null }); continue; }
-    var nb = rr.slice(Math.max(0, k - 3), k).concat(rr.slice(k + 1, k + 4)).filter(function (v) { return v >= 300 && v <= 2000; });
-    var md = median(nb);
-    if (md && Math.abs(x - md) / md > 0.2) { ok.push(null); bad.push({ k: k, md: Math.round(md) }); continue; }
-    ok.push(x);
-  }
-  return { ok: ok, bad: bad };
-}
-
 function analyse(rr) {
   var ok = filterRR(rr).ok, removed = ok.filter(function (v) { return v == null; }).length;
   var s = 0, n = 0, valid = ok.filter(function (v) { return v != null; });
@@ -550,32 +529,16 @@ async function startMeasure() {
     $("liveHr").textContent = p.hr;
     if (m.phase === "record") Array.prototype.push.apply(m.rr, p.rr);
   };
-  var onEcg = function (dv) { if (meas === m) ecgPush(m.ecg, dv); };
   try {
-    if (DEMO) {
-      onStop(m, demoStrap(onHr, onEcg).stop);
-    } else {
-      var device = await navigator.bluetooth.requestDevice({ filters: [{ services: ["heart_rate"] }], optionalServices: [PMD_SVC] });
-      if (m.stopped) return;
-      var server = await device.gatt.connect();
-      onStop(m, function () { try { device.gatt.disconnect(); } catch (e) {} });
-      if (m.stopped) return;
-      var svc = await server.getPrimaryService("heart_rate");
-      var ch = await svc.getCharacteristic("heart_rate_measurement");
-      var h = function (e) { onHr(e.target.value); };
-      ch.addEventListener("characteristicvaluechanged", h);
-      await ch.startNotifications();
-      onStop(m, function () { try { ch.removeEventListener("characteristicvaluechanged", h); ch.stopNotifications().catch(function () {}); } catch (e) {} }, true);
-      device.addEventListener("gattserverdisconnected", function () { if (meas === m && m.phase !== "done") failMeasure("La fascia si è scollegata. Riprova."); });
-      if (m.stopped) return;
-      // L'ECG è in più: se non parte, l'HRV si misura lo stesso.
-      try {
-        var ecg = await ecgStart(server, onEcg);
-        m.ecg.code = ecg.code;
-        onStop(m, ecg.stop, true);
-      } catch (e) { m.ecg.err = "ECG non disponibile: l'HRV si misura lo stesso"; }
-    }
+    var conn = await strapConnect({
+      onHr: onHr,
+      onEcg: function (dv) { if (meas === m) ecgPush(m.ecg, dv); },
+      onLost: function () { if (meas === m && m.phase !== "done") failMeasure("La fascia si è scollegata. Riprova."); }
+    }, function () { return !m.stopped; });
+    onStop(m, conn.stop, true);
+    m.ecg.err = conn.ecgErr; // l'ECG è in più: se non parte, l'HRV si misura lo stesso
   } catch (e) {
+    if (e && e.cancelled) return;
     if (meas === m) failMeasure(e && e.name === "NotFoundError" ? "Nessuna fascia scelta." : "Collegamento non riuscito: " + (e && e.message ? e.message : e));
     return;
   }
@@ -615,23 +578,31 @@ function finishMeasure() {
   var r = analyse(rr);
   if (r.error) { toast(r.error); renderHrvSaved(); return; }
   day(cur, true).hrv = r; save();
-  var rec = ecgRecord(rr, filterRR(rr).bad, m.ecg, m.ecgRec, r.t);
-  if (rec && ecgSave(cur, rec)) ecgOpen = true;
+  // Il tracciato (o, senza ECG, solo gli intervalli RR) va nell'archivio della pagina ECG, legato a questa misura da r.t.
+  var rec = ecgRecord(rr, filterRR(rr).bad, m.ecg, m.ecgRec, r.t) || { s: [], fs: ECG_FS, rr: rr.map(Math.round), bad: filterRR(rr).bad, beats: null };
+  rec.id = rec.t = r.t; rec.kind = "mattino"; rec.day = cur;
+  ecgPut(rec).then(function () { ecgOpen = rec.s.length > 0; renderEcgBox(); }, function () { toast("HRV salvata, ma il tracciato no: memoria del browser non disponibile"); });
   renderAll(); toast("HRV salvata: " + fmt(r.rmssd, 0) + " ms" + (r.warn ? ", ma disturbata: se puoi ripeti" : ""));
 }
 
 /* ---------- Tracciato ECG della misura ---------- */
-var ecgRec = null, ecgHit = null, ecgOpen = false;
+// Il tracciato sta nell'archivio della pagina ECG (IndexedDB, si legge in modo asincrono): ecgTok scarta le letture superate.
+var ecgRec = null, ecgHit = null, ecgOpen = false, ecgTok = 0;
 function renderEcgBox() {
-  var box = $("ecgBox"), d = day(cur), rec = d.hrv && !d.hrv.manual ? ecgGet(cur) : null;
-  if (rec && rec.t !== d.hrv.t) rec = null;
-  ecgRec = rec;
-  if (!rec) { box.classList.add("hidden"); box.open = false; ecgOpen = false; return; }
-  box.classList.remove("hidden");
-  var nb = rec.bad.length;
-  $("ecgSum").textContent = rec.beats ? (nb ? nb + (nb === 1 ? " battito scartato" : " battiti scartati") + " su " + rec.rr.length : "nessun battito scartato") : "";
-  if (ecgOpen) { box.open = true; ecgOpen = false; }
-  if (box.open) drawEcg();
+  var box = $("ecgBox"), d = day(cur), tok = ++ecgTok;
+  var hide = function () { if (tok !== ecgTok) return; ecgRec = null; box.classList.add("hidden"); box.open = false; ecgOpen = false; };
+  if (!d.hrv || d.hrv.manual || !d.hrv.t) { hide(); return; }
+  ecgLoad(d.hrv.t).then(function (rec) {
+    if (tok !== ecgTok) return;
+    if (!rec || !rec.s.length) { hide(); return; }
+    ecgRec = rec;
+    box.classList.remove("hidden");
+    var nb = rec.bad.length;
+    $("ecgSum").textContent = rec.beats ? (nb ? nb + (nb === 1 ? " battito scartato" : " battiti scartati") + " su " + rec.rr.length : "nessun battito scartato") : "";
+    $("ecgOpenPage").href = "ecg.html?r=" + encodeURIComponent(rec.id) + (DEMO ? "#demo" : "");
+    if (ecgOpen) { box.open = true; ecgOpen = false; }
+    if (box.open) drawEcg();
+  }, hide);
 }
 function drawEcg() {
   if (!ecgRec || !$("ecgBox").open) return;
@@ -640,13 +611,6 @@ function drawEcg() {
   $("ecgTap").textContent = ecgRec.beats ? "" : ecgRec.amb
     ? "Battiti molto regolari: non riesco a capire quale battito della fascia va su quale QRS, quindi qui vedi solo l'ECG, senza i battiti scartati."
     : "Non sono riuscito a far combaciare i battiti della fascia con il tracciato: qui vedi solo l'ECG.";
-}
-function ecgTapText(h) {
-  if (!h) return "";
-  if (!h.bad) return "Intervallo di " + h.rr + " ms: valido.";
-  if (h.bad.md == null) return "Intervallo di " + h.rr + " ms: fuori da 300–2000 ms, scartato.";
-  var p = Math.round((h.rr - h.bad.md) / h.bad.md * 100);
-  return "Intervallo di " + h.rr + " ms, i vicini intorno a " + h.bad.md + " ms (" + (p > 0 ? "+" : "") + p + "%): scartato.";
 }
 
 function failMeasure(msg) {
@@ -710,7 +674,7 @@ $("ecgBox").addEventListener("toggle", drawEcg);
 $("ecgStrip").addEventListener("click", function (e) {
   if (!ecgHit) return;
   var b = this.getBoundingClientRect();
-  toast(ecgTapText(ecgHit(e.clientX - b.left, e.clientY - b.top)) || "Tocca tra due tacche per leggere l'intervallo");
+  toast(ecgHitText(ecgHit(e.clientX - b.left, e.clientY - b.top)) || "Tocca tra due tacche per leggere l'intervallo");
 });
 var ecgW = 0;
 window.addEventListener("resize", function () { var w = $("ecgStrip").clientWidth; if (w && w !== ecgW) { ecgW = w; drawEcg(); } });

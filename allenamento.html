@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Allenamento</title>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body class="p-allen">
 <div class="wrap">
@@ -20,10 +20,11 @@
   </div>
 </header>
 
-<nav aria-label="Le tre pagine">
+<nav aria-label="Le pagine">
   <a class="dati" href="./">Dati</a>
   <a class="allen" href="allenamento.html" aria-current="page">Allenamento</a>
   <a class="cibo" href="cibo.html">Cibo</a>
+  <a class="ecg" href="ecg.html">ECG</a>
 </nav>
 
 <section id="allenamento">
@@ -58,7 +59,8 @@
     </details>
     <details>
       <summary>Allenamento</summary>
-      <p>In alto la settimana: tocca un giorno per vedere la mattina e la seduta della sera. Tocca il nome di un esercizio per cambiarlo: la scelta resta per le settimane dopo. Nella casella scrivi i kg di oggi; in grigio c'è il carico dell'ultima volta. Quando chiudi 12-12-12 pulite, la volta dopo alzi il carico.</p>
+      <p>In alto la settimana: tocca un giorno per vedere la mattina e la seduta della sera. Nella casella scrivi i kg di oggi; in grigio c'è il carico dell'ultima volta, e sotto il nome quando l'hai fatto (anche dal registro di ottobre). Se il macchinario o il posto è occupato, tocca il nome dell'esercizio: compaiono lo stesso esercizio con un altro attrezzo (per esempio squat, pressa 45° o 30°) e gli altri esercizi dello stesso tipo, ognuno con i kg dell'ultima volta. Il cambio vale solo per quel giorno; «Tienilo anche le prossime volte» lo rende il consigliato (★).</p>
+      <p>Negli upper ↔ è l'asse orizzontale (panca, rematore), ↕ il verticale (lento avanti, trazioni). Push e pull della stessa coppia stanno sempre sullo stesso asse: Upper A apre con la coppia orizzontale, Upper B con la verticale, e la seconda coppia è sull'altro asse. Le alternative di una riga sono solo del suo asse. Nei lower la spinta è di gamba (ginocchio), la tirata d'anca. Quando chiudi 12-12-12 pulite, la volta dopo alzi il carico.</p>
       <p>In "Fatto" tocca Inizia quando cominci e Fine all'ultima serie: i minuti si scrivono da soli. I contatti di pliometria sono già scritti (108 nei giorni upper, 36 nei lower): correggili se ne hai fatti di più o di meno. Resta da scrivere la fatica, da 0 a 10, 10–30 minuti dopo la fine.</p>
       <p>Il giovedì c'è sempre il reformer. Se il lunedì era rosso e il 4x4 è saltato, il giovedì mattina compare il 4x4 di riserva.</p>
     </details>
@@ -68,7 +70,8 @@
 
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="core.js?v=2"></script>
+<script src="esercizi.js?v=1"></script>
+<script src="core.js?v=3"></script>
 <script>
 (function () {
 "use strict";
@@ -150,26 +153,69 @@ function morningCard(T) {
     (cue ? "<p class='cue'>" + esc(cue) + "</p>" : "") + textRows(rows) + "</details>";
 }
 
-function gymCard(k, id) {
-  var G = GYM[id], cats = G.up ? UCAT : LCAT, d = day(k), past = k <= todayKey, h = "";
+/* ---------- La seduta della sera, con le alternative ---------- */
+// Tocca il nome di un esercizio: sotto compaiono lo stesso esercizio con un altro attrezzo e gli altri esercizi
+// dello stesso gruppo (per gli upper, dello stesso asse), ognuno con i kg dell'ultima volta. La scelta vale per quel giorno.
+var openSlot = null;
+var SLOTK = TSLOT.map(function (s) { return s.k; });
+function loadShort(id, r) { return r ? exLoad(id, r.kg).replace(/ kg .*/, " kg") + " · " + dm(r.k) : ""; }
+function chip(id, now, rec, L) {
+  var v = EXV[id], t = v ? (v.n || v.g.n) : id, r = L[id];
+  return "<button type='button' class='" + (id === now ? "on" : "") + (id === rec ? " rec" : "") + "' data-pick='" + esc(id) + "'" + (id === now ? " aria-pressed='true'" : "") + ">" +
+    "<span>" + esc(t) + "</span>" + (r ? "<small>" + esc(loadShort(id, r)) + "</small>" : "") + "</button>";
+}
+function altPanel(gid, i, now, rec, L) {
+  var key = gid + "." + TSLOT[i].k, cat = GYM[gid].cat[i], V = EXV[now], cg = V ? V.g : null, singles = [];
+  var h = "<div class='alt' data-slot='" + key + "'><p class='small muted'>★ consigliato · tocca per cambiare solo per questo giorno</p>";
+  if (cg && cg.v.length > 1) h += "<p class='alth'>" + esc(cg.n) + ", altro attrezzo</p><div class='chips'>" + cg.v.map(function (c) { return chip(c.id, now, rec, L); }).join("") + "</div>";
+  h += "<p class='alth'>" + (cg ? "Altri esercizi" : "Esercizi") + " · " + EXCAT[cat] + (AXIS[cat] ? " " + AXIS[cat] : "") + "</p>";
+  EXG.forEach(function (g) {
+    if (g.cat !== cat || g === cg) return;
+    if (g.v.length === 1 && !g.v[0].n) { singles.push(g.v[0].id); return; }
+    h += "<div class='altg'><span>" + esc(g.n) + "</span><div class='chips'>" + g.v.map(function (c) { return chip(c.id, now, rec, L); }).join("") + "</div></div>";
+  });
+  singles = singles.concat(state.train.extra[cat] || []);
+  if (singles.length) h += "<div class='chips'>" + singles.map(function (id) { return chip(id, now, rec, L); }).join("") + "</div>";
+  h += "<div class='row'>";
+  if (now !== rec) h += "<button type='button' class='small primary' data-act='keep'>Tienilo anche le prossime volte</button><button type='button' class='small' data-act='back'>Torna al consigliato</button>";
+  else if (rec !== GYM[gid].def[i]) h += "<button type='button' class='small' data-act='reset'>Rimetti quello del programma: " + esc(exLabel(GYM[gid].def[i])) + "</button>";
+  h += "<button type='button' class='small' data-act='new'>Scrivi un altro esercizio…</button></div></div>";
+  return h;
+}
+
+function gymCard(k, gid) {
+  var G = GYM[gid], d = day(k), past = k <= todayKey, L = lastLoads(k), h = "";
   var cue = "Concentrica alla massima velocità · un lato alla volta, tranne squat e panca · 30″ tra i lati, 2′ tra le serie";
-  cue += G.up ? " · nelle pause un drill di pliometria da 6 contatti" : " · gambe: fiero e moneta";
+  cue += G.up ? " · nelle pause un drill di pliometria da 6 contatti · ↔ orizzontale, ↕ verticale: push e pull della stessa coppia sullo stesso asse" : " · gambe: fiero e moneta";
   h += "<details class='tc' open><summary><span class='when'>Sera</span><strong>" + G.t + "</strong><span class='small muted'>" + G.sub + "</span></summary>";
   h += "<p class='cue'>" + cue + "</p><div class='exs'>";
   TSLOT.forEach(function (s, i) {
-    var cat = cats[i], name = pickOf(id, i), list = EX[cat].concat(state.train.extra[cat] || []);
-    if (list.indexOf(name) < 0) list.push(name);
-    var opts = list.map(function (n) { return "<option" + (n === name ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "<option value='__new'>Scrivi un altro esercizio…</option>";
-    var sub = s.k === "spec" ? (G.up ? "cedimento" : "pliometria") : s.s;
-    var mid = "<div class='en pick'><span>" + esc(name) + "</span><select data-key='" + id + "." + s.k + "' data-cat='" + cat + "' aria-label='Cambia " + s.t + "'>" + opts + "</select></div>";
+    var key = gid + "." + s.k, cat = G.cat[i], id = exOf(gid, i, k), rec = recOf(gid, i), V = EXV[id], R = EXV[rec], r = L[id], info = [];
+    var sub = (AXIS[cat] ? AXIS[cat] + " " : "") + (s.k === "spec" ? (G.up ? "cedimento" : "pliometria") : s.s);
+    if (V && V.n) info.push(V.n);
+    if (id !== rec) info.push("al posto di " + (V && R && V.g === R.g ? R.n : exLabel(rec)));
+    if (r) info.push("ultima " + exLoad(id, r.kg) + " · " + dm(r.k) + (r.r && r.r !== "3×12" ? " · " + r.r : ""));
+    else if (V && V.u && EXU[V.u]) info.push("kg " + EXU[V.u] + (V.u === "zav" ? ", 0 = corpo libero" : ""));
+    var open = openSlot === key;
+    var mid = "<button type='button' class='exb" + (id !== rec ? " swap" : "") + "' data-slot='" + key + "' aria-expanded='" + open + "'><span>" + esc(V ? V.g.n : id) + "</span>" +
+      (info.length ? "<small>" + esc(info.join(" · ")) + "</small>" : "") + "</button>";
     var right = "";
-    if (s.kg) {
-      var last = lastKg(name, k), v = d.kg && d.kg[name] != null ? d.kg[name] : null;
-      right = "<input class='kg' type='text' inputmode='decimal' data-ex='" + esc(name) + "' placeholder='" + (last != null ? fmt(last) : "kg") + "' value='" + (v != null ? fmt(v) : "") + "'" + (past ? "" : " disabled") + " aria-label='Chili, " + esc(name) + "'>";
+    if (V ? V.u : s.kg) {
+      var v = d.kg && d.kg[id] != null ? d.kg[id] : null;
+      right = "<input class='kg' type='text' inputmode='decimal' data-ex='" + esc(id) + "' placeholder='" + (r ? fmt(r.kg) : "kg") + "' value='" + (v != null ? fmt(v) : "") + "'" + (past ? "" : " disabled") + " aria-label='Chili, " + esc(exLabel(id)) + "'>";
     }
     h += exRow(s.t.toUpperCase(), sub, mid, right);
+    if (open) h += altPanel(gid, i, id, rec, L);
   });
   return h + "</div></details>";
+}
+// La scelta del giorno: se coincide con la consigliata non serve ricordarla.
+function setToday(key, id) {
+  var p = key.split("."), i = SLOTK.indexOf(p[1]), d = day(cur, true);
+  d.ex = d.ex || {};
+  if (id === recOf(p[0], i)) delete d.ex[key]; else d.ex[key] = id;
+  if (!Object.keys(d.ex).length) delete d.ex;
+  cleanDay(cur);
 }
 
 function renderTrain() {
@@ -198,7 +244,7 @@ function renderTrain() {
   $("weekLoad").textContent = "Ultimi 7 giorni: carico " + fmt(w.load, 0) + (w.prevLoad ? " (7 giorni prima " + fmt(w.prevLoad, 0) + ")" : "") + " · contatti di pliometria " + w.cont + ".";
 }
 
-function renderAll() { renderDateNav(true); renderTrain(); renderLog(); }
+function renderAll() { openSlot = null; renderDateNav(true); renderTrain(); renderLog(); }
 
 
 $("sType").addEventListener("change", syncContactsDefault);
@@ -234,22 +280,38 @@ $("weekStrip").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
   cur = b.dataset.k; renderAll();
 });
-$("trainDay").addEventListener("change", function (e) {
-  var t = e.target;
-  if (t.tagName === "SELECT" && t.dataset.key) {
-    var v = t.value;
-    if (v === "__new") {
-      var n = null;
-      try { n = window.prompt("Nome dell'esercizio"); } catch (er) {}
-      n = (n || "").trim().slice(0, 80);
-      if (!n) { renderTrain(); return; }
-      var ex = state.train.extra[t.dataset.cat] = state.train.extra[t.dataset.cat] || [];
-      if (ex.indexOf(n) < 0 && EX[t.dataset.cat].indexOf(n) < 0) ex.push(n);
-      v = n;
-    }
-    state.train.pick[t.dataset.key] = v; save(); renderTrain();
+$("trainDay").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.classList.contains("exb")) { openSlot = openSlot === b.dataset.slot ? null : b.dataset.slot; renderTrain(); return; }
+  var box = b.closest(".alt"); if (!box) return;
+  var key = box.dataset.slot, p = key.split("."), gid = p[0], i = SLOTK.indexOf(p[1]), cat = GYM[gid].cat[i], d = day(cur), id;
+  if (b.dataset.pick != null) {
+    id = b.dataset.pick; setToday(key, id); openSlot = null; save(); renderTrain();
+    toast((cur === todayKey ? "Oggi: " : DOW_LONG[parseKey(cur).getDay()] + ": ") + exLabel(id));
     return;
   }
+  var act = b.dataset.act;
+  if (act === "keep") {
+    id = exOf(gid, i, cur);
+    if (id === GYM[gid].def[i]) delete state.train.pick[key]; else state.train.pick[key] = id;
+    if (d.ex) { delete d.ex[key]; if (!Object.keys(d.ex).length) delete d.ex; cleanDay(cur); }
+    openSlot = null; save(); renderTrain(); toast("Consigliato da ora: " + exLabel(id));
+  } else if (act === "back") {
+    if (d.ex) { delete d.ex[key]; if (!Object.keys(d.ex).length) delete d.ex; cleanDay(cur); }
+    openSlot = null; save(); renderTrain();
+  } else if (act === "reset") {
+    delete state.train.pick[key]; save(); renderTrain();
+  } else if (act === "new") {
+    var n = null;
+    try { n = window.prompt("Nome dell'esercizio (" + EXCAT[cat] + ")"); } catch (er) {}
+    n = (n || "").trim().slice(0, 80);
+    if (!n) return;
+    if (!EXV[n]) { var ex = state.train.extra[cat] = state.train.extra[cat] || []; if (ex.indexOf(n) < 0) ex.push(n); }
+    setToday(key, n); openSlot = null; save(); renderTrain();
+  }
+});
+$("trainDay").addEventListener("change", function (e) {
+  var t = e.target;
   if (t.classList.contains("kg")) {
     var k = cur, kg = num(t.value), d = day(k, true), name = t.dataset.ex;
     if (t.value.trim() !== "" && (kg === null || kg < 0 || kg > 500)) { toast("Scrivi i chili"); t.value = d.kg && d.kg[name] != null ? fmt(d.kg[name]) : ""; cleanDay(k); return; }
