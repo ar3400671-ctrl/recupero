@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -169,7 +169,7 @@
 
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="core.js?v=1"></script>
+<script src="core.js?v=2"></script>
 <script>
 (function () {
 "use strict";
@@ -442,17 +442,6 @@ function markBackup() { state.settings.lastBackup = todayKey; save(); renderBack
 function openMail(body) {
   var to = (state.settings.email || "").trim();
   location.href = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent(subject()) + "&body=" + encodeURIComponent(body);
-}
-
-function copyText(t, ok) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(t).then(function () { toast(ok); }, function () { fallbackCopy(t, ok); });
-  } else fallbackCopy(t, ok);
-}
-function fallbackCopy(t, ok) {
-  var ta = $("restoreText"); var old = ta.value; ta.value = t; ta.select();
-  try { document.execCommand("copy"); toast(ok); } catch (e) { toast("Copia non riuscita"); }
-  ta.value = old;
 }
 
 function renderBackupInfo() {

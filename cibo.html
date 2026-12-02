@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Cibo</title>
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body class="p-cibo">
 <div class="wrap">
@@ -30,19 +30,20 @@
   <div class="card" id="cardOggi" style="order:1">
     <div class="row between"><h3 id="foodTodayTitle">Oggi</h3><span class="small muted" id="foodTodayPlan"></span></div>
     <div id="foodToday"></div>
-    <div id="foodExtra"></div>
-    <div class="addx">
-      <select id="xFood" aria-label="Alimento da aggiungere"></select>
-      <input id="xQ" type="text" inputmode="decimal" placeholder="g" aria-label="Grammi">
-      <button class="small" id="btnX">Aggiungi</button>
-    </div>
     <div id="foodTotals" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
   <div class="card" id="cardDomani" style="order:2">
     <div class="row between"><h3 id="foodTomTitle">Domani</h3><span class="small muted" id="foodTomPlan"></span></div>
     <div id="foodTomorrow" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
-  <div class="card" id="cardMenu" style="order:3">
+  <div class="card" id="cardDb" style="order:3">
+    <h3>Alimenti</h3>
+    <input id="dbQ" type="search" placeholder="Cerca: pollo, pane, vino…" autocomplete="off" enterkeyhint="search" aria-label="Cerca un alimento">
+    <select id="dbGroups" aria-label="Sfoglia per gruppo"></select>
+    <div id="dbRes"></div>
+    <p class="small muted"><span class="sdot green"></span> Pax: libero nel piano · <span class="sdot yellow"></span> Con misura: poco e al momento giusto · <span class="sdot red"></span> Fuori Pax: amidi e zuccheri. Valori per 100 g.</p>
+  </div>
+  <div class="card" id="cardMenu" style="order:4">
     <h3>Menu della settimana</h3>
     <div class="chips" id="menuWeekSel"><button type="button" data-w="0">Questa settimana</button><button type="button" data-w="1">La prossima</button></div>
     <p class="small muted" id="menuRange"></p>
@@ -51,15 +52,15 @@
     <button id="btnReroll">Nuova proposta</button>
     <p class="small muted">La proposta cambia da sola ogni settimana. Per cambiare un pasto sceglilo dal menu a tendina; "Nuova proposta" rimescola i giorni che devono ancora venire.</p>
   </div>
-  <div class="card" id="cardSpesa" style="order:4">
+  <div class="card" id="cardSpesa" style="order:5">
     <h3>Spesa</h3>
     <p class="small muted" id="shopRange"></p>
     <div id="shopBox"></div>
     <button class="small" id="btnShopCopy">Copia la lista</button>
   </div>
-  <div class="card" id="cardFoods" style="order:5">
+  <div class="card" id="cardFoods" style="order:6">
     <h3>I tuoi alimenti</h3>
-    <p class="small muted">Per quello che mangi fuori dal piano. Valori per 100 g, come sull'etichetta; poi li trovi in "Aggiungi".</p>
+    <p class="small muted">Quello che non trovi in Alimenti. Valori per 100 g, come sull'etichetta; poi lo scrivi nei pasti come gli altri.</p>
     <details>
       <summary>Leggi un'etichetta</summary>
       <p>Tocca il riquadro qui sotto, poi toccalo di nuovo e scegli "Scansiona testo": inquadra la tabella dei valori nutrizionali e premi Inserisci. Se l'opzione non c'è, fai una foto all'etichetta, tieni premuto sul testo nella foto, Copia e incolla qui.</p>
@@ -101,7 +102,9 @@
     </details>
     <details>
       <summary>Macro: cosa segnare</summary>
-      <p>Per ogni pasto tocca "Mangiato" (le macro sono già calcolate), "Diverso" (scegli cosa hai mangiato, oppure aggiungi gli alimenti) o "Saltato". Quello che mangi in più lo aggiungi in grammi, da un alimento di base o da uno tuo.</p>
+      <p>Per ogni pasto tocca "Mangiato" (le macro sono già calcolate), "Diverso" o "Saltato". Con "Diverso" compaiono gli alimenti del pasto previsto: correggi i grammi, togli quello che non hai mangiato e aggiungi il resto.</p>
+      <p>Per aggiungere scrivi, o detta con il microfono della tastiera, per esempio "200 g di pollo, 2 uova, una fetta di pane, un bicchiere di vino". Senza grammi la webapp usa la porzione tipica: controlla il numero. Se ha scelto l'alimento sbagliato, toccane il nome e scegli quello giusto. Quello che mangi fuori dai pasti va in "Fuori pasto".</p>
+      <p>Il pallino di ogni alimento: verde Pax, libero nel piano; giallo con misura, poco e al momento giusto (verdure dolci, frutti di bosco, latte e yogurt, alcol); rosso fuori Pax, amidi e zuccheri. Sotto il pasto vedi le proteine (per crescere 30–40 g a pasto) e cosa era fuori Pax. In "Alimenti" cerchi un alimento e vedi valori e giudizio.</p>
       <p>Obiettivo: proteine circa 130 g, grassi circa 200 g e carboidrati netti 45–55 g nei giorni di pesi; giovedì e domenica proteine circa 120 g e carboidrati circa 30 g. I pranzi al ristorante sono stime, con un margine di circa il 20%.</p>
       <p>Etichette: nelle etichette europee i carboidrati non comprendono le fibre, quindi sono già i netti. Controlla sempre i valori letti prima di salvare.</p>
     </details>
@@ -111,7 +114,8 @@
 
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="core.js?v=1"></script>
+<script src="core.js?v=2"></script>
+<script src="alimenti.js?v=1"></script>
 <script>
 (function () {
 "use strict";
@@ -228,11 +232,70 @@ function mealOptions(slot, sel, empty) {
   return h;
 }
 function altOptions(sel) {
-  var h = "<option value=''>Altro: lo aggiungo qui sotto</option>";
+  var h = "<option value=''>…</option>";
   SLOTS.forEach(function (s) { h += "<optgroup label='" + s.t + "'>" + mealOptions(s.k, sel) + "</optgroup>"; });
   return h;
 }
 function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* ---------- Cibo: cosa hai mangiato, alimento per alimento ---------- */
+var pend = {}; // testi non riconosciuti, per pasto
+function mkItem(key, q, t) {
+  var F = foodInfo(key); if (!F) return null;
+  var it = { k: key, n: F.n, q: q, m: snap(scaleM(F.per, q)) };
+  if (t) it.t = t;
+  return it;
+}
+function sumItems(items) { var m = zeroM(); items.forEach(function (x) { addM(m, x.m); }); return snap(m); }
+function itemsFromMeal(id) { var M = MEALS[id]; return M ? M.ing.map(function (x) { return mkItem("b:" + x[0], x[1]); }).filter(Boolean) : []; }
+// Gli alimenti di un pasto "diverso": quelli segnati, oppure (per i segnati prima) quelli del pasto scelto dal menu.
+function slotItems(log, slot) {
+  if (slot === "x") return log.x || [];
+  var L = log[slot]; if (!L || L.st !== "alt") return null;
+  return L.items || (L.id ? itemsFromMeal(L.id) : []);
+}
+function setSlotItems(slot, items) {
+  var c = day(cur, true); c.cibo = c.cibo || {};
+  if (slot === "x") c.cibo.x = items;
+  else { var L = c.cibo[slot] = c.cibo[slot] || { st: "alt" }; L.st = "alt"; L.items = items; L.m = sumItems(items); delete L.id; }
+  tidyCibo(cur); save();
+}
+// Per cambiare alimento: quelli che somigliano al testo scritto e quelli dello stesso gruppo.
+function altKeysFor(it) {
+  var keys = it.t ? findFoods(parseChunk(it.t).q || it.t, 8) : [], F = it.k && it.k.indexOf("b:") === 0 ? FOOD[it.k.slice(2)] : null;
+  if (F && F.gr != null) Object.keys(FOOD).forEach(function (k) { if (FOOD[k].gr === F.gr && keys.length < 16 && keys.indexOf("b:" + k) < 0) keys.push("b:" + k); });
+  if (it.k && keys.indexOf(it.k) < 0) keys.unshift(it.k);
+  return keys;
+}
+function itemRow(slot, it, i) {
+  var F = it.k ? foodInfo(it.k) : null, name = "<span>" + esc(it.n) + "</span>";
+  if (F) name += "<select data-isel='" + slot + "' data-i='" + i + "' aria-label='Cambia alimento'>" + altKeysFor(it).map(function (k) {
+    var f = foodInfo(k); return f ? "<option value='" + k + "'" + (k === it.k ? " selected" : "") + ">" + esc(f.n) + "</option>" : ""; }).join("") + "</select>";
+  return "<div class='it'><span class='sdot " + (F ? INS_C[F.ins] : "") + "' title='" + (F ? INS_T[F.ins] : "") + "'></span>" +
+    "<div class='en" + (F ? " pick" : "") + "'>" + name + "</div>" +
+    "<input class='iq' data-slot='" + slot + "' data-i='" + i + "' type='text' inputmode='decimal' value='" + fmt(it.q, 0) + "' aria-label='Grammi di " + esc(it.n) + "'>" +
+    "<span class='macro'>P " + fmt(it.m.p, 0) + " · C " + fmt(it.m.c, 0) + "</span>" +
+    "<button type='button' class='ix' data-slot='" + slot + "' data-i='" + i + "' aria-label='Togli " + esc(it.n) + "'>×</button></div>";
+}
+function redItems(items) { return items.filter(function (x) { var F = x.k && foodInfo(x.k); return F && F.ins === 2; }); }
+// Sotto il pasto: proteine (per crescere 30–40 g a pasto), carboidrati e cosa era fuori Pax.
+function verdict(slot, items) {
+  if (!items.length) return "";
+  var m = sumItems(items), red = redItems(items), t = "P " + fmt(m.p, 0) + " g";
+  if (slot !== "x") t += m.p >= 30 ? " ✓" : " (per crescere 30–40)";
+  t += " · G " + fmt(m.g, 0) + " · C " + fmt(m.c, 0) + " netti";
+  if (red.length) t += " · <span class='bad'>fuori Pax: " + red.map(function (x) { return esc(x.n.toLowerCase()); }).join(", ") + "</span>";
+  return "<p class='verdict'>" + t + "</p>";
+}
+function itemsBlock(slot, items) {
+  var h = items.map(function (it, i) { return itemRow(slot, it, i); }).join("");
+  (pend[slot] || []).forEach(function (u, j) {
+    h += "<div class='pend'><span>«" + esc(u.t) + "» non lo trovo</span><button type='button' class='small' data-pnew='" + slot + "' data-j='" + j + "'>Aggiungilo tra i tuoi</button><button type='button' class='small' data-pdel='" + slot + "' data-j='" + j + "'>×</button></div>";
+  });
+  h += "<div class='say'><input type='text' data-say='" + slot + "' placeholder='es. 200 g pollo, 2 uova, 50 g pane' enterkeyhint='done' autocomplete='off' aria-label='Cosa hai mangiato'><button type='button' class='small' data-sayb='" + slot + "'>Aggiungi</button></div>";
+  if (slot !== "x") h += "<label class='small muted'>Oppure parti da un pasto del menu<select class='altsel' data-slot='" + slot + "'>" + altOptions("") + "</select></label>";
+  return h + verdict(slot, items);
+}
 
 function renderFoodToday() {
   var k = cur, plan = menuDay(k), log = day(k).cibo || {}, dow = parseKey(k).getDay(), h = "";
@@ -243,21 +306,22 @@ function renderFoodToday() {
     h += "<div class='meal'><div class='mh'><strong>" + s.t + (M && M.w ? " · " + M.w : "") + "</strong>" + (M ? "<span class='macro'>" + mShort(mealMacro(id)) + "</span>" : "") + "</div>";
     h += M ? "<details><summary>" + esc(M.n) + "</summary>" + itemsHtml(M, k) + "</details>" : "<div class='small muted'>Niente, da piano</div>";
     h += "<div class='chips' data-slot='" + s.k + "'>" + (M ? chipB("ok", "Mangiato", L) : "") + chipB("alt", M ? "Diverso" : "Ho mangiato", L) + (M ? chipB("no", "Saltato", L) : "") + "</div>";
-    if (L && L.st === "alt") h += "<label class='small muted'>Cosa hai mangiato<select class='altsel' data-slot='" + s.k + "'>" + altOptions(L.id) + "</select></label>";
+    var items = slotItems(log, s.k);
+    if (items) h += itemsBlock(s.k, items);
     h += "</div>";
   });
+  h += "<div class='meal'><div class='mh'><strong>Fuori pasto</strong></div>" + itemsBlock("x", log.x || []) + "</div>";
   $("foodToday").innerHTML = h;
-  var xs = log.x || [], xh = "";
-  if (xs.length) {
-    xh = "<div class='small muted' style='margin-top:4px'>Aggiunte</div>";
-    xs.forEach(function (x, i) { xh += "<div class='xrow'><span>" + fmt(x.q, 0) + " g " + esc(x.n) + "<span class='macro'>" + mLong(x.m) + "</span></span><button class='small' data-i='" + i + "'>Togli</button></div>"; });
-  }
-  $("foodExtra").innerHTML = xh;
   var f = dayFood(k), t = target(k), th = "";
   [["Proteine", "p", t.p], ["Grassi", "g", t.g], ["Carboidrati", "c", t.c]].forEach(function (r) {
     var v = f.eaten[r[1]], over = r[1] === "c" && v > r[2] * 1.15;
     th += "<div class='mbar'><span>" + r[0] + "</span><div class='bar'><i" + (over ? " class='over'" : "") + " style='width:" + Math.min(100, v / r[2] * 100).toFixed(0) + "%'></i></div><span>" + fmt(v, 0) + " / " + r[2] + " g</span></div>";
   });
+  var pp = [], red = [];
+  SLOTS.forEach(function (s) { var L = log[s.k]; if (L && L.st !== "no" && L.m) pp.push(s.t + " " + fmt(L.m.p, 0)); red = red.concat(redItems(slotItems(log, s.k) || [])); });
+  red = red.concat(redItems(log.x || []));
+  if (pp.length) th += "<p class='small'>Proteine per pasto: " + pp.join(" · ") + " g <span class='muted'>(per crescere 30–40 a pasto)</span></p>";
+  if (red.length) th += "<p class='small' style='color:var(--red)'>Fuori Pax oggi: " + red.map(function (x) { return esc(x.n.toLowerCase()) + " " + fmt(x.q, 0) + " g"; }).join(", ") + "</p>";
   var txt = "Segnato finora: " + fmt(Math.round(f.eaten.k / 10) * 10, 0) + " kcal.";
   if (f.marked < f.planned) txt += " Con il resto del piano: " + mLong(f.proj) + ".";
   th += "<p class='small muted'>" + txt + "</p>";
@@ -342,14 +406,20 @@ function renderShop() {
 function seasonList(S) {
   return "<ul class='plain shop'>" + SEA_GROUPS.map(function (g) { return "<li><span>" + g[1] + "<span class='macro' style='display:block;white-space:normal'>" + esc(S[g[0]].join(", ")) + "</span></span></li>"; }).join("") + "</ul>";
 }
-function foodByVal(v) {
-  if (!v) return null;
-  if (v.indexOf("u:") === 0) {
-    var f = state.food.foods.filter(function (x) { return x.id === v.slice(2); })[0];
-    return f ? { n: f.n, por: f.por || null, per: { p: f.p, g: f.g, c: f.c, k: f.k } } : null;
-  }
-  var F = FOOD[v.slice(2)];
-  return F ? { n: F.n, por: F.pz || null, per: per100(F.v) } : null;
+/* ---------- Alimenti: cerca e guarda il giudizio ---------- */
+var dbGroup = null;
+function dbRow(key) {
+  var F = foodInfo(key); if (!F) return "";
+  return "<div class='dbr'><div class='mh'><strong>" + esc(F.n) + "</strong><span class='tag " + INS_TAG[F.ins] + "'>" + INS_T[F.ins] + "</span></div>" +
+    "<span class='macro'>P " + fmt(F.per.p, 1) + " · G " + fmt(F.per.g, 1) + " · C " + fmt(F.per.c, 1) + " · " + fmt(F.per.k, 0) + " kcal" + (F.al ? ", di cui alcol " + fmt(F.al * 7, 0) : "") + " · " + PROT_T[F.prot] + "</span>" +
+    (F.note ? "<span class='small muted'>" + esc(F.note) + "</span>" : "") + "</div>";
+}
+function renderDb() {
+  $("dbGroups").innerHTML = "<option value=''>Oppure sfoglia per gruppo…</option>" + GROUPS.map(function (g, i) { return "<option value='" + i + "'" + (dbGroup === i ? " selected" : "") + ">" + esc(g.t) + "</option>"; }).join("");
+  var q = $("dbQ").value.trim(), keys = [];
+  if (q.length >= 2) keys = findFoods(q, 12);
+  else if (dbGroup !== null) keys = Object.keys(FOOD).filter(function (k) { return FOOD[k].gr === dbGroup; }).map(function (k) { return "b:" + k; });
+  $("dbRes").innerHTML = keys.length ? keys.map(dbRow).join("") : (q.length >= 2 ? "<p class='small muted'>Non lo trovo: aggiungilo tra i tuoi alimenti.</p>" : "");
 }
 function renderFoods() {
   var F = state.food.foods, h = "";
@@ -358,17 +428,12 @@ function renderFoods() {
     F.forEach(function (f, i) { h += "<div class='xrow'><span>" + esc(f.n) + (f.por ? " <span class='small muted'>· porzione " + fmt(f.por, 0) + " g</span>" : "") + "<span class='macro'>" + mShort(f) + " · " + fmt(f.k, 0) + " kcal</span></span><button class='small' data-i='" + i + "'>Togli</button></div>"; });
   }
   $("foodsList").innerHTML = h;
-  var sel = $("xFood"), old = sel.value, o = "<option value=''>Alimento…</option>";
-  if (F.length) o += "<optgroup label='I tuoi alimenti'>" + F.map(function (f) { return "<option value='u:" + f.id + "'>" + esc(f.n) + "</option>"; }).join("") + "</optgroup>";
-  o += "<optgroup label='Alimenti di base'>" + Object.keys(FOOD).map(function (k) { return "<option value='b:" + k + "'>" + esc(FOOD[k].n) + "</option>"; }).join("") + "</optgroup>";
-  sel.innerHTML = o; sel.value = old; if (sel.value !== old) sel.value = "";
-  syncXPlaceholder();
+  foodIndex = null; // la ricerca rilegge i tuoi alimenti
 }
-function syncXPlaceholder() { var f = foodByVal($("xFood").value); $("xQ").placeholder = f && f.por ? "g (" + fmt(f.por, 0) + ")" : "g"; }
 
 
 function orderFood() { $("cardDomani").style.order = cur === todayKey && new Date().getHours() >= 16 ? "0" : "2"; }
-function renderFoodAll() { renderFoodToday(); renderFoodTomorrow(); renderMenu(); renderShop(); renderFoods(); orderFood(); }
+function renderFoodAll() { renderFoods(); renderFoodToday(); renderFoodTomorrow(); renderDb(); renderMenu(); renderShop(); orderFood(); }
 
 function tidyCibo(k) {
   var d = state.days[k]; if (!d || !d.cibo) return;
@@ -379,37 +444,73 @@ function tidyCibo(k) {
 
 
 /* ---------- Eventi: cibo ---------- */
+// Il testo scritto o dettato diventa alimenti con i grammi; quello che non riconosce resta da sistemare.
+function addSay(slot) {
+  var inp = document.querySelector("#foodToday input[data-say='" + slot + "']"), txt = inp ? inp.value.trim() : "";
+  if (!txt) { toast("Scrivi cosa hai mangiato"); return; }
+  var items = (slotItems(day(cur).cibo || {}, slot) || []).slice(), added = [], est = false, miss = [];
+  parseMeal(txt).forEach(function (r) {
+    if (!r.ok) { miss.push({ t: r.t }); return; }
+    var it = mkItem(r.key, r.q, r.t); if (!it) return;
+    items.push(it); added.push(fmt(it.q, 0) + " g " + it.n.toLowerCase()); if (r.est) est = true;
+  });
+  pend[slot] = (pend[slot] || []).concat(miss);
+  if (added.length) setSlotItems(slot, items);
+  renderFoodToday();
+  toast(added.length ? "Aggiunti: " + added.join(", ") + (est ? ". Porzione stimata: controlla i grammi" : "") : "Non trovo questi alimenti");
+}
 $("foodToday").addEventListener("click", function (e) {
-  var b = e.target.closest("button"); if (!b || !b.dataset.st) return;
-  var slot = b.parentNode.dataset.slot, st = b.dataset.st, c = day(cur, true), plan = menuDay(cur)[slot];
-  c.cibo = c.cibo || {};
-  var L = c.cibo[slot];
-  if (L && L.st === st) delete c.cibo[slot];
-  else if (st === "ok") c.cibo[slot] = { st: "ok", id: plan, m: snap(mealMacro(plan)) };
-  else c.cibo[slot] = { st: st };
-  tidyCibo(cur); save(); renderFoodToday();
+  var b = e.target.closest("button"); if (!b) return;
+  var log = day(cur).cibo || {}, slot, i, items;
+  if (b.dataset.st) {
+    slot = b.parentNode.dataset.slot;
+    var st = b.dataset.st, c = day(cur, true), plan = menuDay(cur)[slot];
+    c.cibo = c.cibo || {};
+    var L = c.cibo[slot];
+    if (L && L.st === st) delete c.cibo[slot];
+    else if (st === "ok") c.cibo[slot] = { st: "ok", id: plan, m: snap(mealMacro(plan)) };
+    else if (st === "alt") { items = itemsFromMeal(plan); c.cibo[slot] = { st: "alt", items: items, m: sumItems(items) }; }
+    else c.cibo[slot] = { st: st };
+    var opened = st === "alt" && c.cibo[slot];
+    tidyCibo(cur); save(); renderFoodToday();
+    if (opened) toast(plan ? "Correggi i grammi, togli e aggiungi" : "Scrivi cosa hai mangiato");
+    return;
+  }
+  if (b.dataset.sayb) { addSay(b.dataset.sayb); return; }
+  if (b.classList.contains("ix")) {
+    slot = b.dataset.slot; i = Number(b.dataset.i); items = (slotItems(log, slot) || []).slice();
+    items.splice(i, 1); setSlotItems(slot, items); renderFoodToday(); return;
+  }
+  if (b.dataset.pdel) { pend[b.dataset.pdel].splice(Number(b.dataset.j), 1); renderFoodToday(); return; }
+  if (b.dataset.pnew) {
+    var u = pend[b.dataset.pnew].splice(Number(b.dataset.j), 1)[0];
+    $("fName").value = parseChunk(u.t).q || u.t; renderFoodToday();
+    $("cardFoods").scrollIntoView({ block: "start" }); toast("Scrivi i valori per 100 g e salva, poi aggiungilo al pasto");
+  }
+});
+$("foodToday").addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && e.target.dataset && e.target.dataset.say) { e.preventDefault(); addSay(e.target.dataset.say); }
 });
 $("foodToday").addEventListener("change", function (e) {
-  var s = e.target; if (!s.classList.contains("altsel")) return;
-  var c = day(cur, true); c.cibo = c.cibo || {};
-  c.cibo[s.dataset.slot] = s.value ? { st: "alt", id: s.value, m: snap(mealMacro(s.value)) } : { st: "alt" };
-  save(); renderFoodToday();
+  var s = e.target, log = day(cur).cibo || {}, items;
+  if (s.classList.contains("altsel")) { if (s.value) { setSlotItems(s.dataset.slot, itemsFromMeal(s.value)); renderFoodToday(); } return; }
+  if (s.dataset.isel) {
+    items = (slotItems(log, s.dataset.isel) || []).slice();
+    var old = items[Number(s.dataset.i)], it = mkItem(s.value, old.q, old.t);
+    if (it) { items[Number(s.dataset.i)] = it; setSlotItems(s.dataset.isel, items); }
+    renderFoodToday(); return;
+  }
+  if (s.classList.contains("iq")) {
+    var q = num(s.value), slot = s.dataset.slot, i = Number(s.dataset.i);
+    items = (slotItems(log, slot) || []).slice();
+    if (q === null || q <= 0 || q > 3000) { toast("Scrivi i grammi"); renderFoodToday(); return; }
+    var x = items[i], F = x.k ? foodInfo(x.k) : null;
+    items[i] = F ? mkItem(x.k, q, x.t) : { n: x.n, q: q, m: snap(scaleM({ p: x.m.p / x.q * 100, g: x.m.g / x.q * 100, c: x.m.c / x.q * 100, k: x.m.k / x.q * 100 }, q)) };
+    setSlotItems(slot, items); renderFoodToday();
+  }
 });
-$("xFood").addEventListener("change", syncXPlaceholder);
-$("btnX").addEventListener("click", function () {
-  var f = foodByVal($("xFood").value), q = num($("xQ").value);
-  if (!f) { toast("Scegli un alimento"); return; }
-  if (q === null && f.por) q = f.por;
-  if (q === null || q <= 0 || q > 3000) { toast("Scrivi i grammi"); return; }
-  var c = day(cur, true); c.cibo = c.cibo || {}; c.cibo.x = c.cibo.x || [];
-  c.cibo.x.push({ n: f.n, q: q, m: snap({ p: f.per.p * q / 100, g: f.per.g * q / 100, c: f.per.c * q / 100, k: f.per.k * q / 100 }) });
-  save(); $("xQ").value = ""; renderFoodToday(); toast("Aggiunto: " + fmt(q, 0) + " g " + f.n);
-});
-$("foodExtra").addEventListener("click", function (e) {
-  var b = e.target.closest("button"); if (!b) return;
-  var c = day(cur).cibo; if (!c || !c.x) return;
-  c.x.splice(Number(b.dataset.i), 1); tidyCibo(cur); save(); renderFoodToday();
-});
+$("dbQ").addEventListener("input", function () { if (this.value.trim()) dbGroup = null; renderDb(); });
+$("dbGroups").addEventListener("change", function () { dbGroup = this.value === "" ? null : Number(this.value); $("dbQ").value = ""; renderDb(); });
 $("menuWeekSel").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
   menuSel = addDays(weekOf(todayKey), 7 * Number(b.dataset.w)); renderMenu(); renderShop();
@@ -465,7 +566,7 @@ $("btnFoodSave").addEventListener("click", function () {
   ["fName", "fKcal", "fPro", "fFat", "fSat", "fCarb", "fSug", "fFib", "fSalt", "fPor"].forEach(function (id) { $(id).value = ""; });
   $("lblText").value = "";
   renderFoods();
-  toast(k !== null && Math.abs(k - calc) > Math.max(25, k * 0.2) ? "Salvato, ma le kcal non tornano con i grammi: ricontrolla" : "Salvato: lo trovi in Aggiungi");
+  toast(k !== null && Math.abs(k - calc) > Math.max(25, k * 0.2) ? "Salvato, ma le kcal non tornano con i grammi: ricontrolla" : "Salvato: ora puoi scriverlo nei pasti");
 });
 $("foodsList").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
@@ -480,7 +581,7 @@ $("prevDay").addEventListener("click", function () { cur = addDays(cur, -1); ren
 $("nextDay").addEventListener("click", function () { if (cur < todayKey) { cur = addDays(cur, 1); renderAll(); } });
 initNav();
 renderAll();
-onRefresh = function () { menuSel = null; renderAll(); };
+onRefresh = function () { menuSel = null; foodIndex = null; renderAll(); };
 if (DEMO) window.__prova = { parseLabel: parseLabel, generateWeek: generateWeek, mealMacro: mealMacro, dayPlanMacro: dayPlanMacro, shopText: shopText, MEALS: MEALS };
 })();
 </script>

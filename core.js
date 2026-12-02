@@ -543,6 +543,7 @@ function slotText(k, s) {
   if (!L) return "";
   if (L.st === "ok") return MEALS[L.id] ? MEALS[L.id].n : "come da piano";
   if (L.st === "no") return "saltato";
+  if (L.items) return "diverso: " + L.items.map(function (x) { return x.n + " " + fmt(x.q, 0) + " g"; }).join(", ");
   return "diverso" + (L.id && MEALS[L.id] ? ": " + MEALS[L.id].n : "");
 }
 function extrasText(k) { return ((day(k).cibo || {}).x || []).map(function (x) { return fmt(x.q, 0) + " g " + x.n; }).join(", "); }
@@ -573,6 +574,20 @@ function renderDateNav(allowFuture) {
 function initNav() {
   if (!DEMO) return;
   Array.prototype.forEach.call(document.querySelectorAll("nav a"), function (a) { a.setAttribute("href", a.getAttribute("href") + "#demo"); });
+}
+
+// Copia negli appunti; se il browser non lo permette, passa da un riquadro di testo nascosto.
+function copyText(t, ok) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function () { toast(ok); }, function () { fallbackCopy(t, ok); });
+  } else fallbackCopy(t, ok);
+}
+function fallbackCopy(t, ok) {
+  var ta = document.createElement("textarea");
+  ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); toast(ok); } catch (e) { toast("Copia non riuscita"); }
+  document.body.removeChild(ta);
 }
 
 var toastTimer = null;
