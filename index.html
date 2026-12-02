@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -42,6 +42,7 @@
     <div class="f wide"><span>HRV <small>ms</small></span><button class="small" id="btnMeasure" type="button">Misura</button><input id="hrvIn" type="text" inputmode="decimal" aria-label="HRV, rMSSD in ms"></div>
     <div class="mrun wide hidden" id="measureRun">
       <div class="row between"><span id="phaseLabel">Collegamento…</span><span><span class="big" id="liveHr">–</span> <small class="muted">bpm</small></span></div>
+      <canvas class="ecglive" id="ecgLive" role="img" aria-label="ECG della fascia in diretta"></canvas>
       <div class="bar"><i id="phaseBar"></i></div>
       <div class="row between small muted"><span id="phaseTime"></span><button class="small" id="btnStop" type="button">Annulla</button></div>
     </div>
@@ -57,6 +58,13 @@
     <label class="f wide"><span>Note</span><input id="note" type="text" placeholder="alcol, cena tardi, stress…"></label>
   </div>
   <p class="small muted" id="datiInfo"></p>
+  <details class="tc hidden" id="ecgBox">
+    <summary><span>ECG della misura</span><span class="small muted" id="ecgSum"></span></summary>
+    <canvas class="ecgstrip" id="ecgStrip" role="img" aria-label="Tracciato ECG del minuto registrato, una riga ogni 5 secondi"></canvas>
+    <div class="legend" id="ecgLegend"><span><i class="lg-bad"></i>intervallo scartato</span><span><i class="lg-tick"></i>battito contato dalla fascia</span></div>
+    <p class="small" id="ecgTap"></p>
+    <p class="small muted">Una riga = 5 secondi, una linea = 1 secondo. Come leggerlo: Guida › La misura con la fascia.</p>
+  </details>
 </section>
 
 <section id="andamento">
@@ -156,6 +164,8 @@
     <details>
       <summary>La misura con la fascia</summary>
       <p>Appena sveglio, dopo il bagno. Inumidisci gli elettrodi, metti la fascia, sdraiati o siediti e premi Misura. La webapp aspetta 45 secondi che il battito si assesti, poi registra 1 minuto e calcola l'rMSSD, scartando i battiti anomali. Sempre stessa ora e stessa posizione.</p>
+      <p>Durante la misura vedi l'ECG della fascia: se la linea è piatta o piena di zigzag, inumidisci gli elettrodi. Finita la misura, sotto le caselle c'è il tracciato del minuto registrato: le tacche in basso sono i battiti che la fascia ha contato, in rosso gli intervalli scartati. Tocca il tracciato per leggere un intervallo.</p>
+      <p>Dentro un tratto rosso: due battiti normali vogliono dire che la fascia ne ha perso uno; un battito in anticipo, di forma diversa e seguito da una pausa più lunga, è un'extrasistole, comune anche nelle persone sane (se ne vedi tante ogni mattina, parlane con il medico). Il tracciato resta solo su questo telefono per 7 giorni e non va nel backup. Non è un ECG medico: una sola derivazione, 130 campioni al secondo.</p>
       <p>Su iPhone il Bluetooth funziona solo in Bluefy, non in Safari: in Safari il tasto Misura non c'è e il valore lo scrivi nella casella. Se lo leggi da un'altra app, scrivi l'rMSSD in millisecondi.</p>
     </details>
     <details>
@@ -170,6 +180,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="core.js?v=2"></script>
+<script src="ecg.js?v=1"></script>
 <script>
 (function () {
 "use strict";
@@ -484,16 +495,23 @@ function parseHrm(dv) {
   return { hr: hr, rr: rr };
 }
 
-function analyse(rr) {
-  var ok = [], removed = 0;
+// Scarta gli intervalli impossibili (fuori da 300–2000 ms) e quelli lontani più del 20% dalla mediana
+// dei 3 battiti prima e dei 3 dopo. bad dice quali e perché (md = la mediana dei vicini), per il tracciato ECG.
+function filterRR(rr) {
+  var ok = [], bad = [];
   for (var k = 0; k < rr.length; k++) {
     var x = rr[k];
-    if (x < 300 || x > 2000) { removed++; ok.push(null); continue; }
+    if (x < 300 || x > 2000) { ok.push(null); bad.push({ k: k, md: null }); continue; }
     var nb = rr.slice(Math.max(0, k - 3), k).concat(rr.slice(k + 1, k + 4)).filter(function (v) { return v >= 300 && v <= 2000; });
     var md = median(nb);
-    if (md && Math.abs(x - md) / md > 0.2) { removed++; ok.push(null); continue; }
+    if (md && Math.abs(x - md) / md > 0.2) { ok.push(null); bad.push({ k: k, md: Math.round(md) }); continue; }
     ok.push(x);
   }
+  return { ok: ok, bad: bad };
+}
+
+function analyse(rr) {
+  var ok = filterRR(rr).ok, removed = ok.filter(function (v) { return v == null; }).length;
   var s = 0, n = 0, valid = ok.filter(function (v) { return v != null; });
   for (var j = 1; j < ok.length; j++) if (ok[j] != null && ok[j - 1] != null) { var d = ok[j] - ok[j - 1]; s += d * d; n++; }
   if (n < 30) return { error: "Troppi pochi battiti validi (" + n + "). Controlla che la fascia sia umida e ben aderente, poi ripeti." };
@@ -503,17 +521,10 @@ function analyse(rr) {
   return res;
 }
 
-function demoDevice(onData) {
-  var t = 0, base = 1000 + Math.random() * 120, timer = setInterval(function () {
-    t++;
-    var rr = base + 45 * Math.sin(t / 2.3) + (Math.random() - 0.5) * 30;
-    if (Math.random() < 0.02) rr *= 1.6;
-    var buf = new DataView(new ArrayBuffer(4));
-    buf.setUint8(0, 16); buf.setUint8(1, Math.round(60000 / rr));
-    buf.setUint16(2, Math.round(rr * 1024 / 1000), true);
-    onData(buf);
-  }, DEMO ? 120 : 1000);
-  return { stop: function () { clearInterval(timer); } };
+// Le cose da chiudere a fine misura. Se la misura è già finita (annullata mentre ci si collegava), chiude subito.
+function onStop(m, f, first) {
+  if (m.stopped) { try { f(); } catch (e) {} return; }
+  if (first) m.stopFns.unshift(f); else m.stopFns.push(f);
 }
 
 async function startMeasure() {
@@ -525,38 +536,53 @@ async function startMeasure() {
     return;
   }
   $("btnMeasure").classList.remove("armed"); $("btnMeasure").textContent = "Misura";
-  meas = { phase: "connect", rr: [], start: 0, stopFns: [] };
+  var m = meas = { phase: "connect", rr: [], start: 0, stopFns: [], ecg: ecgBuffer(), ecgRec: 0 };
   $("btnMeasure").disabled = true; $("measureRun").classList.remove("hidden");
   $("phaseLabel").textContent = "Collegamento alla fascia…"; $("liveHr").textContent = "–"; $("phaseBar").style.width = "0"; $("phaseTime").textContent = "";
+  var lc = $("ecgLive"); lc.getContext("2d").clearRect(0, 0, lc.width, lc.height);
   var wake = null;
   try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
-  meas.stopFns.push(function () { try { if (wake) wake.release(); } catch (e) {} });
+  onStop(m, function () { try { if (wake) wake.release().catch(function () {}); } catch (e) {} });
 
-  var onData = function (dv) {
-    if (!meas) return;
+  var onHr = function (dv) {
+    if (meas !== m) return;
     var p = parseHrm(dv);
     $("liveHr").textContent = p.hr;
-    if (meas.phase === "record") Array.prototype.push.apply(meas.rr, p.rr);
+    if (m.phase === "record") Array.prototype.push.apply(m.rr, p.rr);
   };
+  var onEcg = function (dv) { if (meas === m) ecgPush(m.ecg, dv); };
   try {
     if (DEMO) {
-      var dev = demoDevice(onData); meas.stopFns.push(dev.stop);
+      onStop(m, demoStrap(onHr, onEcg).stop);
     } else {
-      var device = await navigator.bluetooth.requestDevice({ filters: [{ services: ["heart_rate"] }] });
+      var device = await navigator.bluetooth.requestDevice({ filters: [{ services: ["heart_rate"] }], optionalServices: [PMD_SVC] });
+      if (m.stopped) return;
       var server = await device.gatt.connect();
+      onStop(m, function () { try { device.gatt.disconnect(); } catch (e) {} });
+      if (m.stopped) return;
       var svc = await server.getPrimaryService("heart_rate");
       var ch = await svc.getCharacteristic("heart_rate_measurement");
-      var h = function (e) { onData(e.target.value); };
+      var h = function (e) { onHr(e.target.value); };
       ch.addEventListener("characteristicvaluechanged", h);
       await ch.startNotifications();
-      meas.stopFns.push(function () { try { ch.removeEventListener("characteristicvaluechanged", h); ch.stopNotifications().catch(function () {}); } catch (e) {} try { device.gatt.disconnect(); } catch (e) {} });
-      device.addEventListener("gattserverdisconnected", function () { if (meas && meas.phase !== "done") failMeasure("La fascia si è scollegata. Riprova."); });
+      onStop(m, function () { try { ch.removeEventListener("characteristicvaluechanged", h); ch.stopNotifications().catch(function () {}); } catch (e) {} }, true);
+      device.addEventListener("gattserverdisconnected", function () { if (meas === m && m.phase !== "done") failMeasure("La fascia si è scollegata. Riprova."); });
+      if (m.stopped) return;
+      // L'ECG è in più: se non parte, l'HRV si misura lo stesso.
+      try {
+        var ecg = await ecgStart(server, onEcg);
+        m.ecg.code = ecg.code;
+        onStop(m, ecg.stop, true);
+      } catch (e) { m.ecg.err = "ECG non disponibile: l'HRV si misura lo stesso"; }
     }
   } catch (e) {
-    failMeasure(e && e.name === "NotFoundError" ? "Nessuna fascia scelta." : "Collegamento non riuscito: " + (e && e.message ? e.message : e));
+    if (meas === m) failMeasure(e && e.name === "NotFoundError" ? "Nessuna fascia scelta." : "Collegamento non riuscito: " + (e && e.message ? e.message : e));
     return;
   }
+  if (m.stopped) return;
+  onStop(m, ecgLive(lc, m.ecg, DEMO ? DEMO_SPEED : 1).stop);
   runPhase("settle", SETTLE_S, "Fermo e rilassato: assestamento", function () {
+    m.ecgRec = m.ecg.s.length;
     runPhase("record", RECORD_S, "Registrazione: respira normalmente", finishMeasure);
   });
 }
@@ -576,14 +602,51 @@ function runPhase(name, secs, label, next) {
   tick();
 }
 
-function stopDevice() { if (!meas) return; clearTimeout(meas.timer); meas.stopFns.forEach(function (f) { f(); }); }
+function stopDevice() {
+  if (!meas) return;
+  var m = meas, fns = m.stopFns;
+  clearTimeout(m.timer); m.stopped = true; m.stopFns = [];
+  fns.forEach(function (f) { try { f(); } catch (e) {} });
+}
 
 function finishMeasure() {
-  var rr = meas.rr.slice(); meas.phase = "done"; stopDevice(); meas = null;
+  var m = meas, rr = m.rr.slice(); m.phase = "done"; stopDevice(); meas = null;
   $("measureRun").classList.add("hidden"); $("btnMeasure").disabled = false;
   var r = analyse(rr);
   if (r.error) { toast(r.error); renderHrvSaved(); return; }
-  day(cur, true).hrv = r; save(); renderAll(); toast("HRV salvata: " + fmt(r.rmssd, 0) + " ms" + (r.warn ? ", ma disturbata: se puoi ripeti" : ""));
+  day(cur, true).hrv = r; save();
+  var rec = ecgRecord(rr, filterRR(rr).bad, m.ecg, m.ecgRec, r.t);
+  if (rec && ecgSave(cur, rec)) ecgOpen = true;
+  renderAll(); toast("HRV salvata: " + fmt(r.rmssd, 0) + " ms" + (r.warn ? ", ma disturbata: se puoi ripeti" : ""));
+}
+
+/* ---------- Tracciato ECG della misura ---------- */
+var ecgRec = null, ecgHit = null, ecgOpen = false;
+function renderEcgBox() {
+  var box = $("ecgBox"), d = day(cur), rec = d.hrv && !d.hrv.manual ? ecgGet(cur) : null;
+  if (rec && rec.t !== d.hrv.t) rec = null;
+  ecgRec = rec;
+  if (!rec) { box.classList.add("hidden"); box.open = false; ecgOpen = false; return; }
+  box.classList.remove("hidden");
+  var nb = rec.bad.length;
+  $("ecgSum").textContent = rec.beats ? (nb ? nb + (nb === 1 ? " battito scartato" : " battiti scartati") + " su " + rec.rr.length : "nessun battito scartato") : "";
+  if (ecgOpen) { box.open = true; ecgOpen = false; }
+  if (box.open) drawEcg();
+}
+function drawEcg() {
+  if (!ecgRec || !$("ecgBox").open) return;
+  ecgHit = ecgStrip($("ecgStrip"), ecgRec);
+  $("ecgLegend").classList.toggle("hidden", !ecgRec.beats);
+  $("ecgTap").textContent = ecgRec.beats ? "" : ecgRec.amb
+    ? "Battiti molto regolari: non riesco a capire quale battito della fascia va su quale QRS, quindi qui vedi solo l'ECG, senza i battiti scartati."
+    : "Non sono riuscito a far combaciare i battiti della fascia con il tracciato: qui vedi solo l'ECG.";
+}
+function ecgTapText(h) {
+  if (!h) return "";
+  if (!h.bad) return "Intervallo di " + h.rr + " ms: valido.";
+  if (h.bad.md == null) return "Intervallo di " + h.rr + " ms: fuori da 300–2000 ms, scartato.";
+  var p = Math.round((h.rr - h.bad.md) / h.bad.md * 100);
+  return "Intervallo di " + h.rr + " ms, i vicini intorno a " + h.bad.md + " ms (" + (p > 0 ? "+" : "") + p + "%): scartato.";
 }
 
 function failMeasure(msg) {
@@ -643,6 +706,14 @@ $("hrvIn").addEventListener("change", function () {
 
 $("btnMeasure").addEventListener("click", startMeasure);
 $("btnStop").addEventListener("click", function () { failMeasure("Misura annullata"); });
+$("ecgBox").addEventListener("toggle", drawEcg);
+$("ecgStrip").addEventListener("click", function (e) {
+  if (!ecgHit) return;
+  var b = this.getBoundingClientRect();
+  toast(ecgTapText(ecgHit(e.clientX - b.left, e.clientY - b.top)) || "Tocca tra due tacche per leggere l'intervallo");
+});
+var ecgW = 0;
+window.addEventListener("resize", function () { var w = $("ecgStrip").clientWidth; if (w && w !== ecgW) { ecgW = w; drawEcg(); } });
 
 $("btnBackup").addEventListener("click", async function () {
   var md = backupMd(), text = summaryText(), subj = subject();
@@ -691,7 +762,7 @@ $("setEmail").addEventListener("change", function () { state.settings.email = th
 $("setSigla").addEventListener("input", function () { state.settings.sigla = this.value.trim(); save(); renderBackupInfo(); });
 
 /* ---------- Avvio ---------- */
-function renderAll() { renderDateNav(false); renderForm(); renderLight(); renderFoodBanner(); renderCharts(); renderWeek(); renderBackupInfo(); }
+function renderAll() { renderDateNav(false); renderForm(); renderEcgBox(); renderLight(); renderFoodBanner(); renderCharts(); renderWeek(); renderBackupInfo(); }
 
 $("setEmail").value = state.settings.email || "";
 $("setSigla").value = state.settings.sigla || "";
@@ -702,7 +773,7 @@ renderAll();
 // Durante la misura non si ridisegna: la pagina resta com'è finché la fascia non ha finito.
 onRefresh = function () { if (!meas) renderAll(); };
 if (DEMO) window.__prova = { summaryText: summaryText, backupMd: backupMd, restoreFrom: restoreFrom, color: color };
-window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderCharts);
+window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { renderCharts(); drawEcg(); });
 })();
 </script>
 </body>
