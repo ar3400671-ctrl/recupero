@@ -166,6 +166,8 @@ details.sema ul, details.sema p { margin-top: 2px; }
 .dgrid input { width: 64px; min-height: 40px; padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; }
 .dgrid input#note { width: auto; flex: 1; text-align: left; min-width: 0; }
 .dgrid .cmj { display: flex; gap: 6px; }
+.dgrid .hnote { margin: -4px 0 10px; font-size: 14px; line-height: 1.45; }
+.hnote .tag { font-size: 13px; padding: 0 8px; margin-right: 2px; }
 .dgrid button.small { margin-left: auto; }
 .mrun { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 10px; border-top: 1px solid var(--line); }
 .mrun .big { font-size: 28px; }

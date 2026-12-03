@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -47,6 +47,7 @@
       <div class="bar"><i id="phaseBar"></i></div>
       <div class="row between small muted"><span id="phaseTime"></span><button class="small" id="btnStop" type="button">Annulla</button></div>
     </div>
+    <p class="hnote wide hidden" id="hrvNote"></p>
     <label class="f"><span>FC riposo</span><input id="rhr" type="text" inputmode="numeric"></label>
     <label class="f"><span>Sonno <small>ore</small></span><input id="sleep" type="text" inputmode="decimal"></label>
     <label class="f"><span>Battery</span><input id="bb" type="text" inputmode="numeric"></label>
@@ -148,6 +149,25 @@
       <p>Le prime 2–3 settimane la fascia HRV non c'è ancora (servono 14 misure): il semaforo usa solo FC a riposo e sonno. La Body Battery non entra nel semaforo.</p>
     </details>
     <details>
+      <summary>Com'è la mia HRV?</summary>
+      <p>Sotto la casella HRV c'è il giudizio della misura, confrontata con le tue misure dei 60 giorni prima:</p>
+      <ul>
+        <li><strong>Ottimo</strong>: sopra la tua fascia.</li>
+        <li><strong>Buono</strong>: dentro la tua fascia, il tuo normale.</li>
+        <li><strong>Sufficiente</strong>: sotto la fascia, ma non di molto.</li>
+        <li><strong>Basso</strong>: oltre 1 deviazione standard sotto la tua media. È il segnale «HRV di oggi molto sotto la tua media» del semaforo.</li>
+      </ul>
+      <p>La fascia è la tua media più o meno mezza deviazione standard, calcolata sul logaritmo dell'rMSSD, come negli studi sull'allenamento guidato dall'HRV: è la banda del grafico HRV in Andamento. Servono 14 misure; prima vedi solo quanto sei sopra o sotto la media delle misure che hai.</p>
+      <p>Conta il confronto con te stesso, non con gli altri: tra persone sane l'rMSSD cambia molto per costituzione e non dice chi è più allenato. Per orientarti: negli adulti sani, sdraiati, la media è 42 ms e la maggior parte sta tra 27 e 57 (rassegna di 44 studi, Nunan 2010). Seduti viene più bassa.</p>
+      <p>Una mattina da sola dice poco: pesa di più la media dei 7 giorni, che il semaforo confronta con la fascia. Un valore molto più alto del solito in genere è un buon segno; dopo settimane pesanti, insieme a stanchezza e gambe vuote, può voler dire troppo carico.</p>
+    </details>
+    <details>
+      <summary>FC a riposo: quale valore</summary>
+      <p>Scrivi la «FC a riposo» del giorno che dà Garmin: la media più bassa di 30 minuti nelle 24 ore, che se dormi con l'orologio cade nel sonno. È più stabile del battito minimo, che dura un attimo e risente dei disturbi del sensore.</p>
+      <p>Non la media dei 7 giorni: il semaforo confronta già la FC di oggi con la media della settimana prima. Con la media di Garmin una notte a +7 battiti diventerebbe +1 e il segnale non scatterebbe.</p>
+      <p>Usa sempre lo stesso valore. Se cambi, riscrivi anche i 7 giorni prima con la freccia ‹ in alto: Garmin li mostra giorno per giorno. Altrimenti per una settimana confronti due misure diverse.</p>
+    </details>
+    <details>
       <summary>Come stai</summary>
       <p>Quattro domande al mattino, da 1 a 5, dove 5 è il meglio: energia, qualità del sonno (come hai dormito, non quanto), muscoli (quanto sono indolenziti) e testa (stress e umore). Il totale va da 4 a 20.</p>
       <p>È un dato diverso dalla fatica della seduta: dice come arrivi alla giornata. Negli studi le risposte soggettive seguono il carico di allenamento meglio di molti dati misurati. Per ora non entra nel semaforo: la webapp ti mostra solo quanto sei sopra o sotto la tua media.</p>
@@ -224,6 +244,37 @@ function renderHrvSaved() {
   var d = day(cur), inp = $("hrvIn");
   inp.value = d.hrv ? fmt(d.hrv.rmssd, 0) : "";
   inp.title = d.hrv ? (d.hrv.manual ? "Inserita a mano" : "ln " + fmt(d.hrv.ln, 2) + " · " + d.hrv.total + " battiti, " + d.hrv.removed + " scartati") : "";
+  renderHrvNote();
+}
+
+// Il giudizio della misura del giorno, rispetto alle tue misure dei 60 giorni prima: la fascia è media ± 0,5 DS di ln rMSSD,
+// sotto media − 1 DS è il segnale "hrv" del semaforo. Con meno di 14 misure solo lo scarto dalla media di quelle che ci sono.
+function hrvGrade(k) {
+  var d = day(k);
+  if (!d.hrv) return null;
+  var b = band(k), ln = d.hrv.ln, ms = function (v) { return fmt(Math.exp(v), 0); };
+  if (b.ready) {
+    var f = " (" + ms(b.lo) + "–" + ms(b.hi) + " ms)";
+    if (ln >= b.hi) return { lvl: "ok", w: "Ottimo", t: "sopra la tua fascia" + f };
+    if (ln >= b.lo) return { lvl: "ok", w: "Buono", t: "nella tua fascia" + f };
+    if (ln >= b.mean - b.sd) return { lvl: "warn", w: "Sufficiente", t: "un po' sotto la tua fascia" + f };
+    return { lvl: "bad", w: "Basso", t: "molto sotto la tua media di " + ms(b.mean) + " ms" };
+  }
+  var prev = valuesBetween(k, -60, -1, getLn), t = "";
+  if (prev.length >= 3) {
+    var p = Math.round((Math.exp(ln - mean(prev)) - 1) * 100);
+    t = (p > 0 ? "+" : p < 0 ? "−" : "") + Math.abs(p) + "% sulla media delle tue " + prev.length + " misure; ";
+  }
+  return { lvl: "", w: "Fascia in costruzione", t: t + "giudizio dopo 14 misure (ora " + b.n + "). Adulti sani, sdraiati: 27–57 ms" };
+}
+function renderHrvNote() {
+  var g = hrvGrade(cur), p = $("hrvNote");
+  p.classList.toggle("hidden", !g);
+  if (!g) return;
+  p.innerHTML = "";
+  var s = document.createElement("span");
+  s.className = "tag " + g.lvl; s.textContent = g.w;
+  p.appendChild(s); p.appendChild(document.createTextNode(" " + g.t));
 }
 
 // Una riga sotto le caselle: come stai rispetto alla media, salto, avvisi sulla misura.
