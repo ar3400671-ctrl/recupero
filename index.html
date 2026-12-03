@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -202,7 +202,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="esercizi.js?v=1"></script>
-<script src="core.js?v=3"></script>
+<script src="core.js?v=4"></script>
 <script src="ecg.js?v=4"></script>
 <script>
 (function () {
@@ -391,10 +391,17 @@ function renderWeek() {
 function renderFoodBanner() {
   var b = $("foodBanner");
   if (cur !== todayKey || new Date().getHours() < 17) { b.classList.add("hidden"); return; }
-  var k = addDays(todayKey, 1), plan = menuDay(k), names = [];
-  SLOTS.forEach(function (s) { if (MEALS[plan[s.k]]) names.push(mealLabel(plan[s.k])); });
+  // Domani: i pasti che hai già previsto, oppure la proposta della settimana se l'hai chiesta.
+  var k = addDays(todayKey, 1), plan = menuDay(k), log = day(k).cibo || {}, names = [];
+  SLOTS.forEach(function (s) {
+    var L = log[s.k];
+    if (mealSt(L) === "prev" && L.items && L.items.length) names.push(s.t.toLowerCase() + " " + L.items.slice(0, 3).map(function (x) { return x.n.toLowerCase(); }).join(", "));
+    else if (!L && plan && MEALS[plan[s.k]]) names.push(mealLabel(plan[s.k]));
+  });
+  var asked = !!(state.food.prop || {})[k];
+  if (!names.length && !asked) { b.classList.add("hidden"); return; }
   b.innerHTML = "";
-  var s = document.createElement("span"); s.textContent = "Domani: " + names.join(" · ") + ". ";
+  var s = document.createElement("span"); s.textContent = "Domani: " + (names.length ? names.join(" · ") : "la proposta è pronta") + ". ";
   var a = document.createElement("a"); a.href = "cibo.html" + (DEMO ? "#demo" : ""); a.textContent = "Cosa preparare stasera"; a.style.color = "var(--accent)"; a.style.fontWeight = "700";
   b.appendChild(s); b.appendChild(a); b.classList.remove("hidden");
 }
@@ -424,7 +431,7 @@ function summaryText() {
     if (d.kg) lines.push("  Carichi: " + Object.keys(d.kg).map(function (n) { return exLabel(n) + " " + fmt(d.kg[n]) + " kg"; }).join(", "));
     if (d.cibo) {
       var f = dayFood(k), ex = extrasText(k);
-      lines.push("  Cibo: " + mLong(f.proj) + " · come da piano " + f.ok + " su " + f.planned + (f.alt ? ", diversi " + f.alt : "") + (f.no ? ", saltati " + f.no : "") + (ex ? " · aggiunte: " + ex : ""));
+      lines.push("  Cibo: " + mLong(f.proj) + " · mangiati " + f.fatto + (f.prev ? ", previsti " + f.prev : "") + (f.no ? ", saltati " + f.no : "") + (ex ? " · fuori pasto: " + ex : ""));
     }
     if (d.note) lines.push("  Nota: " + d.note);
   });
@@ -464,7 +471,7 @@ function backupMd() {
       L.push("| " + dmy(k) + " | " + SLOTS.map(function (s) { return slotText(k, s); }).join(" | ") + " | " + extrasText(k) + " | " + fmt(f.proj.p, 0) + " | " + fmt(f.proj.g, 0) + " | " + fmt(f.proj.c, 0) + " | " + fmt(f.proj.k, 0) + " |");
     });
     L.push("");
-    L.push("I pasti non segnati contano come da piano.");
+    L.push("Contano i pasti segnati, mangiati e previsti.");
   }
   var kk = keys.filter(function (k) { return state.days[k].kg; });
   if (kk.length) {
@@ -476,8 +483,9 @@ function backupMd() {
     kk.forEach(function (k) { var g = state.days[k].kg; Object.keys(g).forEach(function (n) { L.push("| " + dmy(k) + " | " + exLabel(n) + " | " + fmt(g[n]) + " |"); }); });
   }
   var mw = weekOf(addDays(todayKey, 1));
+  if (menuWeek(mw)) {
   L.push("");
-  L.push("## Menu dal " + dm(mw) + " al " + dmy(addDays(mw, 6)));
+  L.push("## Proposta dal " + dm(mw) + " al " + dmy(addDays(mw, 6)));
   L.push("");
   L.push("| Giorno | Colazione | Pranzo | Cena | P | G | C |");
   L.push("|---|---|---|---|---|---|---|");
@@ -485,6 +493,7 @@ function backupMd() {
     var k = addDays(mw, i), m = dayPlanMacro(k);
     L.push("| " + DOW[parseKey(k).getDay()] + " " + dm(k) + " | " + SLOTS.map(function (s) { return mealLabel(x[s.k]) || "—"; }).join(" | ") + " | " + fmt(m.p, 0) + " | " + fmt(m.g, 0) + " | " + fmt(m.c, 0) + " |");
   });
+  }
   L.push("");
   L.push("## Riepilogo dell'ultima settimana");
   L.push("");

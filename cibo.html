@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Cibo</title>
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body class="p-cibo">
 <div class="wrap">
@@ -30,6 +30,12 @@
 <section id="cibo">
   <div class="card" id="cardOggi" style="order:1">
     <div class="row between"><h3 id="foodTodayTitle">Oggi</h3><span class="small muted" id="foodTodayPlan"></span></div>
+    <div class="propbox">
+      <div class="row between"><strong>Proposta</strong><div class="chips" id="propMode"><button type="button" data-m="g" class="on">Giornata</button><button type="button" data-m="s">Settimana</button></div></div>
+      <div class="say" id="haveRow"><input id="haveTxt" type="text" placeholder="Cosa hai? es. pollo, uova, zucchine, noci" autocomplete="off" enterkeyhint="done" aria-label="Cosa hai in casa"></div>
+      <button type="button" class="primary" id="btnProp">Proponi</button>
+      <p class="small muted" id="propInfo"></p>
+    </div>
     <div id="foodToday"></div>
     <div id="foodTotals" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
@@ -45,13 +51,13 @@
     <p class="small muted"><span class="sdot green"></span> Pax: libero nel piano · <span class="sdot yellow"></span> Con misura: poco e al momento giusto · <span class="sdot red"></span> Fuori Pax: amidi e zuccheri. Valori per 100 g.</p>
   </div>
   <div class="card" id="cardMenu" style="order:4">
-    <h3>Menu della settimana</h3>
+    <h3>Proposta della settimana</h3>
     <div class="chips" id="menuWeekSel"><button type="button" data-w="0">Questa settimana</button><button type="button" data-w="1">La prossima</button></div>
     <p class="small muted" id="menuRange"></p>
     <div id="menuBox"></div>
     <p class="small" id="menuInfo"></p>
-    <button id="btnReroll">Nuova proposta</button>
-    <p class="small muted">La proposta cambia da sola ogni settimana. Per cambiare un pasto sceglilo dal menu a tendina; "Nuova proposta" rimescola i giorni che devono ancora venire.</p>
+    <div class="row"><button type="button" class="primary" id="btnWeekAsk">Proponi la settimana</button><button type="button" id="btnReroll">Nuova proposta</button><button type="button" class="small" id="btnWeekOff">Togli la proposta</button></div>
+    <p class="small muted">Solo se la chiedi. Per cambiare un pasto sceglilo dal menu a tendina; "Nuova proposta" rimescola i giorni che devono ancora venire. Nei giorni in cui scrivi tu cosa mangi, conta quello che scrivi.</p>
   </div>
   <div class="card" id="cardSpesa" style="order:5">
     <h3>Spesa</h3>
@@ -89,21 +95,14 @@
   <h2>Guida</h2>
   <div class="card">
     <details>
-      <summary>Cibo: menu, domani e spesa</summary>
-      <p>Ogni settimana la webapp propone un menu diverso, sempre dentro le regole del piano:</p>
-      <ul>
-        <li>lunedì la colazione con i frutti di bosco, dopo il 4x4;</li>
-        <li>giovedì e domenica 2 pasti, con la colazione grande; giovedì la schiscetta, a rotazione;</li>
-        <li>nei giorni di pesi la cena leggera con le verdure dolci; sabato le verdure dolci a pranzo, dopo il circuito, e la sera le cozze;</li>
-        <li>brodo e pollo e gli avanzi del brasato entro mercoledì, perché si cucinano la domenica; il cartoccio il venerdì, con il pesce fresco comprato giovedì;</li>
-        <li>domenica il maiale, una settimana sì e una no il fegato.</li>
-      </ul>
-      <p>Ogni pasto comincia con una manciata di foglie (40–60 g) con limone o aceto; l'olio è quello del pasto. Ogni giorno ci sono le verdure fermentabili (carciofi, porri, cipolle, asparagi, topinambur, cicoria, funghi), che nutrono i batteri del colon. Nei pasti la webapp scrive le verdure del periodo: la lista di stagione è in fondo alla Spesa.</p>
-      <p>Puoi cambiare ogni pasto dal menu a tendina. La sera, la scheda "Domani" ti dice cosa mangi il giorno dopo e cosa preparare; il sabato e la domenica c'è anche la preparazione della settimana. La spesa si calcola dal menu: dei pranzi al ristorante conta solo la frutta secca da portare.</p>
+      <summary>Cibo: la giornata e le proposte</summary>
+      <p>Non c'è più un menu fisso. Per ogni pasto scrivi, o detta con il microfono della tastiera, quello che hai mangiato o che mangerai: "200 g di pollo, 2 uova, 30 g di noci". Se l'ora del pasto è passata conta come mangiato, altrimenti come previsto; lo cambi con i bottoni Mangiato e Previsto. Puoi andare avanti fino a una settimana per scrivere quello che mangerai.</p>
+      <p>La giornata è pensata così: tanto entro le 14, colazione e pranzo, e poco la sera. Nei giorni di pesi la cena, dopo l'allenamento, ha le proteine (30–40 g) e le verdure dolci, con pochi grassi; giovedì e domenica 2 pasti. Nei pasti ancora vuoti vedi quanto serve; in "Per completare la giornata" cosa manca e cosa aggiungere, prima da quello che hai. Dopo le 14 niente grassi in più: quello che resta non si recupera la sera.</p>
+      <p>Proposta, Giornata: scrivi cosa hai ("pollo, uova, zucchine, ricotta, noci") e tocca Proponi: in ogni pasto vuoto compare un pasto fatto con quello, con i grammi giusti per completare il giorno. Pane, pasta, frutta e dolci restano fuori. Senza scrivere niente, la proposta è una ricetta del piano. "Usa questa" la mette tra i previsti, "Un'altra" ne cerca un'altra. Se ti serve, salva quello che hai come lista In casa.</p>
+      <p>Proposta, Settimana: una ricetta del piano per ogni pasto della settimana, con le regole di prima (brodo e brasato entro mercoledì, il cartoccio il venerdì…) e la lista della spesa. La sera la scheda "Domani" dice cosa è previsto o proposto e cosa preparare.</p>
     </details>
     <details>
       <summary>Macro: cosa segnare</summary>
-      <p>Per ogni pasto tocca "Mangiato" (le macro sono già calcolate), "Diverso" o "Saltato". Con "Diverso" compaiono gli alimenti del pasto previsto: correggi i grammi, togli quello che non hai mangiato e aggiungi il resto.</p>
       <p>Per aggiungere scrivi, o detta con il microfono della tastiera, per esempio "200 g di pollo, 2 uova, una fetta di pane, un bicchiere di vino". Senza grammi la webapp usa la porzione tipica: controlla il numero. Se ha scelto l'alimento sbagliato, toccane il nome e scegli quello giusto. Quello che mangi fuori dai pasti va in "Fuori pasto".</p>
       <p>Il pallino di ogni alimento: verde Pax, libero nel piano; giallo con misura, poco e al momento giusto (verdure dolci, frutti di bosco, latte e yogurt, alcol); rosso fuori Pax, amidi e zuccheri. Sotto il pasto vedi le proteine (per crescere 30–40 g a pasto) e cosa era fuori Pax. In "Alimenti" cerchi un alimento e vedi valori e giudizio.</p>
       <p>Obiettivo: proteine circa 130 g, grassi circa 200 g e carboidrati netti 45–55 g nei giorni di pesi; giovedì e domenica proteine circa 120 g e carboidrati circa 30 g. I pranzi al ristorante sono stime, con un margine di circa il 20%.</p>
@@ -115,7 +114,7 @@
 
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="core.js?v=3"></script>
+<script src="core.js?v=4"></script>
 <script src="alimenti.js?v=1"></script>
 <script>
 (function () {
@@ -239,7 +238,7 @@ function altOptions(sel) {
 }
 function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
-/* ---------- Cibo: cosa hai mangiato, alimento per alimento ---------- */
+/* ---------- Cibo: la giornata, mangiato e previsto ---------- */
 var pend = {}; // testi non riconosciuti, per pasto
 function mkItem(key, q, t) {
   var F = foodInfo(key); if (!F) return null;
@@ -249,19 +248,220 @@ function mkItem(key, q, t) {
 }
 function sumItems(items) { var m = zeroM(); items.forEach(function (x) { addM(m, x.m); }); return snap(m); }
 function itemsFromMeal(id) { var M = MEALS[id]; return M ? M.ing.map(function (x) { return mkItem("b:" + x[0], x[1]); }).filter(Boolean) : []; }
-// Gli alimenti di un pasto "diverso": quelli segnati, oppure (per i segnati prima) quelli del pasto scelto dal menu.
+// Gli alimenti segnati in un pasto (per quelli segnati "come da menu" nella versione di prima: gli alimenti della ricetta).
 function slotItems(log, slot) {
   if (slot === "x") return log.x || [];
-  var L = log[slot]; if (!L || L.st !== "alt") return null;
+  var L = log[slot], st = mealSt(L); if (!st || st === "no") return null;
   return L.items || (L.id ? itemsFromMeal(L.id) : []);
 }
-function setSlotItems(slot, items) {
+// Scrivendo in un pasto vuoto: mangiato se la sua ora è passata, altrimenti previsto.
+var SLOT_END = { col: 10, pra: 14, cen: 21 };
+function defaultSt(k, slot) {
+  if (k !== todayKey) return k < todayKey ? "fatto" : "prev";
+  return new Date().getHours() >= SLOT_END[slot] ? "fatto" : "prev";
+}
+function setSlotItems(slot, items, st, src) {
   var c = day(cur, true); c.cibo = c.cibo || {};
   if (slot === "x") c.cibo.x = items;
-  else { var L = c.cibo[slot] = c.cibo[slot] || { st: "alt" }; L.st = "alt"; L.items = items; L.m = sumItems(items); delete L.id; }
+  else if (!items.length && !st) delete c.cibo[slot];
+  else {
+    var old = c.cibo[slot], s0 = mealSt(old), L = { st: st || (s0 && s0 !== "no" ? s0 : defaultSt(cur, slot)), items: items, m: sumItems(items) };
+    if (src || (old && old.src)) L.src = src || old.src;
+    c.cibo[slot] = L;
+  }
   tidyCibo(cur); save();
 }
-// Per cambiare alimento: quelli che somigliano al testo scritto e quelli dello stesso gruppo.
+
+/* ---------- Quanto in ogni pasto ---------- */
+// Tanto entro le 14 (colazione e pranzo), poco la sera; la cena segue l'allenamento del giorno.
+// Le somme danno l'obiettivo del giorno (target in core.js).
+function dayShape(k) {
+  var dow = parseKey(k).getDay(), T = dayTrain(k), pesi = !!GYM[T.pm], pre = T.am === "4x4" || T.am === "4x4R" ? "Dopo il 4x4 la colazione, con i frutti di bosco. " : "";
+  if (dow === 4 || dow === 0) return { t: pre + "2 pasti: colazione grande e pranzo entro le 14; " + (dow === 4 ? "la sera il reformer, a stomaco vuoto." : "la sera niente, al massimo un brodo."),
+    s: { col: { p: 55, g: 105, c: 15 }, pra: { p: 65, g: 95, c: 15 } } };
+  if (pesi) return { t: pre + "Tanto entro le 14; la sera, dopo " + GYM[T.pm].t + ", cena leggera: proteine e verdure dolci.", post: 1,
+    s: { col: { p: 45, g: 100, c: 15 }, pra: { p: 50, g: 85, c: 10 }, cen: { p: 35, g: 15, c: 25 } } };
+  return { t: pre + "Tanto entro le 14" + (T.am === "CIRC" ? ", con le verdure dolci a pranzo dopo il circuito" : "") + "; la sera cena leggera.",
+    s: { col: { p: 45, g: 100, c: 15 }, pra: { p: 55, g: 85, c: 20 }, cen: { p: 30, g: 15, c: 15 } } };
+}
+// Cosa serve nei pasti ancora vuoti: quello che manca al giorno, diviso come nel modello.
+// La cena non va oltre il suo modello più il 20%: quello che resta non si recupera la sera.
+function slotNeeds(k) {
+  var S = dayShape(k), T = target(k), log = day(k).cibo || {}, done = zeroM(), open = [], need = {}, short = { p: 0, g: 0, c: 0 };
+  SLOTS.forEach(function (s) {
+    var L = log[s.k], st = mealSt(L);
+    if (st && st !== "no") addM(done, L.m);
+    else if (!st && S.s[s.k]) { open.push(s.k); need[s.k] = {}; }
+  });
+  (log.x || []).forEach(function (x) { addM(done, x.m); });
+  var gap = { p: T.p - done.p, g: T.g - done.g, c: T.c - done.c }, early = open.filter(function (sl) { return sl !== "cen"; });
+  ["p", "g", "c"].forEach(function (x) {
+    var left = Math.max(0, gap[x]), sum = function (L) { return L.reduce(function (a, sl) { return a + S.s[sl][x]; }, 0); }, all = sum(open), eb = sum(early);
+    if (need.cen) {
+      var cap = S.s.cen[x] * 1.2, v = early.length ? (all ? left * S.s.cen[x] / all : 0) : left;
+      need.cen[x] = Math.min(v, cap); left -= need.cen[x];
+      if (!early.length) short[x] = left;
+    }
+    // un pasto solo non recupera tutto: al massimo 70 g di proteine, 120 di grassi, una volta e mezza i carboidrati del modello
+    early.forEach(function (sl) { var v = eb ? left * S.s[sl][x] / eb : 0, cap = { p: 70, g: 120, c: S.s[sl][x] * 1.5 }[x]; need[sl][x] = Math.min(v, cap); short[x] += v - need[sl][x]; });
+  });
+  open.forEach(function (sl) { need[sl].p = Math.max(30, need[sl].p); }); // per crescere, almeno 30 g di proteine a pasto
+  return { shape: S, T: T, done: done, gap: gap, open: open, need: need, short: short };
+}
+
+/* ---------- Cosa hai ---------- */
+var LEAF = { foglia: 1, spinaci: 1 };
+var FERM = { fermentabili: 1, carciofi: 1, porri: 1, cipolla: 1, asparagi: 1, topinambur: 1, cicoria: 1, funghi: 1 };
+// Il ruolo di un alimento nelle proposte. Gli amidi e gli zuccheri (fuori Pax) restano fuori.
+function roleOf(key) {
+  var F = foodInfo(key); if (!F) return null;
+  var b = key.indexOf("b:") === 0 ? key.slice(2) : "";
+  if (F.ins === 2) return "fuori";
+  if (LEAF[b]) return "foglie";
+  if (F.gr == null) return F.per.p >= 10 ? "proteine" : F.per.g >= 30 ? "grassi" : "verdure";
+  if (F.gr === 7) return "dolci";
+  if (F.gr === 9 || F.gr === 10 || b === "avocado" || b === "olive") return "grassi";
+  if (F.gr === 8) return "frutti";
+  if (F.gr === 6) return F.per.p >= 10 ? "proteine" : "verdure";
+  if (F.gr === 15) return F.per.p >= 3 ? "proteine" : null;
+  return F.prot >= 2 ? "proteine" : null;
+}
+// "ho pollo, uova, zucchine, 200 g di ricotta": gli alimenti, e i grammi quando li scrivi (non se ne propongono di più).
+function parseHave(text) {
+  var out = { keys: [], max: {}, fuori: [], miss: [] };
+  parseMeal(String(text || "").replace(/^\s*(in casa\s+)?(ho|c'è|ci sono)\s*:?\s*/i, "")).forEach(function (r) {
+    if (!r.ok) { out.miss.push(r.t); return; }
+    var role = roleOf(r.key);
+    if (role === "fuori") { out.fuori.push(foodInfo(r.key).n.toLowerCase()); return; }
+    if (!role || out.keys.indexOf(r.key) >= 0) return;
+    out.keys.push(r.key);
+    if (!r.est) out.max[r.key] = r.q;
+  });
+  return out;
+}
+// Porzioni: a pezzi (uova, scatolette), a mezzi avocado o a 10 g, dentro un massimo ragionevole.
+function portion(key, g, slot) {
+  var F = foodInfo(key), b = key.slice(2), max = { 0: 250, 1: 80, 2: 250, 3: slot === "col" ? 250 : 200, 4: F.ins ? 125 : 200, 5: 80, 9: 40 }[F.gr];
+  if (b === "avocado") max = 150; else if (b === "olive" || b === "salmone_aff") max = b === "olive" ? 50 : 100; else if (b === "olio") max = 40; else if (max == null) max = 250;
+  g = Math.min(Math.max(g, 0), max);
+  if (b === "avocado") return Math.max(75, Math.round(g / 75) * 75);
+  if (F.pz && F.pz <= 100) return Math.max(F.pz, Math.round(g / F.pz) * F.pz);
+  return Math.max(10, Math.round(g / 10) * 10);
+}
+var PRORD = { col: [3, 4, 1, 5, 2, 0], pra: [0, 2, 3, 5, 1, 4], cen: [2, 0, 3, 5, 4, 1] };
+function protOrder(slot) {
+  var o = PRORD[slot];
+  return function (a, b) {
+    var A = foodInfo(a), B = foodInfo(b), ia = o.indexOf(A.gr), ib = o.indexOf(B.gr);
+    if (ia < 0) ia = 9; if (ib < 0) ib = 9;
+    return ia - ib || (slot === "cen" ? A.per.g / A.per.p - B.per.g / B.per.p : 0);
+  };
+}
+function itemLine(it) { return fmt(it.q, 0) + " g di " + it.n.toLowerCase() + (it.k === "b:uovo" ? " (" + Math.round(it.q / 50) + ")" : ""); }
+// Un pasto fatto con quello che hai: foglie per prime, le proteine che servono, le verdure, poi i grassi fino al bisogno.
+function composeMeal(slot, need, have, seed, post, avoid) {
+  avoid = avoid || {};
+  var items = [], m = zeroM(), notes = [], used = {};
+  function add(key, g) {
+    var q = portion(key, g, slot); if (have.max[key] != null) q = Math.min(q, have.max[key]);
+    var it = q > 0 && mkItem(key, q); if (!it) return;
+    items.push(it); addM(m, it.m); used[key] = 1;
+  }
+  // quello già usato negli altri pasti del giorno va in fondo, così le proposte cambiano da un pasto all'altro
+  function later(list) { return list.filter(function (x) { return !avoid[x]; }).concat(list.filter(function (x) { return avoid[x]; })); }
+  function by(role) { return have.keys.filter(function (x) { return roleOf(x) === role && !used[x]; }); }
+  var lf = by("foglie");
+  if (lf.length) add(lf[0], slot === "col" ? 60 : 50); else notes.push("se hai foglie, una manciata per prima");
+  var pr = later(by("proteine").sort(protOrder(slot)));
+  if (!pr.length) notes.push("tra quello che hai mancano le proteine: uova, tonno, yogurt greco o un formaggio stagionato");
+  else {
+    var main = pr[seed % pr.length], gm = foodInfo(main).gr;
+    add(main, (need.p - m.p) / foodInfo(main).per.p * 100);
+    var more = pr.filter(function (x) { return !used[x] && foodInfo(x).gr !== gm; });
+    if (need.p - m.p >= 8 && more.length) { var s2 = more[seed % more.length]; add(s2, (need.p - m.p) / foodInfo(s2).per.p * 100); }
+  }
+  var vd = by("dolci"), vv = by("verdure").sort(function (a, b) { return (FERM[b.slice(2)] ? 1 : 0) - (FERM[a.slice(2)] ? 1 : 0); });
+  if (vd.length && (post || need.c - m.c >= 15)) { var d = vd[seed % vd.length]; add(d, Math.max(150, Math.min(250, (need.c - m.c) / Math.max(1, foodInfo(d).per.c) * 100))); }
+  if (vv.length) add(vv[0], slot === "col" ? 100 : 150);
+  if (vv.length > 1 && slot !== "col") add(vv[1 + seed % (vv.length - 1)], 100);
+  if (slot === "col") { var fr = by("frutti"); if (fr.length) add(fr[0], 80); }
+  var gr = later(by("grassi").filter(function (x) { return x !== "b:olio"; }));
+  if (need.g - m.g >= 12 && gr.length) { var f = gr[seed % gr.length]; add(f, (need.g - m.g) * 0.6 / foodInfo(f).per.g * 100); }
+  if (need.g - m.g >= 5) add("b:olio", need.g - m.g);
+  return { n: "Con quello che hai", lines: items.map(itemLine), items: items, m: snap(m), notes: notes };
+}
+// Senza "cosa hai": le ricette del piano per quel pasto, dalla più vicina a quello che serve; "Un'altra" scorre le successive.
+function mealDist(m, n) { return Math.abs(m.p - n.p) + Math.abs(m.g - n.g) / 3 + Math.abs(m.c - n.c) / 2; }
+function recipeOf(id, k) { var M = MEALS[id]; return { id: id, n: mealLabel(id), lines: M.it.map(function (t) { return fillSeason(t, k); }), items: itemsFromMeal(id), m: snap(mealMacro(id)) }; }
+function recipeFor(slot, k, need, seed, skip) {
+  var dow = parseKey(k).getDay(), ids = Object.keys(MEALS).filter(function (id) {
+    if (MEALS[id].s !== slot || id === skip) return false;
+    if (slot !== "pra") return true;
+    var c = id.charAt(0); return dow === 4 ? c === "S" : dow === 0 || dow === 6 ? c === "H" : c === "R";
+  });
+  ids.sort(function (a, b) { return mealDist(mealMacro(a), need) - mealDist(mealMacro(b), need); });
+  if (slot === "col" && dow === 1) ids.sort(function (a, b) { return (b === "C1") - (a === "C1"); });
+  return ids.length ? recipeOf(ids[seed % ids.length], k) : null;
+}
+// La proposta per un pasto vuoto: con quello che hai, oppure una ricetta; se hai chiesto la settimana, quella del giorno.
+function proposalFor(k, slot, need, avoid) {
+  var P = state.food.prop[k], seed = P && P.seed ? P.seed[slot] || 0 : 0, x = menuDay(k), wid = x && MEALS[x[slot]] ? x[slot] : null;
+  if (P && P.have) { var have = parseHave(P.have); if (have.keys.length) return composeMeal(slot, need, have, seed, dayShape(k).post && slot === "cen", avoid); }
+  if (wid && !seed) { var w = recipeOf(wid, k); w.week = 1; return w; }
+  if (P || wid) return recipeFor(slot, k, need, wid ? seed - 1 : seed, wid);
+  return null;
+}
+
+// Le proposte di tutti i pasti vuoti del giorno, in ordine: proteine e grassi già scritti o proposti passano in fondo.
+function dayProposals(k) {
+  var N = slotNeeds(k), log = day(k).cibo || {}, out = {}, avoid = {};
+  function mark(items) { (items || []).forEach(function (x) { var r = x.k && roleOf(x.k); if ((r === "proteine" || r === "grassi") && x.k !== "b:olio") avoid[x.k] = 1; }); }
+  SLOTS.forEach(function (s) { mark(slotItems(log, s.k)); });
+  N.open.forEach(function (sl) { var pr = proposalFor(k, sl, N.need[sl], avoid); out[sl] = pr; if (pr) mark(pr.items); });
+  return { N: N, p: out };
+}
+
+/* ---------- Per completare la giornata ---------- */
+// Quando i pasti sono tutti scritti ma manca qualcosa: cosa aggiungere, prima da quello che hai.
+// Dopo le 14 la sera resta leggera: proteine magre sì, grassi no.
+var ADD_P = ["b:uovo", "b:tonno_nat", "b:bresaola", "b:parmigiano", "b:yogurt"], ADD_G = ["b:noci", "b:mandorle", "b:olio"];
+function gapFill(gap, have, late) {
+  var items = [], m = zeroM(), hk = have ? have.keys : [];
+  function pick(list) { return list.filter(function (x) { return foodInfo(x); })[0]; }
+  if (gap.p >= 8) {
+    var pr = hk.filter(function (x) { return roleOf(x) === "proteine"; }).sort(protOrder(late ? "cen" : "pra")), kp = pick(pr.concat(late ? ["b:tonno_nat", "b:uovo", "b:bresaola"] : ADD_P));
+    var it = mkItem(kp, portion(kp, Math.min(gap.p, late ? 30 : 45) / foodInfo(kp).per.p * 100, late ? "cen" : "pra"));
+    if (it) { items.push(it); addM(m, it.m); }
+  }
+  if (!late && gap.g - m.g >= 12) {
+    var kg = pick(hk.filter(function (x) { return roleOf(x) === "grassi"; }).concat(ADD_G)), ig = mkItem(kg, portion(kg, (gap.g - m.g) / foodInfo(kg).per.g * 100, "pra"));
+    if (ig) { items.push(ig); addM(m, ig.m); }
+  }
+  return { items: items, m: snap(m) };
+}
+// Dove vanno le aggiunte: il primo pasto ancora da mangiare, altrimenti fuori pasto.
+function addTarget(k) {
+  var log = day(k).cibo || {}, t = "x";
+  SLOTS.some(function (s) { if (mealSt(log[s.k]) === "prev") { t = s.k; return true; } return false; });
+  return t;
+}
+// Quanto si può ancora aggiungere a quel pasto: un pasto arriva al massimo a 70 g di proteine e 120 di grassi, fuori pasto 30 e 30.
+function roomFor(k, to, gap) {
+  var L = to === "x" ? null : (day(k).cibo || {})[to], m = L && L.m ? L.m : zeroM(), cap = to === "x" ? { p: 30, g: 30 } : { p: 70, g: 120 };
+  return { p: Math.min(gap.p, cap.p - m.p), g: Math.min(gap.g, cap.g - m.g), c: gap.c };
+}
+// Un alimento già nel pasto non si ripete: si sommano i grammi.
+function mergeItems(items, add) {
+  var out = items.slice();
+  add.forEach(function (a) {
+    var i = -1; out.forEach(function (x, j) { if (x.k && x.k === a.k) i = j; });
+    if (i >= 0) out[i] = mkItem(a.k, out[i].q + a.q, out[i].t) || out[i]; else out.push(a);
+  });
+  return out;
+}
+function haveOf(k) { var P = state.food.prop[k], t = P && P.have ? P.have : ($("haveTxt").value || state.food.home || ""); return t ? parseHave(t) : null; }
+
+/* ---------- La giornata: disegno ---------- */
 function altKeysFor(it) {
   var keys = it.t ? findFoods(parseChunk(it.t).q || it.t, 8) : [], F = it.k && it.k.indexOf("b:") === 0 ? FOOD[it.k.slice(2)] : null;
   if (F && F.gr != null) Object.keys(FOOD).forEach(function (k) { if (FOOD[k].gr === F.gr && keys.length < 16 && keys.indexOf("b:" + k) < 0) keys.push("b:" + k); });
@@ -288,69 +488,139 @@ function verdict(slot, items) {
   if (red.length) t += " · <span class='bad'>fuori Pax: " + red.map(function (x) { return esc(x.n.toLowerCase()); }).join(", ") + "</span>";
   return "<p class='verdict'>" + t + "</p>";
 }
-function itemsBlock(slot, items) {
+function itemsList(slot, items) {
   var h = items.map(function (it, i) { return itemRow(slot, it, i); }).join("");
   (pend[slot] || []).forEach(function (u, j) {
     h += "<div class='pend'><span>«" + esc(u.t) + "» non lo trovo</span><button type='button' class='small' data-pnew='" + slot + "' data-j='" + j + "'>Aggiungilo tra i tuoi</button><button type='button' class='small' data-pdel='" + slot + "' data-j='" + j + "'>×</button></div>";
   });
-  h += "<div class='say'><input type='text' data-say='" + slot + "' placeholder='es. 200 g pollo, 2 uova, 50 g pane' enterkeyhint='done' autocomplete='off' aria-label='Cosa hai mangiato'><button type='button' class='small' data-sayb='" + slot + "'>Aggiungi</button></div>";
-  if (slot !== "x") h += "<label class='small muted'>Oppure parti da un pasto del menu<select class='altsel' data-slot='" + slot + "'>" + altOptions("") + "</select></label>";
-  return h + verdict(slot, items);
+  return h;
+}
+function sayBox(slot, ph) {
+  var h = "<div class='say'><input type='text' data-say='" + slot + "' placeholder='" + (ph || "es. 200 g pollo, 2 uova, 50 g pane") + "' enterkeyhint='done' autocomplete='off' aria-label='Cosa mangi'><button type='button' class='small' data-sayb='" + slot + "'>Aggiungi</button></div>";
+  if (slot !== "x") h += "<label class='small muted'>Oppure parti da una ricetta del piano<select class='altsel' data-slot='" + slot + "'>" + altOptions("") + "</select></label>";
+  return h;
+}
+function stChip(st, t, cur, slot) { return "<button type='button' data-st='" + st + "'" + (cur === st ? " class='on'" : "") + ">" + t + "</button>"; }
+function propBlock(slot, pr) {
+  return "<div class='prop'><div class='mh'><strong>Proposta: " + esc(pr.n) + "</strong><span class='macro'>" + mShort(pr.m) + "</span></div>" +
+    "<ul>" + pr.lines.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+    (pr.notes && pr.notes.length ? "<p class='small muted'>" + esc(capital(pr.notes.join("; "))) + ".</p>" : "") +
+    "<div class='row'><button type='button' class='small primary' data-puse='" + slot + "'>Usa questa</button><button type='button' class='small' data-pate='" + slot + "'>L'ho mangiata</button><button type='button' class='small' data-pnext='" + slot + "'>Un'altra</button></div></div>";
 }
 
 function renderFoodToday() {
-  var k = cur, plan = menuDay(k), log = day(k).cibo || {}, dow = parseKey(k).getDay(), h = "";
-  $("foodTodayTitle").textContent = k === todayKey ? "Oggi" : capital(DOW_LONG[dow]) + " " + dm(k);
+  var k = cur, log = day(k).cibo || {}, dow = parseKey(k).getDay(), DP = dayProposals(k), N = DP.N, S = N.shape, h = "<p class='small muted'>" + esc(S.t) + "</p>";
+  $("foodTodayTitle").textContent = k === todayKey ? "Oggi" : (k === addDays(todayKey, 1) ? "Domani, " : "") + (k === addDays(todayKey, 1) ? DOW_LONG[dow] : capital(DOW_LONG[dow])) + " " + dm(k);
   $("foodTodayPlan").textContent = PLAN_SHORT[dow];
   SLOTS.forEach(function (s) {
-    var id = plan[s.k], M = MEALS[id], L = log[s.k];
-    h += "<div class='meal'><div class='mh'><strong>" + s.t + (M && M.w ? " · " + M.w : "") + "</strong>" + (M ? "<span class='macro'>" + mShort(mealMacro(id)) + "</span>" : "") + "</div>";
-    h += M ? "<details><summary>" + esc(M.n) + "</summary>" + itemsHtml(M, k) + "</details>" : "<div class='small muted'>Niente, da piano</div>";
-    h += "<div class='chips' data-slot='" + s.k + "'>" + (M ? chipB("ok", "Mangiato", L) : "") + chipB("alt", M ? "Diverso" : "Ho mangiato", L) + (M ? chipB("no", "Saltato", L) : "") + "</div>";
-    var items = slotItems(log, s.k);
-    if (items) h += itemsBlock(s.k, items);
+    var L = log[s.k], st = mealSt(L), items = slotItems(log, s.k), inShape = !!S.s[s.k];
+    h += "<div class='meal'><div class='mh'><strong>" + s.t + (s.k === "pra" && inShape ? " · entro le 14" : s.k === "cen" && inShape ? " · leggera" : "") + "</strong><span class='macro'>" +
+      (st && st !== "no" ? mShort(L.m) : !st && inShape ? "servono " + mShort(N.need[s.k]) : "") + "</span></div>";
+    if (!inShape && !st) { h += "<div class='small muted'>Niente" + (NO_DINNER[dow] && s.k === "cen" ? ". " + esc(NO_DINNER[dow]) : "") + "</div>" + sayBox(s.k) + "</div>"; return; }
+    h += "<div class='chips' data-slot='" + s.k + "'>" + (items && items.length ? stChip("fatto", "Mangiato", st) + stChip("prev", "Previsto", st) : "") + stChip("no", "Saltato", st) + "</div>";
+    if (st !== "no") {
+      if (items) h += itemsList(s.k, items);
+      if (!st && DP.p[s.k]) h += propBlock(s.k, DP.p[s.k]);
+      h += sayBox(s.k, st ? "aggiungi: es. 30 g di noci" : null);
+      if (items) h += verdict(s.k, items);
+    }
     h += "</div>";
   });
-  h += "<div class='meal'><div class='mh'><strong>Fuori pasto</strong></div>" + itemsBlock("x", log.x || []) + "</div>";
+  h += "<div class='meal'><div class='mh'><strong>Fuori pasto</strong></div>" + itemsList("x", log.x || []) + sayBox("x", "es. 30 g di mandorle, un caffè") + verdict("x", log.x || []) + "</div>";
   $("foodToday").innerHTML = h;
-  var f = dayFood(k), t = target(k), th = "";
-  [["Proteine", "p", t.p], ["Grassi", "g", t.g], ["Carboidrati", "c", t.c]].forEach(function (r) {
-    var v = f.eaten[r[1]], over = r[1] === "c" && v > r[2] * 1.15;
-    th += "<div class='mbar'><span>" + r[0] + "</span><div class='bar'><i" + (over ? " class='over'" : "") + " style='width:" + Math.min(100, v / r[2] * 100).toFixed(0) + "%'></i></div><span>" + fmt(v, 0) + " / " + r[2] + " g</span></div>";
+  renderTotals(k, N, log);
+}
+
+function renderTotals(k, N, log) {
+  var f = dayFood(k), T = N.T, th = "", parts = [];
+  [["Proteine", "p"], ["Grassi", "g"], ["Carboidrati", "c"]].forEach(function (r) {
+    var e = f.eaten[r[1]], pl = f.plan[r[1]], t = T[r[1]], over = r[1] === "c" && e + pl > t * 1.15;
+    th += "<div class='mbar'><span>" + r[0] + "</span><div class='bar two'><i" + (over ? " class='over'" : "") + " style='width:" + Math.min(100, e / t * 100).toFixed(0) + "%'></i>" +
+      "<i class='pl' style='width:" + Math.max(0, Math.min(100 - e / t * 100, pl / t * 100)).toFixed(0) + "%'></i></div><span>" + fmt(e + pl, 0) + " / " + t + " g</span></div>";
   });
+  th += "<p class='small muted'>Barra piena: mangiato · chiara: previsto. Finora " + fmt(Math.round(f.eaten.k / 10) * 10, 0) + " kcal mangiate" + (f.plan.k ? ", " + fmt(Math.round(f.plan.k / 10) * 10, 0) + " previste" : "") + ".</p>";
+  // Per completare
+  var adv = [], late = k === todayKey && new Date().getHours() >= 14;
+  if (N.open.length) {
+    adv.push("Nei pasti vuoti servono " + N.open.map(function (sl) { return SLOTS.filter(function (s) { return s.k === sl; })[0].t.toLowerCase() + " " + mShort(N.need[sl]); }).join("; ") + ".");
+    if (!state.food.prop[k] && !menuDay(k)) adv.push("Per una proposta: scrivi cosa hai qui sopra e tocca Proponi, oppure scrivi tu cosa mangerai.");
+    if (N.short.p > 8 || N.short.g > 20) adv.push("Anche con i pasti che restano mancano circa " + (N.short.p > 8 ? fmt(N.short.p, 0) + " g di proteine" : "") + (N.short.p > 8 && N.short.g > 20 ? " e " : "") + (N.short.g > 20 ? fmt(N.short.g, 0) + " g di grassi" : "") + ": un pasto solo non li recupera e la sera resta leggera, va bene così; domani una colazione piena.");
+  } else if (k >= todayKey && (N.gap.p >= 8 || (!late && N.gap.g >= 15))) {
+    var to = addTarget(k), room = roomFor(k, to, N.gap), add = gapFill(room, haveOf(k), late), toT = to === "x" ? "fuori pasto" : SLOTS.filter(function (s) { return s.k === to; })[0].t.toLowerCase();
+    var miss = (N.gap.p >= 8 ? "P " + fmt(N.gap.p, 0) : "") + (N.gap.g >= 15 ? (N.gap.p >= 8 ? " · " : "") + "G " + fmt(N.gap.g, 0) : "");
+    if (add.items.length) {
+      adv.push("Mancano " + miss + " g. Per completare: " + add.items.map(itemLine).join(" e ") + " (" + mShort(add.m) + ")" + (late ? "; dopo le 14 niente grassi in più, la sera resta leggera" : "") + ".");
+      parts.push("<button type='button' class='small' data-addto='" + to + "'>Aggiungi a " + toT + "</button>");
+    } else adv.push("Mancano " + miss + " g, ma " + (to === "x" ? "fuori pasto" : "il " + toT) + " è già pieno: un pasto solo non li recupera, va bene così; domani una colazione piena.");
+  }
+  if (N.gap.c < -T.c * 0.15) adv.push("Carboidrati sopra l'obiettivo di " + fmt(-N.gap.c, 0) + " g.");
+  if (N.gap.g < -T.g * 0.15) adv.push("Grassi sopra l'obiettivo di " + fmt(-N.gap.g, 0) + " g.");
+  if (adv.length) th += "<div class='advice'><strong>Per completare la giornata</strong>" + adv.map(function (t) { return "<p class='small'>" + esc(t) + "</p>"; }).join("") + (parts.length ? "<div class='row' style='margin-top:6px'>" + parts.join("") + "</div>" : "") + "</div>";
   var pp = [], red = [];
-  SLOTS.forEach(function (s) { var L = log[s.k]; if (L && L.st !== "no" && L.m) pp.push(s.t + " " + fmt(L.m.p, 0)); red = red.concat(redItems(slotItems(log, s.k) || [])); });
+  SLOTS.forEach(function (s) { var L = log[s.k], st = mealSt(L); if (st && st !== "no" && L.m) pp.push(s.t + " " + fmt(L.m.p, 0)); red = red.concat(redItems(slotItems(log, s.k) || [])); });
   red = red.concat(redItems(log.x || []));
   if (pp.length) th += "<p class='small'>Proteine per pasto: " + pp.join(" · ") + " g <span class='muted'>(per crescere 30–40 a pasto)</span></p>";
-  if (red.length) th += "<p class='small' style='color:var(--red)'>Fuori Pax oggi: " + red.map(function (x) { return esc(x.n.toLowerCase()) + " " + fmt(x.q, 0) + " g"; }).join(", ") + "</p>";
-  var txt = "Segnato finora: " + fmt(Math.round(f.eaten.k / 10) * 10, 0) + " kcal.";
-  if (f.marked < f.planned) txt += " Con il resto del piano: " + mLong(f.proj) + ".";
-  th += "<p class='small muted'>" + txt + "</p>";
+  if (red.length) th += "<p class='small' style='color:var(--red)'>Fuori Pax: " + red.map(function (x) { return esc(x.n.toLowerCase()) + " " + fmt(x.q, 0) + " g"; }).join(", ") + "</p>";
   $("foodTotals").innerHTML = th;
 }
 
+/* ---------- La proposta: giornata o settimana ---------- */
+var propMode = "g";
+function renderProp() {
+  var k = cur, P = state.food.prop[k], info = [], btn = [];
+  Array.prototype.forEach.call($("propMode").children, function (b) { b.className = b.dataset.m === propMode ? "on" : ""; });
+  $("haveRow").classList.toggle("hidden", propMode !== "g");
+  if (propMode === "g") {
+    if (P) {
+      var have = P.have ? parseHave(P.have) : null;
+      info.push(have && have.keys.length ? "Proposte nei pasti vuoti, con: " + have.keys.map(function (x) { return foodInfo(x).n.toLowerCase(); }).join(", ") + "." : "Proposte nei pasti vuoti, dalle ricette del piano.");
+      if (have && have.fuori.length) info.push("Fuori Pax, li lascio fuori: " + have.fuori.join(", ") + ".");
+      if (have && have.miss.length) info.push("Non trovo: " + have.miss.join(", ") + ".");
+      btn.push("<button type='button' class='small' data-pa='off'>Togli le proposte</button>");
+    } else info.push("Scrivi o detta cosa hai e tocca Proponi; senza niente propongo le ricette del piano. La proposta va nei pasti ancora vuoti e tiene conto di quello che hai già scritto.");
+    var hv = $("haveTxt").value.trim(), home = state.food.home;
+    if (hv && hv !== home) btn.push("<button type='button' class='small' data-pa='save'>Salva come lista In casa</button>");
+    if (home && hv !== home) btn.push("<button type='button' class='small' data-pa='home'>Usa la lista In casa</button>");
+    if (home) info.push("In casa: " + home + ".");
+  } else {
+    var wk = defaultMenuWeek();
+    info.push(menuWeek(wk) ? "Chiesta per la settimana dal " + dm(wk) + ": la trovi sotto, in Proposta della settimana, con la spesa." : "Una ricetta del piano per ogni pasto della settimana dal " + dm(wk) + ", con le regole del piano e la spesa. Nei giorni in cui scrivi tu, conta quello che scrivi.");
+  }
+  $("propInfo").innerHTML = info.map(function (t) { return esc(t); }).join(" ") + (btn.length ? "<span class='row' style='margin-top:6px'>" + btn.join("") + "</span>" : "");
+}
+
+/* ---------- Domani ---------- */
 function renderFoodTomorrow() {
-  var k = addDays(cur, 1), dow = parseKey(k).getDay(), plan = menuDay(k), tot = zeroM(), h = "", prep = [], out = false;
-  $("foodTomTitle").textContent = (cur === todayKey ? "Domani, " : "") + DOW_LONG[dow] + " " + dm(k);
+  var k = addDays(cur, 1), dow = parseKey(k).getDay(), log = day(k).cibo || {}, DP = dayProposals(k), N = DP.N, h = "", prep = [], tot = zeroM(), any = false, out = false;
+  $("foodTomTitle").textContent = (cur === todayKey ? "Domani, " : "Il giorno dopo, ") + DOW_LONG[dow] + " " + dm(k);
   $("foodTomPlan").textContent = PLAN_SHORT[dow];
-  h += "<div>";
   SLOTS.forEach(function (s) {
-    var id = plan[s.k], M = MEALS[id];
-    if (!M) { h += "<div class='meal'><div class='mh'><strong>" + s.t + "</strong></div><div class='small muted'>Niente. " + (NO_DINNER[dow] && s.k === "cen" ? NO_DINNER[dow] : "") + "</div></div>"; return; }
-    var m = mealMacro(id); addM(tot, m);
-    if (M.out) out = true;
-    if (M.prep) prep.push(fillSeason(M.prep, k));
-    h += "<div class='meal'><div class='mh'><strong>" + s.h + " · " + s.t + (M.w ? " · " + M.w : "") + "</strong><span class='macro'>" + mShort(m) + "</span></div><div><strong>" + esc(M.n) + "</strong></div>" + itemsHtml(M, k) + "</div>";
+    var L = log[s.k], st = mealSt(L), items = slotItems(log, s.k);
+    if (st === "no") { h += "<div class='meal'><div class='mh'><strong>" + s.t + "</strong></div><div class='small muted'>Saltato</div></div>"; return; }
+    if (st) {
+      any = true; addM(tot, L.m);
+      var M = L.src && MEALS[L.src] ? MEALS[L.src] : null; if (M && M.prep) prep.push(fillSeason(M.prep, k)); if (M && M.out) out = true;
+      h += "<div class='meal'><div class='mh'><strong>" + s.h + " · " + s.t + "</strong><span class='macro'>" + mShort(L.m) + "</span></div><div class='small'>" + (st === "prev" ? "Previsto: " : "Mangiato: ") + esc(items.map(itemLine).join(", ")) + "</div></div>";
+      return;
+    }
+    if (!N.need[s.k]) { h += "<div class='meal'><div class='mh'><strong>" + s.t + "</strong></div><div class='small muted'>Niente. " + (NO_DINNER[dow] && s.k === "cen" ? esc(NO_DINNER[dow]) : "") + "</div></div>"; return; }
+    var pr = DP.p[s.k];
+    if (pr) {
+      any = true; addM(tot, pr.m);
+      var R = pr.id ? MEALS[pr.id] : null; if (R && R.prep) prep.push(fillSeason(R.prep, k)); if (R && R.out) out = true;
+      h += "<div class='meal'><div class='mh'><strong>" + s.h + " · " + s.t + "</strong><span class='macro'>" + mShort(pr.m) + "</span></div><div><strong>Proposta: " + esc(pr.n) + "</strong></div><ul>" + pr.lines.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>";
+    } else h += "<div class='meal'><div class='mh'><strong>" + s.t + "</strong><span class='macro'>servono " + mShort(N.need[s.k]) + "</span></div><div class='small muted'>Ancora niente.</div></div>";
   });
-  h += "</div><p class='small'>In tutto: " + mLong(tot) + "</p>";
+  if (any) h += "<p class='small'>In tutto: " + mLong(tot) + "</p>";
   if (out) prep.push("Metti 40 g di frutta secca nello zaino per il pranzo fuori.");
-  if (dow === 4) prep.push("Domani, prima del reformer (30 minuti): uova sode, foglie lavate e verdure per venerdì–domenica, e la spesa del fresco (la trovi in Spesa).");
+  if (dow === 4) prep.push("Domani, prima del reformer (30 minuti): uova sode, foglie lavate e verdure per venerdì–domenica, e la spesa del fresco.");
   if (prep.length) h += "<div class='advice'><strong>" + (cur === todayKey ? "Stasera" : "La sera prima") + "</strong><ul>" + prep.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>";
-  if (dow === 0 || dow === 1) {
+  if ((dow === 0 || dow === 1) && menuWeek(weekOf(dow === 0 ? addDays(k, 1) : k))) {
     var wk = weekOf(dow === 0 ? addDays(k, 1) : k);
     h += "<div class='advice'><strong>" + (dow === 0 ? "Domenica pomeriggio" : "Se non l'hai ancora fatta") + ": la preparazione della settimana, circa 2 ore</strong><ol>" +
       sundayPrep(wk).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol></div>";
   }
+  h += "<div class='row'>" + (state.food.prop[k] ? "" : "<button type='button' class='small' data-tom='prop'>Proponi domani</button>") + "<button type='button' class='small' data-tom='go'>Scrivi cosa mangerai</button></div>";
   $("foodTomorrow").innerHTML = h;
 }
 
@@ -359,6 +629,8 @@ function renderMenu() {
   var wk = menuSel, W = menuWeek(wk), h = "", sum = zeroM(), az = 0, thisWk = weekOf(todayKey);
   Array.prototype.forEach.call($("menuWeekSel").children, function (b) { b.className = addDays(thisWk, 7 * Number(b.dataset.w)) === wk ? "on" : ""; });
   $("menuRange").textContent = "Dal " + dm(wk) + " al " + dmy(addDays(wk, 6));
+  $("btnReroll").classList.toggle("hidden", !W); $("btnWeekOff").classList.toggle("hidden", !W); $("btnWeekAsk").classList.toggle("hidden", !!W);
+  if (!W) { $("menuBox").innerHTML = "<p class='small muted'>Nessuna proposta per questa settimana: i pasti li decidi giorno per giorno. Se la chiedi, per ogni pasto c'è una ricetta del piano, con la spesa.</p>"; $("menuInfo").textContent = ""; return; }
   W.d.forEach(function (x, i) {
     var k = addDays(wk, i), dow = parseKey(k).getDay(), m = dayPlanMacro(k);
     addM(sum, m);
@@ -382,9 +654,10 @@ function renderMenu() {
 }
 
 function renderShop() {
-  var wk = menuSel, chk = state.food.shop[wk] || {}, h = "", S = seasonOf(addDays(wk, 3));
-  $("shopRange").textContent = "Per il menu dal " + dm(wk) + " al " + dmy(addDays(wk, 6)) + ". Dei pranzi al ristorante conta solo la frutta secca da portare.";
-  shopGroups(wk).forEach(function (g) {
+  var wk = menuSel, chk = state.food.shop[wk] || {}, h = "", S = seasonOf(addDays(wk, 3)), W = menuWeek(wk);
+  $("shopRange").textContent = W ? "Per la proposta dal " + dm(wk) + " al " + dmy(addDays(wk, 6)) + ". Dei pranzi al ristorante conta solo la frutta secca da portare." : "La lista si calcola dalla proposta della settimana: chiedila qui sopra. Intanto, quello che serve sempre e la verdura di stagione.";
+  $("btnShopCopy").classList.toggle("hidden", !W);
+  if (W) shopGroups(wk).forEach(function (g) {
     var keys = Object.keys(g.items); if (!keys.length) return;
     h += "<h4>" + g.t + "</h4>";
     CATS.forEach(function (cat, ci) {
@@ -434,7 +707,8 @@ function renderFoods() {
 
 
 function orderFood() { $("cardDomani").style.order = cur === todayKey && new Date().getHours() >= 16 ? "0" : "2"; }
-function renderFoodAll() { renderFoods(); renderFoodToday(); renderFoodTomorrow(); renderDb(); renderMenu(); renderShop(); orderFood(); }
+function renderFoodAll() { renderFoods(); renderProp(); renderFoodToday(); renderFoodTomorrow(); renderDb(); renderMenu(); renderShop(); orderFood(); }
+function renderDay() { renderProp(); renderFoodToday(); renderFoodTomorrow(); }
 
 function tidyCibo(k) {
   var d = state.days[k]; if (!d || !d.cibo) return;
@@ -453,61 +727,77 @@ function addSay(slot) {
   parseMeal(txt).forEach(function (r) {
     if (!r.ok) { miss.push({ t: r.t }); return; }
     var it = mkItem(r.key, r.q, r.t); if (!it) return;
-    items.push(it); added.push(fmt(it.q, 0) + " g " + it.n.toLowerCase()); if (r.est) est = true;
+    items = mergeItems(items, [it]); added.push(fmt(it.q, 0) + " g " + it.n.toLowerCase()); if (r.est) est = true;
   });
   pend[slot] = (pend[slot] || []).concat(miss);
   if (added.length) setSlotItems(slot, items);
-  renderFoodToday();
+  renderDay();
   toast(added.length ? "Aggiunti: " + added.join(", ") + (est ? ". Porzione stimata: controlla i grammi" : "") : "Non trovo questi alimenti");
 }
 $("foodToday").addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
   var log = day(cur).cibo || {}, slot, i, items;
+  // Mangiato, previsto o saltato; toccando di nuovo "Saltato" il pasto torna vuoto.
   if (b.dataset.st) {
     slot = b.parentNode.dataset.slot;
-    var st = b.dataset.st, c = day(cur, true), plan = menuDay(cur)[slot];
-    c.cibo = c.cibo || {};
-    var L = c.cibo[slot];
-    if (L && L.st === st) delete c.cibo[slot];
-    else if (st === "ok") c.cibo[slot] = { st: "ok", id: plan, m: snap(mealMacro(plan)) };
-    else if (st === "alt") { items = itemsFromMeal(plan); c.cibo[slot] = { st: "alt", items: items, m: sumItems(items) }; }
-    else c.cibo[slot] = { st: st };
-    var opened = st === "alt" && c.cibo[slot];
-    tidyCibo(cur); save(); renderFoodToday();
-    if (opened) toast(plan ? "Correggi i grammi, togli e aggiungi" : "Scrivi cosa hai mangiato");
-    return;
+    var st = b.dataset.st, c = day(cur, true), L, s0;
+    c.cibo = c.cibo || {}; L = c.cibo[slot]; s0 = mealSt(L);
+    if (st === "no") { if (s0 === "no") delete c.cibo[slot]; else c.cibo[slot] = { st: "no" }; tidyCibo(cur); save(); renderDay(); return; }
+    items = slotItems(log, slot);
+    if (items) setSlotItems(slot, items, st);
+    renderDay(); return;
+  }
+  // La proposta di un pasto: la usi come previsto, la segni come mangiata, o ne chiedi un'altra.
+  if (b.dataset.puse || b.dataset.pate) {
+    slot = b.dataset.puse || b.dataset.pate;
+    var pr = dayProposals(cur).p[slot];
+    if (pr) { setSlotItems(slot, pr.items.map(function (x) { return mkItem(x.k, x.q); }).filter(Boolean), b.dataset.pate ? "fatto" : "prev", pr.id); toast(b.dataset.pate ? "Segnato come mangiato" : "Previsto: correggi i grammi se serve"); }
+    renderDay(); return;
+  }
+  if (b.dataset.pnext) {
+    var P = state.food.prop[cur] = state.food.prop[cur] || {};
+    P.seed = P.seed || {}; P.seed[b.dataset.pnext] = (P.seed[b.dataset.pnext] || 0) + 1;
+    save(); renderDay(); return;
   }
   if (b.dataset.sayb) { addSay(b.dataset.sayb); return; }
   if (b.classList.contains("ix")) {
     slot = b.dataset.slot; i = Number(b.dataset.i); items = (slotItems(log, slot) || []).slice();
-    items.splice(i, 1); setSlotItems(slot, items); renderFoodToday(); return;
+    items.splice(i, 1); setSlotItems(slot, items); renderDay(); return;
   }
-  if (b.dataset.pdel) { pend[b.dataset.pdel].splice(Number(b.dataset.j), 1); renderFoodToday(); return; }
+  if (b.dataset.pdel) { pend[b.dataset.pdel].splice(Number(b.dataset.j), 1); renderDay(); return; }
   if (b.dataset.pnew) {
     var u = pend[b.dataset.pnew].splice(Number(b.dataset.j), 1)[0];
-    $("fName").value = parseChunk(u.t).q || u.t; renderFoodToday();
+    $("fName").value = parseChunk(u.t).q || u.t; renderDay();
     $("cardFoods").scrollIntoView({ block: "start" }); toast("Scrivi i valori per 100 g e salva, poi aggiungilo al pasto");
   }
+});
+// Per completare: le aggiunte vanno nel primo pasto ancora da mangiare, o fuori pasto.
+$("foodTotals").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b || !b.dataset.addto) return;
+  var N = slotNeeds(cur), slot = b.dataset.addto, add = gapFill(roomFor(cur, slot, N.gap), haveOf(cur), cur === todayKey && new Date().getHours() >= 14);
+  if (!add.items.length) return;
+  setSlotItems(slot, mergeItems(slotItems(day(cur).cibo || {}, slot) || [], add.items));
+  renderDay(); toast("Aggiunti: " + add.items.map(itemLine).join(", "));
 });
 $("foodToday").addEventListener("keydown", function (e) {
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.say) { e.preventDefault(); addSay(e.target.dataset.say); }
 });
 $("foodToday").addEventListener("change", function (e) {
   var s = e.target, log = day(cur).cibo || {}, items;
-  if (s.classList.contains("altsel")) { if (s.value) { setSlotItems(s.dataset.slot, itemsFromMeal(s.value)); renderFoodToday(); } return; }
+  if (s.classList.contains("altsel")) { if (s.value) { setSlotItems(s.dataset.slot, itemsFromMeal(s.value)); renderDay(); } return; }
   if (s.dataset.isel) {
     items = (slotItems(log, s.dataset.isel) || []).slice();
     var old = items[Number(s.dataset.i)], it = mkItem(s.value, old.q, old.t);
     if (it) { items[Number(s.dataset.i)] = it; setSlotItems(s.dataset.isel, items); }
-    renderFoodToday(); return;
+    renderDay(); return;
   }
   if (s.classList.contains("iq")) {
     var q = num(s.value), slot = s.dataset.slot, i = Number(s.dataset.i);
     items = (slotItems(log, slot) || []).slice();
-    if (q === null || q <= 0 || q > 3000) { toast("Scrivi i grammi"); renderFoodToday(); return; }
+    if (q === null || q <= 0 || q > 3000) { toast("Scrivi i grammi"); renderDay(); return; }
     var x = items[i], F = x.k ? foodInfo(x.k) : null;
     items[i] = F ? mkItem(x.k, q, x.t) : { n: x.n, q: q, m: snap(scaleM({ p: x.m.p / x.q * 100, g: x.m.g / x.q * 100, c: x.m.c / x.q * 100, k: x.m.k / x.q * 100 }, q)) };
-    setSlotItems(slot, items); renderFoodToday();
+    setSlotItems(slot, items); renderDay();
   }
 });
 $("dbQ").addEventListener("input", function () { if (this.value.trim()) dbGroup = null; renderDb(); });
@@ -524,6 +814,7 @@ $("menuBox").addEventListener("change", function (e) {
 });
 $("btnReroll").addEventListener("click", function () {
   var b = this, wk = menuSel, old = menuWeek(wk);
+  if (!old) return;
   if (old.edited && !b.classList.contains("armed")) {
     b.classList.add("armed"); b.textContent = "Perdi i cambi fatti a mano: tocca di nuovo";
     setTimeout(function () { b.classList.remove("armed"); b.textContent = "Nuova proposta"; }, 4000);
@@ -539,7 +830,7 @@ $("btnReroll").addEventListener("click", function () {
     for (var i = 0; i < kept; i++) nw.d[i] = old.d[i];
     if (weekOk(nw.d)) break;
   }
-  state.food.menu[wk] = nw; save(); renderFoodAll(); toast(kept ? "Nuova proposta da " + DOW_LONG[parseKey(addDays(wk, kept)).getDay()] : "Nuova proposta");
+  nw.req = 1; state.food.menu[wk] = nw; save(); renderFoodAll(); toast(kept ? "Nuova proposta da " + DOW_LONG[parseKey(addDays(wk, kept)).getDay()] : "Nuova proposta");
 });
 $("shopBox").addEventListener("change", function (e) {
   var c = e.target; if (!c.dataset.id) return;
@@ -576,10 +867,58 @@ $("foodsList").addEventListener("click", function (e) {
 });
 
 
+/* ---------- Eventi: la proposta ---------- */
+// Giornata: le proposte nei pasti vuoti del giorno, con quello che hai (o le ricette del piano). Settimana: una ricetta per ogni pasto, con la spesa.
+$("propMode").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; propMode = b.dataset.m; renderProp(); });
+$("haveTxt").addEventListener("input", renderProp);
+$("haveTxt").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("btnProp").click(); } });
+$("btnProp").addEventListener("click", function () {
+  if (propMode === "s") {
+    var wk = defaultMenuWeek(), had = !!menuWeek(wk);
+    if (!had) requestWeek(wk);
+    menuSel = wk; renderFoodAll(); $("cardMenu").scrollIntoView({ block: "start" });
+    toast(had ? "La proposta della settimana c'è già: qui puoi cambiarla" : "Proposta della settimana pronta, con la spesa");
+    return;
+  }
+  var t = $("haveTxt").value.trim(), P = state.food.prop[cur] = { seed: {} };
+  if (t) P.have = t;
+  save(); renderDay();
+  var open = slotNeeds(cur).open.length;
+  toast(open ? "Proposte nei pasti vuoti" : "I pasti sono già tutti scritti: guarda Per completare");
+});
+$("propInfo").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.pa === "off") { delete state.food.prop[cur]; save(); renderDay(); }
+  else if (b.dataset.pa === "save") { state.food.home = $("haveTxt").value.trim(); save(); renderProp(); toast("Lista In casa salvata"); }
+  else if (b.dataset.pa === "home") { $("haveTxt").value = state.food.home || ""; renderProp(); }
+});
+$("btnWeekAsk").addEventListener("click", function () { requestWeek(menuSel); renderFoodAll(); toast("Proposta della settimana pronta, con la spesa"); });
+$("btnWeekOff").addEventListener("click", function () {
+  var b = this;
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tocca di nuovo per toglierla"; setTimeout(function () { b.classList.remove("armed"); b.textContent = "Togli la proposta"; }, 3000); return; }
+  b.classList.remove("armed"); b.textContent = "Togli la proposta";
+  delete state.food.menu[menuSel]; delete state.food.shop[menuSel]; save(); renderFoodAll();
+});
+$("foodTomorrow").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  var k = addDays(cur, 1);
+  if (b.dataset.tom === "prop") { var t = $("haveTxt").value.trim(); state.food.prop[k] = { seed: {} }; if (t) state.food.prop[k].have = t; save(); renderFoodTomorrow(); toast("Proposta per domani"); }
+  else if (b.dataset.tom === "go") { cur = k; renderAll(); window.scrollTo(0, 0); }
+});
+
 /* ---------- Avvio ---------- */
-function renderAll() { renderDateNav(false); renderFoodAll(); }
+// Si può andare avanti fino a una settimana, per scrivere quello che mangerai.
+function renderAll() {
+  renderDateNav(true);
+  $("nextDay").disabled = cur >= addDays(todayKey, 7);
+  var P = state.food.prop[cur];
+  $("haveTxt").value = P && P.have ? P.have : "";
+  renderFoodAll();
+}
+// Le proposte dei giorni passati da più di due settimane non servono più.
+Object.keys(state.food.prop).forEach(function (k) { if (k < addDays(todayKey, -14)) delete state.food.prop[k]; });
 $("prevDay").addEventListener("click", function () { cur = addDays(cur, -1); renderAll(); });
-$("nextDay").addEventListener("click", function () { if (cur < todayKey) { cur = addDays(cur, 1); renderAll(); } });
+$("nextDay").addEventListener("click", function () { if (cur < addDays(todayKey, 7)) { cur = addDays(cur, 1); renderAll(); } });
 initNav();
 renderAll();
 onRefresh = function () { menuSel = null; foodIndex = null; renderAll(); };

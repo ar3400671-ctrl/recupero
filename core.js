@@ -192,7 +192,7 @@ function weekStats(k) {
 function foodLine(keys, pre) {
   var f = foodStats(keys);
   if (!f.n) return "";
-  return pre + f.n + (f.n === 1 ? " giorno segnato" : " giorni segnati") + ": media " + mLong(f.avg) + "; pasti come da piano " + f.st.ok + ", diversi " + f.st.alt + ", saltati " + f.st.no + ".";
+  return pre + f.n + (f.n === 1 ? " giorno segnato" : " giorni segnati") + ": media " + mLong(f.avg) + "; pasti mangiati " + f.st.fatto + ", previsti " + f.st.prev + ", saltati " + f.st.no + ".";
 }
 
 /* ---------- Allenamento ---------- */
@@ -500,7 +500,9 @@ function target(k) { var dow = parseKey(k).getDay(); return dow === 4 || dow ===
 function mealLabel(id) { var M = MEALS[id]; return M ? M.n + (M.w ? " (" + M.w.toLowerCase() + ")" : "") : ""; }
 
 /* ---------- Cibo: il menu della settimana ---------- */
-function initFood() { var f = state.food = state.food || {}; f.menu = f.menu || {}; f.foods = f.foods || []; f.shop = f.shop || {}; }
+// menu: le proposte della settimana chieste da te (req). prop: le proposte chieste per un giorno ({ have, seed }).
+// home: la lista "In casa", se la salvi.
+function initFood() { var f = state.food = state.food || {}; f.menu = f.menu || {}; f.foods = f.foods || []; f.shop = f.shop || {}; f.prop = f.prop || {}; }
 function weekOf(k) { return addDays(k, -((parseKey(k).getDay() + 6) % 7)); }
 function weekIndex(wk) { var p = wk.split("-").map(Number); return Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(2026, 0, 5)) / 6048e5); }
 function rngFrom(str) {
@@ -544,40 +546,38 @@ function weekOk(d) {
   }
   return true;
 }
-function menuWeek(wk) {
-  var m = state.food.menu;
-  if (!m[wk]) { m[wk] = generateWeek(wk, 0); save(); }
-  return m[wk];
-}
-function menuDay(k) { return menuWeek(weekOf(k)).d[(parseKey(k).getDay() + 6) % 7]; }
-function dayPlanMacro(k) { var x = menuDay(k), m = zeroM(); SLOTS.forEach(function (s) { addM(m, mealMacro(x[s.k])); }); return m; }
+// Niente menu fisso: la proposta della settimana c'è solo se l'hai chiesta (req). I menu fatti da soli prima non contano.
+function menuWeek(wk) { var m = state.food.menu[wk]; return m && m.req ? m : null; }
+function requestWeek(wk, n) { var w = generateWeek(wk, n || 0); w.req = 1; state.food.menu[wk] = w; save(); return w; }
+function menuDay(k) { var W = menuWeek(weekOf(k)); return W ? W.d[(parseKey(k).getDay() + 6) % 7] : null; }
+function dayPlanMacro(k) { var x = menuDay(k), m = zeroM(); if (x) SLOTS.forEach(function (s) { addM(m, mealMacro(x[s.k])); }); return m; }
 
-/* ---------- Cibo: cosa hai mangiato ---------- */
+/* ---------- Cibo: cosa hai mangiato e cosa mangerai ---------- */
+// Un pasto: st "fatto" (mangiato), "prev" (lo mangerai) o "no" (saltato), con gli alimenti e le macro (m).
+// Prima c'erano "ok" (come da menu) e "alt" (diverso): contano come mangiati.
+function mealSt(L) { return !L ? "" : L.st === "ok" || L.st === "alt" ? "fatto" : L.st; }
 function dayFood(k) {
-  var plan = menuDay(k), log = day(k).cibo || {}, eaten = zeroM(), proj = zeroM(), r = { ok: 0, alt: 0, no: 0, planned: 0, marked: 0 };
+  var log = day(k).cibo || {}, eaten = zeroM(), plan = zeroM(), r = { fatto: 0, prev: 0, no: 0 };
   SLOTS.forEach(function (s) {
-    var id = plan[s.k], L = log[s.k];
-    if (id) r.planned++;
-    if (L) { r.marked++; r[L.st]++; addM(eaten, L.m); }
-    else if (id) addM(proj, mealMacro(id));
+    var L = log[s.k], st = mealSt(L); if (!st) return;
+    r[st]++;
+    if (st === "fatto") addM(eaten, L.m); else if (st === "prev") addM(plan, L.m);
   });
   (log.x || []).forEach(function (x) { addM(eaten, x.m); });
-  addM(proj, eaten);
-  r.eaten = eaten; r.proj = proj;
+  r.eaten = eaten; r.plan = plan; r.proj = addM(addM(zeroM(), eaten), plan);
   return r;
 }
 function foodStats(keys) {
-  var n = 0, sum = zeroM(), st = { ok: 0, alt: 0, no: 0 };
-  keys.forEach(function (k) { if (!day(k).cibo) return; var f = dayFood(k); n++; addM(sum, f.proj); st.ok += f.ok; st.alt += f.alt; st.no += f.no; });
+  var n = 0, sum = zeroM(), st = { fatto: 0, prev: 0, no: 0 };
+  keys.forEach(function (k) { if (!day(k).cibo) return; var f = dayFood(k); n++; addM(sum, f.proj); st.fatto += f.fatto; st.prev += f.prev; st.no += f.no; });
   return { n: n, avg: n ? { p: sum.p / n, g: sum.g / n, c: sum.c / n, k: sum.k / n } : null, st: st };
 }
 function slotText(k, s) {
-  var L = (day(k).cibo || {})[s.k];
-  if (!L) return "";
-  if (L.st === "ok") return MEALS[L.id] ? MEALS[L.id].n : "come da piano";
-  if (L.st === "no") return "saltato";
-  if (L.items) return "diverso: " + L.items.map(function (x) { return x.n + " " + fmt(x.q, 0) + " g"; }).join(", ");
-  return "diverso" + (L.id && MEALS[L.id] ? ": " + MEALS[L.id].n : "");
+  var L = (day(k).cibo || {})[s.k], st = mealSt(L);
+  if (!st) return "";
+  if (st === "no") return "saltato";
+  if (L.items) return (st === "prev" ? "previsto: " : "") + L.items.map(function (x) { return x.n + " " + fmt(x.q, 0) + " g"; }).join(", ");
+  return MEALS[L.id] ? MEALS[L.id].n : "mangiato";
 }
 function extrasText(k) { return ((day(k).cibo || {}).x || []).map(function (x) { return fmt(x.q, 0) + " g " + x.n; }).join(", "); }
 

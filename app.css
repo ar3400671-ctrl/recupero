@@ -270,3 +270,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .dbr { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); }
 .dbr .macro { white-space: normal; }
 #cardDb input, #cardDb select { width: 100%; }
+
+/* Cibo: la proposta e la giornata */
+.propbox { background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.propbox .say { margin-top: 0; grid-template-columns: 1fr; }
+.propbox .chips button { min-height: 34px; font-size: 14px; }
+.prop { border: 1px dashed var(--accent); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.prop ul { margin: 2px 0 0; }
+.bar.two { display: flex; }
+.bar.two > i { flex: none; }
+.bar.two > i.pl { opacity: 0.35; }
