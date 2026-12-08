@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="app.css?v=12">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -123,6 +123,11 @@
     <div id="chartLoad"></div>
     <p class="small" id="loadInfo"></p>
   </div>
+  <div class="card">
+    <h3>Tendenze delle notti</h3>
+    <p class="small muted">Ultimi 90 giorni, notti a gruppi. Una riga compare con almeno 5 notti per parte. In grassetto le differenze chiare, più grandi di quelle che capitano per caso.</p>
+    <div id="trends"></div>
+  </div>
 </section>
 
 <!-- SETTIMANA -->
@@ -213,6 +218,13 @@
       <p>Cosa ricavi: i minuti di ogni fase, dopo quanto arrivano il primo sonno profondo e il primo REM, i cicli (i periodi di REM di almeno 5 minuti: un ciclo dura circa 90 minuti e finisce col REM) e i risvegli. Di solito il profondo sta quasi tutto nella prima metà della notte e il REM nella seconda. Poi la Body Battery quando ti addormenti e l'ora in cui arriva a 100, o il massimo che raggiunge. Tocca il grafico per leggere un tratto. Le fasi misurate al polso sono stime, e Garmin a volte le ricalcola dopo la sincronizzazione: guardale come tendenza nelle settimane, nel grafico Fasi del sonno in Andamento. Negli studi indipendenti gli orologi Garmin riconoscono bene quando dormi, ma sbagliano spesso la fase e perdono molti risvegli. Per dire se hai recuperato contano di più le ore e la regolarità, il tuo voto «Dormito», HRV e FC del mattino: per questo le fasi non entrano nel semaforo.</p>
       <p>Sogni: da 1 (nessuno ricordato) a 5 (tanti e vividi). Il sonno lavora sulla memoria, ma ricordare i sogni dipende soprattutto da quanto ti svegli durante o subito dopo: chi ne ricorda tanti passa in media più tempo sveglio nella notte. Per questo non entra nel semaforo; con il tempo puoi confrontarlo con il tuo sonno.</p>
       <p>Passi: la mattina scrivi il totale di ieri da Garmin. Va sul giorno di ieri, nel grafico e nella media della settimana; non entra nel semaforo.</p>
+    </details>
+    <details>
+      <summary>Le tendenze delle notti</summary>
+      <p>In Andamento, «Tendenze delle notti» confronta le notti degli ultimi 90 giorni a gruppi: dopo i giorni di gambe e le altre; con alcol o cena tardi scritti nella nota e senza; con tanti sogni (4–5) e con pochi (1–2). Si aggiorna da sola.</p>
+      <p>La notte conta sul giorno in cui ti svegli: le gambe sono quelle della sera prima, la nota è quella del mattino dopo. Alcol e cena tardi scrivili quindi la mattina, nella nota del giorno in cui ti svegli.</p>
+      <p>Per ogni gruppo vedi le medie di ore dormite, profondo, REM, risvegli, Body Battery a letto, quanti punti l'ora ricarica fino a 100, HRV, FC a riposo e voto Dormito. Una riga compare con almeno 5 notti per parte. È in grassetto, e scritta sotto il titolo, solo se la differenza è chiara: almeno 2,5 volte quella che può capitare per caso, data la variazione tra le tue notti. Con poche notti quasi niente risulta chiaro, ed è giusto così: fasi e risvegli al polso cambiano molto da una notte all'altra.</p>
+      <p>Una differenza chiara non dice la causa. Se le sere di gambe sono anche quelle con la cena tardi, le due cose si confondono: per separarle serve un'analisi del backup.</p>
     </details>
     <details>
       <summary>La misura con la fascia</summary>
@@ -548,10 +560,77 @@ function renderCharts() {
   chart($("chartSteps"), { keys: keys, label: "Passi del giorno", bars: true, zero: true, series: [{ data: keys.map(function (k) { return day(k).steps || null; }), color: "--accent" }] });
   chart($("chartWell"), { keys: keys, label: "Come stai, totale da 4 a 20", series: [{ data: keys.map(function (k) { return wellSum(day(k)); }), color: "--accent", dots: true }] });
   chart($("chartLoad"), { keys: keys, label: "Carico giornaliero", bars: true, zero: true, series: [{ data: keys.map(function (k) { return dayLoad(day(k)) || null; }), color: "--accent" }] });
+  renderTrends();
   var w = weekStats(cur);
   $("loadInfo").textContent = "Ultimi 7 giorni: " + fmt(w.load, 0) + (w.prevLoad ? " (7 giorni prima " + fmt(w.prevLoad, 0) + ", " + (w.load >= w.prevLoad ? "+" : "") + fmt((w.load - w.prevLoad) / w.prevLoad * 100, 0) + "%)" : "") + " · contatti di pliometria " + w.cont + ".";
 }
 
+
+/* ---------- Tendenze delle notti ---------- */
+// Ogni notte sta sul giorno del risveglio: le sedute che contano sono quelle del giorno prima, la nota è quella del mattino dopo.
+function bbRate(d, st) {
+  if (!st || !st.bb || !st.dur) return null;
+  var full = st.bb.full != null, at = full ? st.bb.full : st.bb.maxAt, h = at * st.dur / 60;
+  return h >= 0.5 ? ((full ? 100 : st.bb.max) - st.bb.start) / h : null;
+}
+var TREND_M = [
+  { t: "Ore dormite", get: function (d) { return d.sleep; }, show: fmtSleep, dif: function (a, b) { return fmtShift(Math.abs(a - b) * 60); } },
+  { t: "Profondo", get: function (d, st) { return st && st.min ? st.min.P : null; }, show: fmtShift, dif: function (a, b) { return fmtShift(Math.abs(a - b)); } },
+  { t: "REM", get: function (d, st) { return st && st.min ? st.min.R : null; }, show: fmtShift, dif: function (a, b) { return fmtShift(Math.abs(a - b)); } },
+  { t: "Risvegli", get: function (d, st) { return st ? st.wakes : null; }, show: function (v) { return fmt(v, 1); }, dif: function (a, b) { return fmt(Math.abs(a - b), 1); } },
+  { t: "BB a letto", get: function (d, st) { return st && st.bb ? st.bb.start : null; }, show: function (v) { return fmt(v, 0); }, dif: function (a, b) { return fmt(Math.abs(a - b), 0) + " punti"; } },
+  { t: "BB, ricarica/ora", get: bbRate, show: function (v) { return fmt(v, 1); }, dif: function (a, b) { return fmt(Math.abs(a - b), 1) + " punti l'ora"; } },
+  { t: "HRV", get: function (d) { return d.hrv ? d.hrv.ln : null; }, show: function (v) { return fmt(Math.exp(v), 0) + " ms"; }, dif: function (a, b) { return fmt(Math.abs(Math.exp(a) - Math.exp(b)), 0) + " ms"; } },
+  { t: "FC a riposo", get: function (d) { return d.rhr; }, show: function (v) { return fmt(v, 1); }, dif: function (a, b) { return fmt(Math.abs(a - b), 1) + " battiti"; } },
+  { t: "Dormito", get: function (d) { return d.well ? d.well.sl : null; }, show: function (v) { return fmt(v, 1); }, dif: function (a, b) { return fmt(Math.abs(a - b), 1); } }
+];
+var TREND_C = [
+  { t: "Dopo i giorni di gambe", a: "gambe", b: "altre", na: "dopo le gambe", nb: "altre", side: function (k) { return (day(addDays(k, -1)).sessions || []).some(function (s) { return /^Lower/.test(s.type); }) ? "a" : "b"; } },
+  { t: "Alcol, dalla nota del mattino", a: "alcol", b: "senza", na: "con alcol", nb: "senza", side: function (k) { return /alcol|vino|birr|spritz|cocktail|aperitiv|grappa|drink/i.test(day(k).note || "") ? "a" : "b"; } },
+  { t: "Cena tardi, dalla nota del mattino", a: "tardi", b: "senza", na: "con cena tardi", nb: "senza", side: function (k) { return /cena tardi|cenato tardi|mangiato tardi/i.test(day(k).note || "") ? "a" : "b"; } },
+  { t: "Sogni ricordati", a: "4–5", b: "1–2", na: "con sogni 4–5", nb: "con sogni 1–2", side: function (k) { var v = day(k).dream; return v == null ? null : v >= 4 ? "a" : v <= 2 ? "b" : null; } }
+];
+// Chiara: la differenza tra le medie è almeno 2,5 volte il suo errore (deviazione standard comune). Sono tanti confronti insieme:
+// con la soglia solita di 2 ogni tanto ne uscirebbe uno chiaro per caso.
+function compareGroups(A, B) {
+  if (A.length < 5 || B.length < 5) return null;
+  var ma = mean(A), mb = mean(B), sa = sd(A), sb = sd(B);
+  var sp = Math.sqrt(((A.length - 1) * sa * sa + (B.length - 1) * sb * sb) / (A.length + B.length - 2)), se = sp * Math.sqrt(1 / A.length + 1 / B.length);
+  return { ma: ma, mb: mb, na: A.length, nb: B.length, clear: se > 0 ? Math.abs(ma - mb) / se >= 2.5 : ma !== mb };
+}
+var trendOpen = {};
+function renderTrends() {
+  var box = $("trends"), nights = lastKeys(cur, 90).map(function (k) { var d = day(k); return { k: k, d: d, st: nightStats(d) }; });
+  box.innerHTML = "";
+  TREND_C.forEach(function (c, ci) {
+    var side = nights.map(function (n) { return c.side(n.k); }), rows = [], clear = [], na = 0, nb = 0;
+    TREND_M.forEach(function (m) {
+      var A = [], B = [];
+      nights.forEach(function (n, i) { var v = m.get(n.d, n.st); if (side[i] && v != null && isFinite(v)) (side[i] === "a" ? A : B).push(v); });
+      na = Math.max(na, A.length); nb = Math.max(nb, B.length);
+      var r = compareGroups(A, B);
+      if (!r) return;
+      rows.push({ m: m, r: r });
+      if (r.clear) clear.push(m.t + " " + m.dif(r.ma, r.mb) + (r.ma > r.mb ? " in più" : " in meno"));
+    });
+    var det = document.createElement("details"), sum = document.createElement("summary"), st = document.createElement("span");
+    sum.textContent = c.t;
+    st.className = "tsum small muted";
+    st.textContent = !rows.length ? "Ancora poche notti: " + na + " " + c.na + " e " + nb + " " + c.nb + ", ne servono 5 per parte" : clear.length ? clear.join(" · ") : "Nessuna differenza chiara";
+    sum.appendChild(st); det.appendChild(sum);
+    if (rows.length) {
+      var tb = document.createElement("table"), h = "<thead><tr><th></th><th>" + c.a + "</th><th>" + c.b + "</th></tr></thead><tbody>";
+      rows.forEach(function (x) { h += "<tr" + (x.r.clear ? " class='clear'" : "") + "><td>" + x.m.t + "</td><td>" + x.m.show(x.r.ma) + " <small>(" + x.r.na + ")</small></td><td>" + x.m.show(x.r.mb) + " <small>(" + x.r.nb + ")</small></td></tr>"; });
+      tb.innerHTML = h + "</tbody>";
+      var wrap = document.createElement("div"); wrap.className = "tablewrap"; wrap.appendChild(tb); det.appendChild(wrap);
+      var p = document.createElement("p"); p.className = "small muted"; p.textContent = "Tra parentesi le notti di ogni media.";
+      det.appendChild(p);
+    }
+    det.open = !!trendOpen[ci];
+    det.addEventListener("toggle", function () { trendOpen[ci] = det.open; });
+    box.appendChild(det);
+  });
+}
 
 function renderWeek() {
   var w = weekStats(cur), t = $("weekTable");

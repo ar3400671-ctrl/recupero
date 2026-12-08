@@ -177,6 +177,11 @@ details.night .dgrid { padding: 4px 0 0; }
 #hypInfo { margin-top: 6px; line-height: 1.4; }
 #hypInfo li + li { margin-top: 3px; }
 .hyprow { margin-top: 10px; }
+#trends { margin-top: 4px; }
+#trends .tsum { display: block; font-weight: 400; margin-top: 2px; }
+#trends table { margin-top: 6px; }
+#trends tr.clear td { font-weight: 700; }
+#trends td small { color: var(--muted); font-size: 12px; font-weight: 400; }
 .dgrid .hnote { margin: -4px 0 10px; font-size: 14px; line-height: 1.45; }
 .hnote .tag { font-size: 13px; padding: 0 8px; margin-right: 2px; }
 .dgrid button.small { margin-left: auto; }
