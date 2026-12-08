@@ -93,7 +93,6 @@ function wellSum(d) {
   var s = 0; for (var i = 0; i < WELL.length; i++) { if (w[WELL[i].k] == null) return null; s += w[WELL[i].k]; }
   return s;
 }
-function cmjMean(d) { var a = (d.cmj || []).filter(function (x) { return x != null; }); return a.length ? mean(a) : null; }
 function dayLoad(d) { var s = 0; (d.sessions || []).forEach(function (x) { s += (x.min || 0) * (x.rpe || 0); }); return s; }
 function dayContacts(d) { var s = 0; (d.sessions || []).forEach(function (x) { s += x.cont || 0; }); return s; }
 
@@ -158,16 +157,7 @@ function plyo(k) {
     if (d.tend >= 3) out.push({ lvl: "bad", t: "Tendini a " + d.tend + ": riduci la pliometria" });
     else if (y.tend != null && d.tend > y.tend && d.tend >= 2) out.push({ lvl: "warn", t: "Tendini in salita: attenzione alla pliometria" });
   }
-  var c = cmjMean(d);
-  if (c !== null) {
-    var prev = [];
-    for (var i = 1; i <= 60 && prev.length < 6; i++) { var v = cmjMean(day(addDays(k, -i))); if (v !== null) prev.push(v); }
-    if (prev.length >= 2) {
-      var base = mean(prev), drop = (base - c) / base * 100;
-      if (drop > 5) out.push({ lvl: "bad", t: "Salto " + fmt(drop, 0) + "% sotto la media: dimezza i contatti" });
-    }
-  }
-  if (!out.length && (d.tend != null || c !== null)) out.push({ lvl: "ok", t: "Pliometria piena" });
+  if (!out.length && d.tend != null) out.push({ lvl: "ok", t: "Pliometria piena" });
   return out;
 }
 
@@ -185,8 +175,9 @@ function weekStats(k) {
   var sl = keys.map(function (kk) { return day(kk).sleep; }).filter(function (v) { return v != null; });
   var bb = keys.map(function (kk) { return day(kk).bb; }).filter(function (v) { return v != null; });
   var wl = keys.map(function (kk) { return wellSum(day(kk)); }).filter(function (v) { return v != null; });
+  var st = keys.map(function (kk) { return day(kk).steps; }).filter(function (v) { return v != null; });
   return { keys: keys, load: load, prevLoad: prevLoad, cont: cont, counts: counts,
-    hrv: hrv.length ? Math.exp(mean(hrv)) : null, rhr: mean(rhr), sleep: mean(sl), bb: mean(bb), well: mean(wl) };
+    hrv: hrv.length ? Math.exp(mean(hrv)) : null, rhr: mean(rhr), sleep: mean(sl), bb: mean(bb), well: mean(wl), steps: mean(st) };
 }
 
 function foodLine(keys, pre) {
@@ -201,7 +192,7 @@ function foodLine(keys, pre) {
 // nei lower spinta di gamba (ginocchio) e tirata d'anca. Le alternative proposte restano nello stesso gruppo (cat).
 var TSLOT = [{ k: "warm", t: "Riscald.", s: "pesato" }, { k: "push1", t: "Push-1", s: "3×12", kg: 1 }, { k: "pull1", t: "Pull-1", s: "3×12", kg: 1 },
   { k: "push2", t: "Push-2", s: "3×12", kg: 1 }, { k: "pull2", t: "Pull-2", s: "3×12", kg: 1 }, { k: "abs", t: "Abs", s: "3×12", kg: 1 },
-  { k: "spec", t: "Specific" }, { k: "mob", t: "Mobilità", s: "con pesi" }];
+  { k: "spec", t: "Specific" }, { k: "mob", t: "Mobilità", s: "a terra" }];
 // Per ogni seduta: il gruppo di ogni riga di TSLOT e la variante consigliata.
 // Upper A apre con la coppia orizzontale, Upper B con la verticale; la seconda coppia è sull'altro asse,
 // così spinta e tirata di ogni asse tornano due volte a settimana.
@@ -214,11 +205,14 @@ var GYM = {
     def: ["uw2", "lento_1b", "traz", "panca_man", "remc_1b", "rot_decl", "shrug_man", "um2"] },
   LA: { t: "Lower A", sub: "squat", up: 0, sess: "Lower A",
     cat: ["lwarm", "gin", "anca", "gin", "anca", "abs", "lspec", "lmob"],
-    def: ["lw1", "squat_bil", "thrust_mac1", "aff_ind", "legcurl_1g", "flat45", "ls1", "lm1"] },
+    def: ["lw1", "squat_bil", "thrust_mac1", "legext", "legcurl_1g", "flat45", "ls1", "lm1"] },
   LB: { t: "Lower B", sub: "stacco", up: 0, sess: "Lower B",
     cat: ["lwarm", "gin", "anca", "gin", "anca", "abs", "lspec", "lmob"],
     def: ["lw1", "bulgaro", "sgt_1g", "legext_1g", "kick_mac", "rot_landmine", "ls2", "lm2"] }
 };
+// Nei lower la seconda coppia è alle macchine, un muscolo per volta: stanca meno dei multiarticolari.
+// La pliometria viene subito dopo il riscaldamento, a gambe fresche: SLOT_LOW è l'ordine in cui si mostra.
+var SLOT_LOW = ["warm", "spec", "push1", "pull1", "push2", "pull2", "abs", "mob"];
 var AXIS = { hpush: "↔", hpull: "↔", vpush: "↕", vpull: "↕" };
 var TWEEK = { 1: { am: "4x4", pm: "UA" }, 2: { pm: "LA" }, 3: { pm: "UB" }, 4: { pm: "REF" }, 5: { pm: "LB" }, 6: { am: "CIRC" }, 0: {} };
 var TTAG = { UA: "UP A", UB: "UP B", LA: "LOW A", LB: "LOW B", REF: "REF" };
@@ -259,11 +253,14 @@ function recOf(gid, i) { var p = state.train.pick[gid + "." + TSLOT[i].k]; retur
 // Quella del giorno: la sostituzione del giorno se c'è, altrimenti la consigliata.
 function exOf(gid, i, k) { var o = (day(k).ex || {})[gid + "." + TSLOT[i].k]; return o && exOk(o, GYM[gid].cat[i]) ? o : recOf(gid, i); }
 // L'ultimo carico di ogni variante prima del giorno k: dai giorni della webapp e dal registro di ottobre.
+// Le serie fatte di un esercizio: quelle segnate in Allenamento, altrimenti le 3 della scheda. 0 = saltato.
+var SETS_PLAN = 3;
+function setsDone(d, id) { return d.sets && d.sets[id] != null ? d.sets[id] : SETS_PLAN; }
 function lastLoads(k) {
   var rows = EXLOG.filter(function (r) { return r[0] < k; }).map(function (r) { return { k: r[0], id: r[1], kg: r[2], r: r[3] }; });
   Object.keys(state.days).forEach(function (d) {
     var g = state.days[d].kg; if (d >= k || !g) return;
-    Object.keys(g).forEach(function (id) { rows.push({ k: d, id: id, kg: g[id] }); });
+    Object.keys(g).forEach(function (id) { var n = setsDone(state.days[d], id); if (n) rows.push({ k: d, id: id, kg: g[id], r: n + "×12" }); });
   });
   rows.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
   var out = {}; rows.forEach(function (r) { out[r.id] = r; });

@@ -8,12 +8,30 @@
 
 var EXCAT = {
   uwarm: "riscaldamento", hpush: "spinta orizzontale", hpull: "tirata orizzontale", vpush: "spinta verticale", vpull: "tirata verticale",
-  abs: "addominali", uspec: "scapole e trapezio", umob: "mobilità con pesi",
-  lwarm: "riscaldamento", gin: "spinta di gamba", anca: "tirata d'anca", lspec: "pliometria", lmob: "mobilità con pesi"
+  abs: "addominali", uspec: "scapole e trapezio", umob: "mobilità a terra, con pesi",
+  lwarm: "riscaldamento", gin: "spinta di gamba", anca: "tirata d'anca", lspec: "pliometria", lmob: "mobilità a terra, con pesi"
 };
 var EXU = {
   man: "per manubrio", bil: "bilanciere compreso", tot: "in tutto", pacco: "del pacco", dischi: "di dischi, oltre la macchina",
   zav: "di zavorra", ass: "di aiuto", kg: ""
+};
+
+// Come si fanno riscaldamento e mobilità: compare toccando il nome dell'esercizio.
+var HOW = {
+  gatto: "Gatto-cammello: a quattro zampe, inarchi la schiena verso il basso e poi la arrotondi verso l'alto, piano, tutta.",
+  birddog: "Bird dog: a quattro zampe, allunghi il braccio e la gamba opposti fino alla linea della schiena, 2″ fermo, e torni. Il bacino non ruota.",
+  deadbug: "Dead bug: sdraiato, braccia in alto e ginocchia piegate ad angolo retto sopra le anche. Allunghi il braccio e la gamba opposti verso terra tenendo la schiena bassa appoggiata, e torni.",
+  ponte: "Ponte: sdraiato, ginocchia piegate e piedi a terra, sollevi il bacino stringendo i glutei, 2″ in alto.",
+  ponte1: "Ponte a 1 gamba: come il ponte, con una gamba tesa in aria; 8 per lato.",
+  iper: "Iperestensioni a 45°: alla panca per i lombari, senza peso o con un disco leggero al petto. Scendi piegandoti dalle anche e risali fino alla linea del corpo, senza inarcare.",
+  tenute: "Sul tappetino. Ogni posizione 2 volte da 45″ per lato, respirando lento: deve tirare, non fare male. Il peso è leggero e serve ad andare un po' più in là.",
+  pullover: "Pullover a terra: sdraiato a pancia in su, ginocchia piegate, un manubrio tenuto con due mani sopra il petto. Lo porti dietro la testa verso il pavimento con le braccia quasi tese e resti lì, la schiena bassa appoggiata. Dorsali e petto.",
+  rotest: "Rotazione esterna da sdraiato: a pancia in su, braccio aperto di lato, gomito a terra all'altezza della spalla e piegato ad angolo retto, manubrio leggero in mano. Lasci che il peso porti la mano indietro verso il pavimento, senza forzare. Poi l'altro braccio. Spalla.",
+  libro: "Libro aperto: sdraiato su un fianco, ginocchia piegate ad angolo retto e appoggiate a terra, braccia tese davanti. Il braccio di sopra, con un manubrio leggero, si apre come la pagina di un libro verso l'altro lato finché la spalla scende verso terra; le ginocchia restano giù. Poi l'altro lato. Schiena alta e petto.",
+  pancake: "Pancake: seduto a gambe larghe e tese, punte in su, un disco tra le mani davanti a te. Ti pieghi in avanti dalle anche a schiena lunga e lasci che il disco ti porti giù. Adduttori e femorali.",
+  affgin: "Affondo in ginocchio: un ginocchio sul tappetino, l'altro piede avanti, un kettlebell stretto al petto. Stringi il gluteo della gamba dietro e spingi il bacino avanti finché senti tirare davanti all'anca. Poi l'altro lato. Flessori dell'anca.",
+  nn: "90/90: seduto a terra, la gamba davanti piegata ad angolo retto e appoggiata di lato, quella dietro piegata ad angolo retto all'indietro. Con un disco tra le mani ti pieghi sopra la gamba davanti, a schiena lunga. Poi cambi lato. Glutei e rotazione dell'anca.",
+  cav: "Caviglia: in ginocchio su un ginocchio, un manubrio appoggiato sul ginocchio davanti. Porti il ginocchio avanti oltre le punte tenendo il tallone a terra. Poi l'altro lato. Polpaccio e caviglia: serve allo squat."
 };
 
 var EXG = [
@@ -112,8 +130,12 @@ var EXG = [
   { id: "uw1", n: "Bici 5′ · serratus punch sdraiato + Y su panca inclinata 2×12", cat: "uwarm", v: [["uw1", "", null, 0, "Bici 5′ · serratus punch sdraiato + Y su panca inclinata 2×12"]] },
   { id: "uw2", n: "Bici 5′ · push-up plus + scrollate 1 braccio 2×12", cat: "uwarm", v: [["uw2", "", null, 0, "Bici 5′ · push-up plus + scrollate 1 braccio 2×12"]] },
   { id: "uw3", n: "Bici 5′ · wall slide con elastico + Y al cavo basso 2×12", cat: "uwarm", v: [["uw3", "", null, 0, "Bici 5′ · wall slide con elastico + Y al cavo basso 2×12"]] },
-  { id: "lw1", n: "Bici 5′ · tuffi con peso da rialzo, oltre le punte, avanti e laterali 2×10", cat: "lwarm", v: [["lw1", "", null, 0, "Bici 5′ · tuffi con peso da rialzo, oltre le punte, avanti e laterali 2×10"]] },
-  { id: "lw2", n: "Bici 5′ · Jefferson curl da rialzo + flessioni laterali al cavo 2×10", cat: "lwarm", v: [["lw2", "", null, 0, "Bici 5′ · Jefferson curl da rialzo + flessioni laterali al cavo 2×10"]] },
+  { id: "lw1", n: "Bici 5′ · gatto-cammello ×8, bird dog ×6 per lato, ponte ×10, iperestensioni 45° ×10", cat: "lwarm",
+    how: [HOW.gatto, HOW.birddog, HOW.ponte, HOW.iper],
+    v: [["lw1", "", null, 0, "Bici 5′ · tuffi con peso da rialzo, oltre le punte, avanti e laterali 2×10"]] },
+  { id: "lw2", n: "Bici 5′ · gatto-cammello ×8, dead bug ×6 per lato, ponte 1 gamba ×8, iperestensioni 45° ×10", cat: "lwarm",
+    how: [HOW.gatto, HOW.deadbug, HOW.ponte1, HOW.iper],
+    v: [["lw2", "", null, 0, "Bici 5′ · Jefferson curl da rialzo + flessioni laterali al cavo 2×10"]] },
   { id: "us1", n: "Push-up plus a cedimento + tenuta in Y 2×30″", cat: "uspec", v: [["us1", "", null, 0, "Push-up plus a cedimento + tenuta in Y 2×30″"]] },
   { id: "us2", n: "Scapular pull-up a cedimento + sospensione attiva 2×30″", cat: "uspec", v: [["us2", "", null, 0, "Scapular pull-up a cedimento + sospensione attiva 2×30″"]] },
   { id: "us3", n: "Serratus punch al cavo a cedimento + scrollata tenuta 3″", cat: "uspec", v: [["us3", "", null, 0, "Serratus punch al cavo a cedimento + scrollata tenuta 3″"]] },
@@ -122,12 +144,19 @@ var EXG = [
   { id: "ls1", n: "Salti sul box 1 gamba + skater, 3×6", cat: "lspec", v: [["ls1", "", null, 0, "Salti sul box 1 gamba + skater, 3×6"]] },
   { id: "ls2", n: "Drop jump basso + salti laterali 1 gamba, 3×6", cat: "lspec", v: [["ls2", "", null, 0, "Drop jump basso + salti laterali 1 gamba, 3×6"]] },
   { id: "ls3", n: "Salti in lungo 1 gamba + hop and stick, 3×6", cat: "lspec", v: [["ls3", "", null, 0, "Salti in lungo 1 gamba + hop and stick, 3×6"]] },
-  { id: "um1", n: "Pullover con manubrio, tenuta 3×30″ + rotazione esterna a 90°", cat: "umob", v: [["um1", "", null, 0, "Pullover con manubrio, tenuta 3×30″ + rotazione esterna a 90°"]] },
-  { id: "um2", n: "Sospensione alla sbarra 3×30″ + croci, tenuta in basso", cat: "umob", v: [["um2", "", null, 0, "Sospensione alla sbarra 3×30″ + croci, tenuta in basso"]] },
-  { id: "um3", n: "Rotazione esterna a 90° + pettorale con peso, tenuta", cat: "umob", v: [["um3", "", null, 0, "Rotazione esterna a 90° + pettorale con peso, tenuta"]] },
-  { id: "lm1", n: "Cossack squat con kettlebell + affondo profondo, tenuta 30″", cat: "lmob", v: [["lm1", "", null, 0, "Cossack squat con kettlebell + affondo profondo, tenuta 30″"]] },
-  { id: "lm2", n: "Pancake con disco + polpacci 1 gamba sul gradino", cat: "lmob", v: [["lm2", "", null, 0, "Pancake con disco + polpacci 1 gamba sul gradino"]] },
-  { id: "lm3", n: "Goblet squat profondo, tenuta + Jefferson curl lento", cat: "lmob", v: [["lm3", "", null, 0, "Goblet squat profondo, tenuta + Jefferson curl lento"]] }
+  /* Mobilità: posizioni sul tappetino, con un peso che aiuta ad andare più in là. Il nome di prima resta per i vecchi backup. */
+  { id: "um1", n: "Pullover a terra + rotazione esterna da sdraiato", cat: "umob", how: [HOW.tenute, HOW.pullover, HOW.rotest],
+    v: [["um1", "", null, 0, "Pullover con manubrio, tenuta 3×30″ + rotazione esterna a 90°"]] },
+  { id: "um2", n: "Libro aperto + pullover a terra", cat: "umob", how: [HOW.tenute, HOW.libro, HOW.pullover],
+    v: [["um2", "", null, 0, "Sospensione alla sbarra 3×30″ + croci, tenuta in basso"]] },
+  { id: "um3", n: "Rotazione esterna da sdraiato + libro aperto", cat: "umob", how: [HOW.tenute, HOW.rotest, HOW.libro],
+    v: [["um3", "", null, 0, "Rotazione esterna a 90° + pettorale con peso, tenuta"]] },
+  { id: "lm1", n: "Pancake con disco + affondo in ginocchio", cat: "lmob", how: [HOW.tenute, HOW.pancake, HOW.affgin],
+    v: [["lm1", "", null, 0, "Cossack squat con kettlebell + affondo profondo, tenuta 30″"]] },
+  { id: "lm2", n: "90/90 con disco + caviglia in ginocchio", cat: "lmob", how: [HOW.tenute, HOW.nn, HOW.cav],
+    v: [["lm2", "", null, 0, "Pancake con disco + polpacci 1 gamba sul gradino"]] },
+  { id: "lm3", n: "Affondo in ginocchio + 90/90 con disco", cat: "lmob", how: [HOW.tenute, HOW.affgin, HOW.nn],
+    v: [["lm3", "", null, 0, "Goblet squat profondo, tenuta + Jefferson curl lento"]] }
 ];
 
 /* Dal registro-allenamenti.md (ottobre 2026): l'ultimo carico dove nella webapp non ce n'è ancora uno.

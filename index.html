@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=10">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -49,16 +49,25 @@
     </div>
     <p class="hnote wide hidden" id="hrvNote"></p>
     <label class="f"><span>FC riposo</span><input id="rhr" type="text" inputmode="numeric"></label>
-    <label class="f"><span>Sonno <small>ore</small></span><input id="sleep" type="text" inputmode="decimal"></label>
+    <label class="f"><span>Passi <small>ieri</small></span><input id="steps" type="text" inputmode="numeric"></label>
     <label class="f"><span>Battery</span><input id="bb" type="text" inputmode="numeric"></label>
     <label class="f"><span>Tendini <small>0–10</small></span><input id="tend" type="text" inputmode="numeric"></label>
     <label class="f"><span>Energia <small>1–5</small></span><input id="w-en" type="text" inputmode="numeric"></label>
     <label class="f"><span>Dormito <small>1–5</small></span><input id="w-sl" type="text" inputmode="numeric"></label>
     <label class="f"><span>Muscoli <small>1–5</small></span><input id="w-mu" type="text" inputmode="numeric"></label>
     <label class="f"><span>Testa <small>1–5</small></span><input id="w-mo" type="text" inputmode="numeric"></label>
-    <div class="f wide"><span>Salto <small>cm</small></span><span class="cmj"><input id="cmj1" type="text" inputmode="decimal" aria-label="Salto 1"><input id="cmj2" type="text" inputmode="decimal" aria-label="Salto 2"><input id="cmj3" type="text" inputmode="decimal" aria-label="Salto 3"></span></div>
     <label class="f wide"><span>Note</span><input id="note" type="text" placeholder="alcol, cena tardi, stress…"></label>
   </div>
+  <details class="tc night" id="nightBox">
+    <summary><span>Notte</span><span class="small muted" id="nightSum"></span></summary>
+    <div class="dgrid">
+      <label class="f"><span>Addorm.</span><input id="sStart" type="text" inputmode="decimal" aria-label="Ora in cui ti sei addormentato"></label>
+      <label class="f"><span>Sveglia</span><input id="sEnd" type="text" inputmode="decimal" aria-label="Ora in cui ti sei svegliato"></label>
+      <label class="f"><span>Sonno <small>ore</small></span><input id="sleep" type="text" inputmode="decimal"></label>
+      <label class="f"><span>Sogni <small>1–5</small></span><input id="dream" type="text" inputmode="numeric"></label>
+    </div>
+    <p class="small muted" id="nightInfo"></p>
+  </details>
   <p class="small muted" id="datiInfo"></p>
   <details class="tc hidden" id="ecgBox">
     <summary><span>ECG della misura</span><span class="small muted" id="ecgSum"></span></summary>
@@ -84,6 +93,10 @@
   <div class="card">
     <h3>Body Battery al risveglio</h3>
     <div id="chartBb"></div>
+  </div>
+  <div class="card">
+    <h3>Passi</h3>
+    <div id="chartSteps"></div>
   </div>
   <div class="card">
     <h3>Come stai (da 4 a 20)</h3>
@@ -178,9 +191,10 @@
       <p>Pliometria e corsa caricano i tendini, che reagiscono lentamente: la rigidità del mattino dopo è il primo segnale di troppo carico. Deve restare vicino a 0. A 3 o più, oppure in salita da un giorno all'altro, riduci la pliometria.</p>
     </details>
     <details>
-      <summary>Salto</summary>
-      <p>Lunedì e mercoledì, dopo il riscaldamento e prima della pliometria: 3 salti verticali da fermo, mani sui fianchi, discesa rapida e salto al massimo. 30 secondi tra un salto e l'altro.</p>
-      <p>Misuralo sempre allo stesso modo: con un'app come My Jump, oppure con un segno sul muro. Quando muscoli e sistema nervoso sono stanchi il salto cala prima che tu te ne accorga. Oltre il 5% sotto la tua media: quel giorno dimezza i contatti.</p>
+      <summary>Notte e passi</summary>
+      <p>Nel riquadro Notte scrivi da Garmin l'ora in cui ti sei addormentato e quella in cui ti sei svegliato, come le segna l'orologio, e le ore dormite. Gli orari si scrivono anche senza i due punti: 2330 diventa 23:30. Sotto vedi se ti sei addormentato o svegliato prima o dopo della media dei 7 giorni prima: per il sonno conta anche la regolarità degli orari, non solo le ore. Quando il riquadro è completo si chiude da solo.</p>
+      <p>Sogni: da 1 (nessuno ricordato) a 5 (tanti e vividi). Il sonno lavora sulla memoria, ma ricordare i sogni dipende soprattutto da quanto ti svegli durante o subito dopo: chi ne ricorda tanti passa in media più tempo sveglio nella notte. Per questo non entra nel semaforo; con il tempo puoi confrontarlo con il tuo sonno.</p>
+      <p>Passi: la mattina scrivi il totale di ieri da Garmin. Va sul giorno di ieri, nel grafico e nella media della settimana; non entra nel semaforo.</p>
     </details>
     <details>
       <summary>La misura con la fascia</summary>
@@ -201,8 +215,8 @@
 
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="esercizi.js?v=1"></script>
-<script src="core.js?v=4"></script>
+<script src="esercizi.js?v=2"></script>
+<script src="core.js?v=5"></script>
 <script src="ecg.js?v=4"></script>
 <script>
 (function () {
@@ -229,15 +243,54 @@ function renderLight() {
 function renderForm() {
   var d = day(cur), w = d.well || {};
   $("rhr").value = d.rhr != null ? d.rhr : "";
-  $("sleep").value = d.sleep != null ? fmtSleep(d.sleep) : "";
+  var y = day(addDays(cur, -1));
+  $("steps").value = y.steps != null ? fmt(y.steps, 0) : "";
   $("bb").value = d.bb != null ? d.bb : "";
   $("tend").value = d.tend != null ? d.tend : "";
   $("note").value = d.note || "";
   WELL.forEach(function (q) { $("w-" + q.k).value = w[q.k] != null ? w[q.k] : ""; });
-  var c = d.cmj || [];
-  $("cmj1").value = c[0] != null ? fmt(c[0]) : ""; $("cmj2").value = c[1] != null ? fmt(c[1]) : ""; $("cmj3").value = c[2] != null ? fmt(c[2]) : "";
+  $("sStart").value = fmtClock(d.sStart);
+  $("sEnd").value = fmtClock(d.sEnd);
+  $("sleep").value = d.sleep != null ? fmtSleep(d.sleep) : "";
+  $("dream").value = d.dream != null ? d.dream : "";
+  $("nightBox").open = !nightDone(cur);
+  renderNight();
   renderHrvSaved();
   renderDatiInfo();
+}
+
+/* ---------- Notte ---------- */
+// Inizio e fine del sonno come li segna Garmin, in minuti dalla mezzanotte. Si scrivono come 23:30, 23,30, 2330 o 6.
+function parseClock(v) {
+  var s = String(v || "").trim().replace(/[.,h]/, ":");
+  if (!s) return null;
+  var m = s.match(/^(\d{1,2})(?::(\d{1,2}))?$/) || s.match(/^(\d{1,2})(\d{2})$/);
+  if (!m) return null;
+  var h = Number(m[1]), mi = m[2] ? Number(m[2]) : 0;
+  return h < 24 && mi < 60 ? h * 60 + mi : null;
+}
+function fmtClock(m) { return m == null ? "" : Math.floor(m / 60) + ":" + pad(m % 60); }
+// L'addormentamento si conta da mezzogiorno, così mezzanotte e mezza viene dopo le 23:30 e non prima.
+var getStart = function (d) { return d.sStart == null ? null : d.sStart < 720 ? d.sStart + 1440 : d.sStart; };
+var getEnd = function (d) { return d.sEnd != null ? d.sEnd : null; };
+function nightDone(k) { var d = day(k); return d.sStart != null && d.sEnd != null && d.sleep != null && d.dream != null; }
+function fmtShift(m) { m = Math.round(Math.abs(m)); return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + "′" : "") : m + "′"; }
+function renderNight() {
+  var d = day(cur), p = [];
+  if (d.sStart != null || d.sEnd != null) p.push((d.sStart != null ? fmtClock(d.sStart) : "?") + " → " + (d.sEnd != null ? fmtClock(d.sEnd) : "?"));
+  if (d.sleep != null) p.push(fmtSleep(d.sleep) + " dormite");
+  if (d.dream != null) p.push("sogni " + d.dream);
+  $("nightSum").textContent = p.length ? p.join(" · ") : "da scrivere";
+  // La regolarità: quanto ti sei addormentato e svegliato prima o dopo della media dei 7 giorni prima.
+  var t = [], cmp = function (v, get, what, late, early) {
+    var prev = valuesBetween(cur, -7, -1, get);
+    if (v == null || prev.length < 3) return;
+    var df = v - mean(prev);
+    t.push(what + (Math.abs(df) < 10 ? " come al solito" : " " + fmtShift(df) + " " + (df > 0 ? late : early)));
+  };
+  cmp(getStart(d), getStart, "addormentato", "più tardi", "prima");
+  cmp(getEnd(d), getEnd, "sveglia", "più tardi", "prima");
+  $("nightInfo").textContent = t.length ? "Rispetto alla media dei 7 giorni prima: " + t.join(", ") + "." : "";
 }
 
 function renderHrvSaved() {
@@ -277,7 +330,7 @@ function renderHrvNote() {
   p.appendChild(s); p.appendChild(document.createTextNode(" " + g.t));
 }
 
-// Una riga sotto le caselle: come stai rispetto alla media, salto, avvisi sulla misura.
+// Una riga sotto le caselle: come stai rispetto alla media, avvisi sulla misura.
 function renderDatiInfo() {
   var d = day(cur), parts = [];
   var s = wellSum(d);
@@ -286,14 +339,6 @@ function renderDatiInfo() {
     if (prev.length >= 5) { var m = mean(prev), diff = s - m; t += " (media " + fmt(m) + (diff <= -3 ? ", sotto il tuo solito" : "") + ")"; }
     parts.push(t);
   } else if (d.well) parts.push("Come stai: mancano " + (4 - Object.keys(d.well).length) + " risposte");
-  var c = cmjMean(d);
-  if (c !== null) {
-    var pv = [];
-    for (var i = 1; i <= 60 && pv.length < 6; i++) { var v = cmjMean(day(addDays(cur, -i))); if (v !== null) pv.push(v); }
-    var ct = "Salto " + fmt(c) + " cm";
-    if (pv.length >= 2) { var base = mean(pv); ct += " (" + (c >= base ? "+" : "") + fmt((c - base) / base * 100, 1) + "%)"; }
-    parts.push(ct);
-  }
   if (d.hrv && d.hrv.warn) parts.push("HRV: " + d.hrv.removed + " battiti scartati su " + d.hrv.total + ", se puoi ripeti");
   $("datiInfo").textContent = parts.join(" · ");
 }
@@ -366,6 +411,7 @@ function renderCharts() {
     : "La fascia compare dopo 14 misure (ora " + b.n + ").";
   chart($("chartRhr"), { keys: keys, label: "FC a riposo", series: [{ data: keys.map(function (k) { return day(k).rhr != null ? day(k).rhr : null; }), color: "--accent", dots: true }] });
   chart($("chartBb"), { keys: keys, label: "Body Battery al risveglio", series: [{ data: keys.map(function (k) { return day(k).bb != null ? day(k).bb : null; }), color: "--accent", dots: true }] });
+  chart($("chartSteps"), { keys: keys, label: "Passi del giorno", bars: true, zero: true, series: [{ data: keys.map(function (k) { return day(k).steps || null; }), color: "--accent" }] });
   chart($("chartWell"), { keys: keys, label: "Come stai, totale da 4 a 20", series: [{ data: keys.map(function (k) { return wellSum(day(k)); }), color: "--accent", dots: true }] });
   chart($("chartLoad"), { keys: keys, label: "Carico giornaliero", bars: true, zero: true, series: [{ data: keys.map(function (k) { return dayLoad(day(k)) || null; }), color: "--accent" }] });
   var w = weekStats(cur);
@@ -375,16 +421,16 @@ function renderCharts() {
 
 function renderWeek() {
   var w = weekStats(cur), t = $("weekTable");
-  var html = "<thead><tr><th>Giorno</th><th></th><th>HRV</th><th>FC</th><th>Sonno</th><th>BB</th><th>Stai</th><th>Tend.</th><th>Salto</th><th>Carico</th></tr></thead><tbody>";
+  var html = "<thead><tr><th>Giorno</th><th></th><th>HRV</th><th>FC</th><th>Sonno</th><th>BB</th><th>Stai</th><th>Tend.</th><th>Passi</th><th>Carico</th></tr></thead><tbody>";
   w.keys.forEach(function (k) {
-    var d = day(k), c = color(k).c, cm = cmjMean(d);
+    var d = day(k), c = color(k).c;
     html += "<tr><td>" + DOW[parseKey(k).getDay()] + " " + dm(k) + "</td><td><span class='sdot " + (c === "none" ? "" : c) + "'></span></td>" +
       "<td>" + (d.hrv ? fmt(d.hrv.rmssd, 0) : "–") + "</td><td>" + (d.rhr != null ? d.rhr : "–") + "</td><td>" + fmtSleep(d.sleep) + "</td>" +
-      "<td>" + (d.bb != null ? d.bb : "–") + "</td><td>" + (wellSum(d) != null ? wellSum(d) : "–") + "</td><td>" + (d.tend != null ? d.tend : "–") + "</td><td>" + (cm != null ? fmt(cm) : "–") + "</td><td>" + (dayLoad(d) ? fmt(dayLoad(d), 0) : "–") + "</td></tr>";
+      "<td>" + (d.bb != null ? d.bb : "–") + "</td><td>" + (wellSum(d) != null ? wellSum(d) : "–") + "</td><td>" + (d.tend != null ? d.tend : "–") + "</td><td>" + (d.steps != null ? fmt(d.steps, 0) : "–") + "</td><td>" + (dayLoad(d) ? fmt(dayLoad(d), 0) : "–") + "</td></tr>";
   });
   html += "</tbody>";
   t.innerHTML = html;
-  $("weekInfo").textContent = "Medie: HRV " + fmt(w.hrv, 0) + " ms · FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0) + " · come stai " + fmt(w.well) + "/20" +
+  $("weekInfo").textContent = "Medie: HRV " + fmt(w.hrv, 0) + " ms · FC a riposo " + fmt(w.rhr) + " · sonno " + fmtSleep(w.sleep) + " · Body Battery " + fmt(w.bb, 0) + " · passi " + fmt(w.steps, 0) + " · come stai " + fmt(w.well) + "/20" +
     ". Giorni: " + w.counts.green + " verdi, " + w.counts.yellow + " gialli, " + w.counts.red + " rossi." + foodLine(w.keys, " Cibo, ");
 }
 
@@ -412,6 +458,14 @@ function subject() {
   return dmy(todayKey) + " dati salute" + (sig ? " " + sig : "");
 }
 
+// I carichi del giorno come li hai fatti: le serie solo se diverse dalle 3 della scheda, poi gli esercizi saltati.
+function loadsText(d) {
+  var g = d.kg || {}, done = [], skip = [];
+  Object.keys(g).forEach(function (n) { var s = setsDone(d, n); if (s) done.push(exLabel(n) + " " + fmt(g[n]) + " kg" + (s !== SETS_PLAN ? " (" + s + " serie" + ")" : "")); });
+  Object.keys(d.sets || {}).forEach(function (n) { if (!d.sets[n]) skip.push(exLabel(n)); });
+  return done.join(", ") + (skip.length ? (done.length ? "; " : "") + "saltati: " + skip.join(", ") : "");
+}
+
 function summaryText() {
   var w = weekStats(todayKey), b = band(todayKey), lines = [];
   lines.push("Riepilogo dal " + dm(w.keys[0]) + " al " + dmy(w.keys[6]));
@@ -421,14 +475,16 @@ function summaryText() {
     lines.push(DOW[parseKey(k).getDay()] + " " + dm(k) + " · " + LABEL[c].toLowerCase());
     if (d.hrv) p.push("HRV " + fmt(d.hrv.rmssd, 0) + " ms");
     if (d.rhr != null) p.push("FC riposo " + d.rhr);
-    if (d.sleep != null) p.push("sonno " + fmtSleep(d.sleep));
+    if (d.sleep != null) p.push("sonno " + fmtSleep(d.sleep) + (d.sStart != null && d.sEnd != null ? " (" + fmtClock(d.sStart) + "–" + fmtClock(d.sEnd) + ")" : ""));
+    if (d.dream != null) p.push("sogni " + d.dream);
     if (d.bb != null) p.push("Body Battery " + d.bb);
     if (wellSum(d) != null) p.push("come stai " + wellSum(d) + "/20 (energia " + d.well.en + ", sonno " + d.well.sl + ", muscoli " + d.well.mu + ", testa " + d.well.mo + ")");
     if (d.tend != null) p.push("tendini " + d.tend);
-    if (cmjMean(d) != null) p.push("salto " + fmt(cmjMean(d)) + " cm");
+    if (d.steps != null) p.push("passi " + fmt(d.steps, 0));
     lines.push("  " + (p.length ? p.join(" · ") : "nessun dato del mattino"));
     (d.sessions || []).forEach(function (s) { lines.push("  " + s.type + " " + s.min + "′ × " + fmt(s.rpe) + " = " + fmt(s.min * s.rpe, 0) + (s.cont ? " · " + s.cont + " contatti" : "")); });
-    if (d.kg) lines.push("  Carichi: " + Object.keys(d.kg).map(function (n) { return exLabel(n) + " " + fmt(d.kg[n]) + " kg"; }).join(", "));
+    var lt = loadsText(d);
+    if (lt) lines.push("  Carichi: " + lt);
     if (d.cibo) {
       var f = dayFood(k), ex = extrasText(k);
       lines.push("  Cibo: " + mLong(f.proj) + " · mangiati " + f.fatto + (f.prev ? ", previsti " + f.prev : "") + (f.no ? ", saltati " + f.no : "") + (ex ? " · fuori pasto: " + ex : ""));
@@ -451,13 +507,14 @@ function backupMd() {
   var L = [];
   L.push("# Backup dati salute — " + dmy(todayKey));
   L.push("");
-  L.push("| Data | Semaforo | HRV (ms) | FC riposo | Sonno | Body Battery | Come stai | Tendini | Salto (cm) | Sedute | Carico | Contatti |");
-  L.push("|---|---|---|---|---|---|---|---|---|---|---|---|");
+  L.push("| Data | Semaforo | HRV (ms) | FC riposo | Sonno | Dalle–alle | Sogni | Body Battery | Come stai | Tendini | Passi | Sedute | Carico | Contatti |");
+  L.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   keys.forEach(function (k) {
-    var d = day(k), cm = cmjMean(d);
+    var d = day(k);
     var sess = (d.sessions || []).map(function (s) { return s.type + " " + s.min + "′×" + fmt(s.rpe); }).join(", ");
     L.push("| " + dmy(k) + " | " + LABEL[color(k).c] + " | " + (d.hrv ? fmt(d.hrv.rmssd, 0) : "") + " | " + (d.rhr != null ? d.rhr : "") + " | " + (d.sleep != null ? fmtSleep(d.sleep) : "") +
-      " | " + (d.bb != null ? d.bb : "") + " | " + (wellSum(d) != null ? wellSum(d) + "/20" : "") + " | " + (d.tend != null ? d.tend : "") + " | " + (cm != null ? fmt(cm) : "") + " | " + sess + " | " + (dayLoad(d) ? fmt(dayLoad(d), 0) : "") + " | " + (dayContacts(d) || "") + " |");
+      " | " + (d.sStart != null || d.sEnd != null ? fmtClock(d.sStart) + "–" + fmtClock(d.sEnd) : "") + " | " + (d.dream != null ? d.dream : "") +
+      " | " + (d.bb != null ? d.bb : "") + " | " + (wellSum(d) != null ? wellSum(d) + "/20" : "") + " | " + (d.tend != null ? d.tend : "") + " | " + (d.steps != null ? d.steps : "") + " | " + sess + " | " + (dayLoad(d) ? fmt(dayLoad(d), 0) : "") + " | " + (dayContacts(d) || "") + " |");
   });
   var fk = keys.filter(function (k) { return state.days[k].cibo; });
   if (fk.length) {
@@ -473,14 +530,18 @@ function backupMd() {
     L.push("");
     L.push("Contano i pasti segnati, mangiati e previsti.");
   }
-  var kk = keys.filter(function (k) { return state.days[k].kg; });
+  var kk = keys.filter(function (k) { return state.days[k].kg || state.days[k].sets; });
   if (kk.length) {
     L.push("");
     L.push("## Carichi");
     L.push("");
-    L.push("| Data | Esercizio | kg |");
-    L.push("|---|---|---|");
-    kk.forEach(function (k) { var g = state.days[k].kg; Object.keys(g).forEach(function (n) { L.push("| " + dmy(k) + " | " + exLabel(n) + " | " + fmt(g[n]) + " |"); }); });
+    L.push("| Data | Esercizio | kg | Serie |");
+    L.push("|---|---|---|---|");
+    kk.forEach(function (k) {
+      var d = state.days[k], g = d.kg || {}, ids = Object.keys(g);
+      Object.keys(d.sets || {}).forEach(function (n) { if (ids.indexOf(n) < 0) ids.push(n); });
+      ids.forEach(function (n) { var s = setsDone(d, n); L.push("| " + dmy(k) + " | " + exLabel(n) + " | " + (g[n] != null && s ? fmt(g[n]) : "") + " | " + (s ? s : "saltato") + " |"); });
+    });
   }
   var mw = weekOf(addDays(todayKey, 1));
   if (menuWeek(mw)) {
@@ -707,7 +768,6 @@ function intField(input, name, lo, hi, msg) {
   setField(name, Math.round(n)); input.value = Math.round(n);
 }
 $("rhr").addEventListener("change", function () { intField(this, "rhr", 30, 120, "FC a riposo tra 30 e 120"); });
-$("sleep").addEventListener("change", function () { var h = parseSleep(this.value); if (this.value && h === null) { toast("Scrivi le ore come 7,5 oppure 7:30"); return; } setField("sleep", h); this.value = h != null ? fmtSleep(h) : ""; });
 $("bb").addEventListener("change", function () { intField(this, "bb", 0, 100, "Body Battery da 0 a 100"); });
 $("tend").addEventListener("change", function () { intField(this, "tend", 0, 10, "Tendini da 0 a 10"); });
 $("note").addEventListener("change", function () { setField("note", this.value.trim() || null); });
@@ -729,11 +789,32 @@ $("hrvIn").addEventListener("change", function () {
   day(cur, true).hrv = { rmssd: v, ln: Math.log(v), manual: true, t: new Date().toISOString() };
   save(); renderAll();
 });
-["cmj1", "cmj2", "cmj3"].forEach(function (id) {
+// I passi si scrivono la mattina ma sono di ieri: vanno sul giorno prima, dove i grafici li contano.
+$("steps").addEventListener("change", function () {
+  var k = addDays(cur, -1), y = day(k), s = this.value.replace(/[.\s']/g, "").trim(), n = s === "" ? null : Number(s);
+  if (s !== "" && (!isFinite(n) || n < 0 || n > 100000)) { toast("Passi di ieri: un numero, per esempio 8400"); this.value = y.steps != null ? fmt(y.steps, 0) : ""; return; }
+  y = day(k, true);
+  if (n === null) delete y.steps; else { y.steps = Math.round(n); this.value = fmt(y.steps, 0); }
+  cleanDay(k); save(); renderCharts(); renderWeek();
+});
+// La Notte si chiude da sola quando è completa.
+function setNight(name, v) {
+  var was = nightDone(cur);
+  setField(name, v); renderNight();
+  if (!was && nightDone(cur)) $("nightBox").open = false;
+}
+["sStart", "sEnd"].forEach(function (id) {
   $(id).addEventListener("change", function () {
-    var a = [num($("cmj1").value), num($("cmj2").value), num($("cmj3").value)].map(function (v) { return v !== null && v > 0 && v < 150 ? v : null; });
-    setField("cmj", a.some(function (v) { return v !== null; }) ? a : null);
+    var m = parseClock(this.value);
+    if (this.value.trim() !== "" && m === null) { toast("Scrivi l'ora come 23:30 o 2330"); this.value = fmtClock(day(cur)[id]); return; }
+    this.value = fmtClock(m); setNight(id, m);
   });
+});
+$("sleep").addEventListener("change", function () { var h = parseSleep(this.value); if (this.value && h === null) { toast("Scrivi le ore come 7,5 oppure 7:30"); return; } this.value = h != null ? fmtSleep(h) : ""; setNight("sleep", h); });
+$("dream").addEventListener("change", function () {
+  var n = num(this.value), d = day(cur);
+  if (this.value.trim() !== "" && (n === null || n < 1 || n > 5)) { toast("Sogni da 1 a 5"); this.value = d.dream != null ? d.dream : ""; return; }
+  n = n === null ? null : Math.round(n); this.value = n != null ? n : ""; setNight("dream", n);
 });
 
 
