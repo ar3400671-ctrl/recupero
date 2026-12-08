@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3f5ee">
 <meta name="robots" content="noindex, nofollow">
 <title>Dati</title>
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body class="p-dati">
 <div class="wrap">
@@ -63,10 +63,20 @@
     <div class="dgrid">
       <label class="f"><span>Addorm.</span><input id="sStart" type="text" inputmode="decimal" aria-label="Ora in cui ti sei addormentato"></label>
       <label class="f"><span>Sveglia</span><input id="sEnd" type="text" inputmode="decimal" aria-label="Ora in cui ti sei svegliato"></label>
-      <label class="f"><span>Sonno <small>ore</small></span><input id="sleep" type="text" inputmode="decimal"></label>
+      <div class="f"><span>Sonno <small>ore</small></span><output id="sleep" aria-label="Ore dormite, calcolate dagli orari"></output></div>
       <label class="f"><span>Sogni <small>1–5</small></span><input id="dream" type="text" inputmode="numeric"></label>
     </div>
     <p class="small muted" id="nightInfo"></p>
+    <div class="hyp hidden" id="hypBox">
+      <div id="hypChart"></div>
+      <div class="legend" id="hypLegend"></div>
+      <ul class="plain small" id="hypInfo"></ul>
+    </div>
+    <div class="row hyprow">
+      <button class="small" id="hypPick" type="button">Carica lo screenshot del sonno</button>
+      <button class="small hidden" id="hypDel" type="button">Togli il grafico</button>
+      <input type="file" id="hypFile" accept="image/*" class="hidden">
+    </div>
   </details>
   <p class="small muted" id="datiInfo"></p>
   <details class="tc hidden" id="ecgBox">
@@ -91,8 +101,14 @@
     <div id="chartRhr"></div>
   </div>
   <div class="card">
-    <h3>Body Battery al risveglio</h3>
+    <h3>Body Battery</h3>
     <div id="chartBb"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>al risveglio</span><span><i style="background:var(--muted)"></i>quando ti addormenti (dal grafico del sonno)</span></div>
+  </div>
+  <div class="card">
+    <h3>Fasi del sonno (minuti)</h3>
+    <div id="chartStages"></div>
+    <div class="legend"><span><i style="background:var(--st-deep)"></i>profondo</span><span><i style="background:var(--st-rem)"></i>REM</span></div>
   </div>
   <div class="card">
     <h3>Passi</h3>
@@ -192,7 +208,9 @@
     </details>
     <details>
       <summary>Notte e passi</summary>
-      <p>Nel riquadro Notte scrivi da Garmin l'ora in cui ti sei addormentato e quella in cui ti sei svegliato, come le segna l'orologio, e le ore dormite. Gli orari si scrivono anche senza i due punti: 2330 diventa 23:30. Sotto vedi se ti sei addormentato o svegliato prima o dopo della media dei 7 giorni prima: per il sonno conta anche la regolarità degli orari, non solo le ore. Quando il riquadro è completo si chiude da solo.</p>
+      <p>Nel riquadro Notte scrivi da Garmin l'ora in cui ti sei addormentato e quella in cui ti sei svegliato, come le segna l'orologio sotto il grafico del sonno. Gli orari si scrivono anche senza i due punti: 2330 diventa 23:30. Le ore dormite le calcola la webapp: dall'addormentamento alla sveglia, meno i minuti da sveglio se hai caricato lo screenshot, come fa Garmin. Sotto vedi se ti sei addormentato o svegliato prima o dopo della media dei 7 giorni prima: per il sonno conta anche la regolarità degli orari, non solo le ore. Quando il riquadro è completo si chiude da solo.</p>
+      <p>Lo screenshot del sonno: in Garmin Connect apri Riposo, metti la Body Battery sopra la cronologia del sonno e fai uno screenshot in cui si veda tutto il grafico, dalla riga Sveglio agli orari in basso. Caricalo dal riquadro Notte. La webapp legge i colori qui nel telefono: l'immagine non va da nessuna parte e non viene salvata, restano le fasi e la curva della Body Battery. Funziona col tema scuro di Garmin Connect. Le fasi tornano con i totali di Garmin entro 2–4 minuti. Se l'ora di inizio o di fine nelle caselle è sbagliata, le fasi si spostano. Se sopra il grafico c'è il movimento, legge solo le fasi.</p>
+      <p>Cosa ricavi: i minuti di ogni fase, dopo quanto arrivano il primo sonno profondo e il primo REM, i cicli (i periodi di REM di almeno 5 minuti: un ciclo dura circa 90 minuti e finisce col REM) e i risvegli. Di solito il profondo sta quasi tutto nella prima metà della notte e il REM nella seconda. Poi la Body Battery quando ti addormenti e l'ora in cui arriva a 100, o il massimo che raggiunge. Tocca il grafico per leggere un tratto. Le fasi misurate al polso sono stime, e Garmin a volte le ricalcola dopo la sincronizzazione: guardale come tendenza nelle settimane, nel grafico Fasi del sonno in Andamento. Negli studi indipendenti gli orologi Garmin riconoscono bene quando dormi, ma sbagliano spesso la fase e perdono molti risvegli. Per dire se hai recuperato contano di più le ore e la regolarità, il tuo voto «Dormito», HRV e FC del mattino: per questo le fasi non entrano nel semaforo.</p>
       <p>Sogni: da 1 (nessuno ricordato) a 5 (tanti e vividi). Il sonno lavora sulla memoria, ma ricordare i sogni dipende soprattutto da quanto ti svegli durante o subito dopo: chi ne ricorda tanti passa in media più tempo sveglio nella notte. Per questo non entra nel semaforo; con il tempo puoi confrontarlo con il tuo sonno.</p>
       <p>Passi: la mattina scrivi il totale di ieri da Garmin. Va sul giorno di ieri, nel grafico e nella media della settimana; non entra nel semaforo.</p>
     </details>
@@ -218,6 +236,7 @@
 <script src="esercizi.js?v=2"></script>
 <script src="core.js?v=5"></script>
 <script src="ecg.js?v=4"></script>
+<script src="sonno.js?v=1"></script>
 <script>
 (function () {
 "use strict";
@@ -251,7 +270,6 @@ function renderForm() {
   WELL.forEach(function (q) { $("w-" + q.k).value = w[q.k] != null ? w[q.k] : ""; });
   $("sStart").value = fmtClock(d.sStart);
   $("sEnd").value = fmtClock(d.sEnd);
-  $("sleep").value = d.sleep != null ? fmtSleep(d.sleep) : "";
   $("dream").value = d.dream != null ? d.dream : "";
   $("nightBox").open = !nightDone(cur);
   renderNight();
@@ -274,7 +292,7 @@ function fmtClock(m) { return m == null ? "" : Math.floor(m / 60) + ":" + pad(m 
 var getStart = function (d) { return d.sStart == null ? null : d.sStart < 720 ? d.sStart + 1440 : d.sStart; };
 var getEnd = function (d) { return d.sEnd != null ? d.sEnd : null; };
 function nightDone(k) { var d = day(k); return d.sStart != null && d.sEnd != null && d.sleep != null && d.dream != null; }
-function fmtShift(m) { m = Math.round(Math.abs(m)); return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + "′" : "") : m + "′"; }
+function fmtShift(m) { m = Math.round(Math.abs(m)); return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + "′" : "") : m + "′"; }
 function renderNight() {
   var d = day(cur), p = [];
   if (d.sStart != null || d.sEnd != null) p.push((d.sStart != null ? fmtClock(d.sStart) : "?") + " → " + (d.sEnd != null ? fmtClock(d.sEnd) : "?"));
@@ -291,6 +309,116 @@ function renderNight() {
   cmp(getStart(d), getStart, "addormentato", "più tardi", "prima");
   cmp(getEnd(d), getEnd, "sveglia", "più tardi", "prima");
   $("nightInfo").textContent = t.length ? "Rispetto alla media dei 7 giorni prima: " + t.join(", ") + "." : "";
+  $("sleep").textContent = d.sleep != null ? fmtSleep(d.sleep) : "–";
+  renderHyp();
+}
+
+// Le ore dormite: dall'addormentamento alla sveglia, meno i minuti da sveglio se c'è il grafico, come fa Garmin.
+// Senza i due orari restano quelle che c'erano.
+function syncSleep(d) {
+  var dur = nightDur(d);
+  if (dur == null) return;
+  var st = nightStats(d);
+  d.sleep = Math.round(dur - (st && st.min ? st.min.S : 0)) / 60;
+}
+
+// Un punto della notte (frazione da 0 a 1) come ora, se ci sono gli orari; altrimenti come percentuale.
+function clockAt(d, st, f) { return st.dur ? fmtClock(Math.round(d.sStart + f * st.dur) % 1440) : Math.round(f * 100) + "% della notte"; }
+function pct(f) { return Math.round(f * 100) + "%"; }
+
+function renderHyp() {
+  var d = day(cur), st = nightStats(d);
+  $("hypBox").classList.toggle("hidden", !st);
+  $("hypDel").classList.toggle("hidden", !st);
+  $("hypPick").textContent = st ? "Cambia lo screenshot" : "Carica lo screenshot del sonno";
+  if (!st) { $("hypChart").innerHTML = ""; return; }
+  drawHyp($("hypChart"), d, st);
+  var lg = $("hypLegend"); lg.innerHTML = "";
+  STAGES.forEach(function (s) {
+    var sp = document.createElement("span"), i = document.createElement("i");
+    i.className = "sw"; i.style.background = "var(" + s.v + ")";
+    sp.appendChild(i); sp.appendChild(document.createTextNode(s.t + " " + (st.min ? fmtShift(st.min[s.c]) : pct(st.cols[s.c] / st.n))));
+    lg.appendChild(sp);
+  });
+  var li = [];
+  if (st.dur) li.push((st.firstP != null ? "Primo profondo dopo " + fmtShift(st.firstP * st.k) : "Nessun sonno profondo") + " · " + (st.firstR != null ? "primo REM dopo " + fmtShift(st.firstR * st.k) : "nessun REM"));
+  li.push(st.cycles + (st.cycles === 1 ? " ciclo" : " cicli") + " · " + (st.wakes ? st.wakes + (st.wakes === 1 ? " risveglio" : " risvegli") : "nessun risveglio"));
+  if (st.pFirst != null || st.rSecond != null) li.push([st.pFirst != null ? "profondo nella prima metà della notte: " + pct(st.pFirst) : "", st.rSecond != null ? "REM nella seconda: " + pct(st.rSecond) : ""].filter(Boolean).join(" · ").replace(/^./, function (c) { return c.toUpperCase(); }));
+  if (st.bb) li.push("Body Battery: " + st.bb.start + " quando ti addormenti, " + (st.bb.full != null
+    ? (st.dur ? "100 alle " + clockAt(d, st, st.bb.full) + " (dopo " + fmtShift(st.bb.full * st.dur) + ")" : "arriva a 100")
+    : "arriva a " + st.bb.max + (st.dur ? " alle " + clockAt(d, st, st.bb.maxAt) : "") + ", non a 100"));
+  else li.push(d.hyp.mode === "mov" ? "Body Battery: nello screenshot sopra le fasi c'è il movimento. Per averla carica quello con la Body Battery." : "Body Battery: non c'è nello screenshot.");
+  if (!st.dur) li.push("Scrivi addormentamento e sveglia, i due orari sotto il grafico di Garmin: dicono quanto dura la notte, e da lì i minuti e le ore.");
+  var ul = $("hypInfo"); ul.innerHTML = "";
+  li.forEach(function (t) { var e = document.createElement("li"); e.textContent = t; ul.appendChild(e); });
+}
+
+// Due riquadri con lo stesso tempo in orizzontale: sopra la Body Battery (0–100), sotto le fasi, alte come in Garmin.
+function drawHyp(container, d, st) {
+  // Largo quanto il telefono (340 punti), così le scritte restano leggibili.
+  var W = 340, L = 56, R = 6, lh = 17, fs = 11, hasBb = !!st.bb, bbH = hasBb ? 50 : 0, T = hasBb ? 18 : 6;
+  var yb = T + bbH + (hasBb ? 28 : 0) + 4 * lh, H = yb + 20, pw = W - L - R, cx = pw / st.n;
+  var line = cssVar("--line"), muted = cssVar("--muted"), surface = cssVar("--surface"), accent = cssVar("--accent");
+  var svg = el("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img", "aria-label": "Fasi del sonno" + (hasBb ? " e Body Battery" : "") + " nella notte: tocca per leggere un tratto" });
+  var txt = function (x, y, t, anchor) { var e = el("text", { x: x, y: y, "text-anchor": anchor || "end", "font-size": fs, fill: muted }, svg); e.textContent = t; return e; };
+  // Le ore piene, ogni 2, come righe leggere su tutti e due i riquadri.
+  if (st.dur) {
+    var h0 = Math.ceil(d.sStart / 60) * 60;
+    for (var m = h0; m - d.sStart < st.dur; m += 60) {
+      var off = m - d.sStart, hx = L + off / st.dur * pw, hh = (m / 60) % 24;
+      if (hh % 2 || off / st.dur * pw < 30 || (st.dur - off) / st.dur * pw < 30) continue;
+      el("line", { x1: hx, x2: hx, y1: T, y2: yb, stroke: line, "stroke-width": 1 }, svg);
+      txt(hx, H - 6, hh + ":00", "middle");
+    }
+    txt(L, H - 6, fmtClock(d.sStart), "start");
+    txt(W - R, H - 6, fmtClock(d.sEnd), "end");
+  }
+  STAGES.forEach(function (s) {
+    var y = yb - s.lvl * lh;
+    el("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: line, "stroke-width": 1 }, svg);
+    txt(L - 5, y + 4, s.t);
+  });
+  hypSegs(d.hyp.seg).forEach(function (s) {
+    var sg = stageOf(s.c);
+    el("rect", { x: L + s.a * cx, width: Math.max(1.5, s.n * cx), y: yb - sg.lvl * lh, height: sg.lvl * lh, fill: cssVar(sg.v) }, svg);
+  });
+  if (hasBb) {
+    var by = function (v) { return T + bbH * (1 - v / 100); };
+    [0, 50, 100].forEach(function (v) { el("line", { x1: L, x2: W - R, y1: by(v), y2: by(v), stroke: line, "stroke-width": 1 }, svg); txt(L - 5, by(v) + 4, String(v)); });
+    txt(L, T - 7, "Body Battery", "start");
+    var p = "";
+    d.hyp.bb.forEach(function (v, i) { p += (i ? "L" : "M") + (L + i / 100 * pw).toFixed(1) + " " + by(v).toFixed(1) + " "; });
+    el("path", { d: p, fill: "none", stroke: accent, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    var dot = function (f, v, label, anchor, dx) {
+      var x = L + f * pw;
+      el("circle", { cx: x, cy: by(v), r: 4, fill: accent, stroke: surface, "stroke-width": 2 }, svg);
+      var e = el("text", { x: x + dx, y: by(v) + (v > 80 ? 15 : -7), "text-anchor": anchor, "font-size": fs, fill: cssVar("--ink") }, svg); e.textContent = label;
+    };
+    dot(0, st.bb.start, String(st.bb.start), "start", 2);
+    var fx = st.bb.full != null ? st.bb.full : st.bb.maxAt, fv = st.bb.full != null ? 100 : st.bb.max;
+    dot(fx, fv, fv + (st.dur ? " alle " + clockAt(d, st, fx) : ""), fx > 0.75 ? "end" : "middle", 0);
+  }
+  container.innerHTML = ""; container.appendChild(svg);
+  svg.addEventListener("click", function (e) {
+    var r = svg.getBoundingClientRect(), col = Math.floor(((e.clientX - r.left) / r.width * W - L) / cx);
+    if (col < 0 || col >= st.n) return;
+    var s = hypSegs(d.hyp.seg).filter(function (g) { return col >= g.a && col < g.a + g.n; })[0];
+    if (!s) return;
+    var t = stageOf(s.c).t + (st.dur ? " dalle " + clockAt(d, st, s.a / st.n) + " alle " + clockAt(d, st, (s.a + s.n) / st.n) + ", " + fmtShift(s.n * st.k) : ", " + pct(s.n / st.n) + " della notte");
+    if (hasBb) t += " · Body Battery " + d.hyp.bb[Math.round(col / (st.n - 1) * 100)] + (st.dur ? " alle " + clockAt(d, st, col / st.n) : "");
+    toast(t);
+  });
+}
+
+// La notte in una riga, per il riepilogo.
+function nightBrief(d) {
+  var st = nightStats(d);
+  if (!st) return "";
+  var p = [];
+  if (st.min) p.push("profondo " + fmtShift(st.min.P) + ", REM " + fmtShift(st.min.R) + ", leggero " + fmtShift(st.min.L) + ", sveglio " + fmtShift(st.min.S));
+  p.push(st.cycles + (st.cycles === 1 ? " ciclo" : " cicli") + (st.wakes ? ", " + st.wakes + (st.wakes === 1 ? " risveglio" : " risvegli") : ""));
+  if (st.bb) p.push("Body Battery a letto " + st.bb.start + ", " + (st.bb.full != null ? "100 alle " + clockAt(d, st, st.bb.full) : "massimo " + st.bb.max));
+  return p.join(" · ");
 }
 
 function renderHrvSaved() {
@@ -410,7 +538,13 @@ function renderCharts() {
     ? "La tua fascia: " + fmt(Math.exp(b.lo), 0) + "–" + fmt(Math.exp(b.hi), 0) + " ms, calcolata su " + b.n + " misure degli ultimi 60 giorni."
     : "La fascia compare dopo 14 misure (ora " + b.n + ").";
   chart($("chartRhr"), { keys: keys, label: "FC a riposo", series: [{ data: keys.map(function (k) { return day(k).rhr != null ? day(k).rhr : null; }), color: "--accent", dots: true }] });
-  chart($("chartBb"), { keys: keys, label: "Body Battery al risveglio", series: [{ data: keys.map(function (k) { return day(k).bb != null ? day(k).bb : null; }), color: "--accent", dots: true }] });
+  var nst = keys.map(function (k) { return nightStats(day(k)); });
+  chart($("chartBb"), { keys: keys, label: "Body Battery al risveglio e quando ti addormenti", series: [
+    { data: nst.map(function (s) { return s && s.bb ? s.bb.start : null; }), color: "--muted", dots: true },
+    { data: keys.map(function (k) { return day(k).bb != null ? day(k).bb : null; }), color: "--accent", dots: true }] });
+  chart($("chartStages"), { keys: keys, label: "Minuti di sonno profondo e REM", zero: true, series: [
+    { data: nst.map(function (s) { return s && s.min ? s.min.P : null; }), color: "--st-deep", dots: true },
+    { data: nst.map(function (s) { return s && s.min ? s.min.R : null; }), color: "--st-rem", dots: true }] });
   chart($("chartSteps"), { keys: keys, label: "Passi del giorno", bars: true, zero: true, series: [{ data: keys.map(function (k) { return day(k).steps || null; }), color: "--accent" }] });
   chart($("chartWell"), { keys: keys, label: "Come stai, totale da 4 a 20", series: [{ data: keys.map(function (k) { return wellSum(day(k)); }), color: "--accent", dots: true }] });
   chart($("chartLoad"), { keys: keys, label: "Carico giornaliero", bars: true, zero: true, series: [{ data: keys.map(function (k) { return dayLoad(day(k)) || null; }), color: "--accent" }] });
@@ -477,7 +611,9 @@ function summaryText() {
     if (d.rhr != null) p.push("FC riposo " + d.rhr);
     if (d.sleep != null) p.push("sonno " + fmtSleep(d.sleep) + (d.sStart != null && d.sEnd != null ? " (" + fmtClock(d.sStart) + "–" + fmtClock(d.sEnd) + ")" : ""));
     if (d.dream != null) p.push("sogni " + d.dream);
-    if (d.bb != null) p.push("Body Battery " + d.bb);
+    var nb = nightBrief(d);
+    if (nb) p.push("fasi: " + nb);
+    if (d.bb != null) p.push("Body Battery al risveglio " + d.bb);
     if (wellSum(d) != null) p.push("come stai " + wellSum(d) + "/20 (energia " + d.well.en + ", sonno " + d.well.sl + ", muscoli " + d.well.mu + ", testa " + d.well.mo + ")");
     if (d.tend != null) p.push("tendini " + d.tend);
     if (d.steps != null) p.push("passi " + fmt(d.steps, 0));
@@ -516,6 +652,21 @@ function backupMd() {
       " | " + (d.sStart != null || d.sEnd != null ? fmtClock(d.sStart) + "–" + fmtClock(d.sEnd) : "") + " | " + (d.dream != null ? d.dream : "") +
       " | " + (d.bb != null ? d.bb : "") + " | " + (wellSum(d) != null ? wellSum(d) + "/20" : "") + " | " + (d.tend != null ? d.tend : "") + " | " + (d.steps != null ? d.steps : "") + " | " + sess + " | " + (dayLoad(d) ? fmt(dayLoad(d), 0) : "") + " | " + (dayContacts(d) || "") + " |");
   });
+  var nk = keys.filter(function (k) { return state.days[k].hyp; });
+  if (nk.length) {
+    L.push("");
+    L.push("## Notti dal grafico del sonno");
+    L.push("");
+    L.push("| Data | Dalle–alle | Profondo (min) | Leggero (min) | REM (min) | Sveglio (min) | Cicli | Risvegli | 1° profondo (min) | 1° REM (min) | Profondo 1ª metà | REM 2ª metà | BB a letto | BB a 100 |");
+    L.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+    nk.forEach(function (k) {
+      var d = state.days[k], st = nightStats(d), mn = function (c) { return st.min ? fmt(st.min[c], 0) : pct(st.cols[c] / st.n); };
+      var at = function (col) { return col == null ? "" : st.k ? fmt(col * st.k, 0) : pct(col / st.n); };
+      L.push("| " + dmy(k) + " | " + (d.sStart != null || d.sEnd != null ? fmtClock(d.sStart) + "–" + fmtClock(d.sEnd) : "") + " | " + mn("P") + " | " + mn("L") + " | " + mn("R") + " | " + mn("S") +
+        " | " + st.cycles + " | " + st.wakes + " | " + at(st.firstP) + " | " + at(st.firstR) + " | " + (st.pFirst != null ? pct(st.pFirst) : "") + " | " + (st.rSecond != null ? pct(st.rSecond) : "") +
+        " | " + (st.bb ? st.bb.start : "") + " | " + (st.bb ? (st.bb.full != null ? clockAt(d, st, st.bb.full) : "max " + st.bb.max) : "") + " |");
+    });
+  }
   var fk = keys.filter(function (k) { return state.days[k].cibo; });
   if (fk.length) {
     L.push("");
@@ -799,10 +950,13 @@ $("steps").addEventListener("change", function () {
 });
 // La Notte si chiude da sola quando è completa.
 function setNight(name, v) {
-  var was = nightDone(cur);
-  setField(name, v); renderNight();
+  var was = nightDone(cur), d = day(cur, true);
+  if (v === null || v === undefined) delete d[name]; else d[name] = v;
+  syncSleep(d);
+  afterNight();
   if (!was && nightDone(cur)) $("nightBox").open = false;
 }
+function afterNight() { cleanDay(cur); save(); renderLight(); renderDatiInfo(); renderCharts(); renderWeek(); renderNight(); }
 ["sStart", "sEnd"].forEach(function (id) {
   $(id).addEventListener("change", function () {
     var m = parseClock(this.value);
@@ -810,7 +964,37 @@ function setNight(name, v) {
     this.value = fmtClock(m); setNight(id, m);
   });
 });
-$("sleep").addEventListener("change", function () { var h = parseSleep(this.value); if (this.value && h === null) { toast("Scrivi le ore come 7,5 oppure 7:30"); return; } this.value = h != null ? fmtSleep(h) : ""; setNight("sleep", h); });
+// Lo screenshot del sonno: si legge qui nel telefono e non si salva, restano le fasi e la curva della Body Battery.
+$("hypPick").addEventListener("click", function () { $("hypFile").click(); });
+$("hypFile").addEventListener("change", function () {
+  var inp = this, f = inp.files && inp.files[0];
+  if (!f) return;
+  var url = URL.createObjectURL(f), im = new Image();
+  im.onerror = function () { URL.revokeObjectURL(url); inp.value = ""; toast("Non riesco ad aprire l'immagine"); };
+  im.onload = function () {
+    var r;
+    try {
+      var sc = Math.min(1, 1600 / im.naturalWidth), w = Math.round(im.naturalWidth * sc), h = Math.round(im.naturalHeight * sc);
+      var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      var c2 = cv.getContext("2d"); c2.drawImage(im, 0, 0, w, h);
+      r = readSleepShot(c2.getImageData(0, 0, w, h).data, w, h);
+    } catch (e) { r = { error: "lettura" }; }
+    URL.revokeObjectURL(url); inp.value = "";
+    if (r.error) { toast("Non trovo il grafico: carica lo screenshot della pagina Riposo di Garmin Connect, con la Cronologia sonno intera"); return; }
+    var d = day(cur, true), msg = "Fasi lette";
+    d.hyp = { n: r.n, seg: r.seg };
+    if (r.bb) { d.hyp.bb = r.bb; if (r.full != null) d.hyp.full = r.full; }
+    else d.hyp.mode = r.mode;
+    if (r.bb && d.bb == null) { d.bb = r.bb[100]; $("bb").value = d.bb; msg += ", Battery al risveglio " + d.bb; }
+    if (!r.bb) msg += r.mode === "mov" ? ": sopra c'è il movimento, non la Body Battery" : ", senza Body Battery";
+    syncSleep(d); afterNight(); toast(msg);
+  };
+  im.src = url;
+});
+$("hypDel").addEventListener("click", function () {
+  var d = day(cur, true);
+  delete d.hyp; syncSleep(d); afterNight(); toast("Grafico del sonno tolto");
+});
 $("dream").addEventListener("change", function () {
   var n = num(this.value), d = day(cur);
   if (this.value.trim() !== "" && (n === null || n < 1 || n > 5)) { toast("Sogni da 1 a 5"); this.value = d.dream != null ? d.dream : ""; return; }
@@ -886,7 +1070,7 @@ renderAll();
 // Durante la misura non si ridisegna: la pagina resta com'è finché la fascia non ha finito.
 onRefresh = function () { if (!meas) renderAll(); };
 if (DEMO) window.__prova = { summaryText: summaryText, backupMd: backupMd, restoreFrom: restoreFrom, color: color };
-window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { renderCharts(); if (ecgT) ecgT.recolor(); });
+window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { renderCharts(); renderHyp(); if (ecgT) ecgT.recolor(); });
 })();
 </script>
 </body>

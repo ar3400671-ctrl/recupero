@@ -6,6 +6,7 @@
   --green: #2f7d4f; --yellow: #b07d00; --red: #b03a2a; --grey: #8a9180;
   --band: rgba(77,106,28,0.13);
   --ecg-paper: #fffdfc; --ecg-minor: #f6d7d3; --ecg-major: #e6a39b; /* la carta dell'ECG */
+  --st-deep: #1757ac; --st-light: #84b9f3; --st-rem: #b03aab; --st-awake: #f2a600; /* le fasi del sonno */
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light;
 }
@@ -20,6 +21,7 @@ body.p-ecg { --accent: var(--app-ecg); --accent-soft: #ece3f3; }
     --green: #6cc48f; --yellow: #e2b65a; --red: #ec7f6c; --grey: #8a9180;
     --band: rgba(168,196,92,0.16);
     --ecg-paper: #171412; --ecg-minor: rgba(236,127,108,0.14); --ecg-major: rgba(236,127,108,0.34);
+    --st-deep: #1b64be; --st-light: #5aa0eb; --st-rem: #c53fbf; --st-awake: #d28e05;
     color-scheme: dark;
   }
   body.p-allen { --accent-soft: #1c2a36; }
@@ -167,6 +169,14 @@ details.sema ul, details.sema p { margin-top: 2px; }
 .dgrid input#note { width: auto; flex: 1; text-align: left; min-width: 0; }
 .dgrid .cmj { display: flex; gap: 6px; }
 details.night .dgrid { padding: 4px 0 0; }
+.dgrid output { min-width: 64px; padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.hyp { margin-top: 10px; }
+.hyp .legend { margin-top: 6px; }
+.legend i.sw { width: 10px; height: 10px; border-radius: 2px; }
+#hypChart svg { touch-action: manipulation; cursor: pointer; }
+#hypInfo { margin-top: 6px; line-height: 1.4; }
+#hypInfo li + li { margin-top: 3px; }
+.hyprow { margin-top: 10px; }
 .dgrid .hnote { margin: -4px 0 10px; font-size: 14px; line-height: 1.45; }
 .hnote .tag { font-size: 13px; padding: 0 8px; margin-right: 2px; }
 .dgrid button.small { margin-left: auto; }
