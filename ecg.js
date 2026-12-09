@@ -307,6 +307,7 @@ function ecgAnalyze(rec) {
   var rr = rec.rr || [];
   if (rec.test === "soglia") { var th = dfaThresholds(dfaSeries(rr)); return { vt1: th.vt1, vt2: th.vt2, n: th.valid }; }
   if (rec.test === "recupero" && rec.mark != null) { var r = recoveryStats(rr, rec.mark); return { hrEnd: r.end, hrr60: r.hrr60, hrr120: r.hrr120 }; }
+  if (rec.test === "notte" && typeof h10NightRes === "function") return h10NightRes(rec);
   return {};
 }
 
@@ -342,7 +343,7 @@ async function strapConnect(h, alive) {
 /* ---------- Memoria: tutte le registrazioni, senza scadenza ---------- */
 // IndexedDB, separata dalla memoria dei dati (localStorage, pochi MB): un minuto di ECG occupa circa 30 KB.
 // Due archivi: "meta" (il riassunto, per l'elenco) e "data" (campioni e intervalli).
-// Una registrazione: { id, t, kind: "mattino" | "libera", test: "riposo" | "soglia" | "recupero", mark, day, note, dur,
+// Una registrazione: { id, t, kind: "mattino" | "libera", test: "riposo" | "soglia" | "recupero" | "notte", mark, day, note, dur,
 // fs, s, rr, bad, beats, amb }. mark: secondi dall'inizio al tocco su "Fine sforzo" (solo nel recupero).
 // I campioni si salvano come Int32Array; ECG_NULL segna i buchi (pacchetti persi).
 var ECG_DB = "recupero-ecg", ECG_NULL = -2147483648, ecgDbP = null;
@@ -427,7 +428,7 @@ function ecgToFile(rec) {
 }
 function ecgFromFile(o) {
   if (!o || o.formato !== "recupero-ecg" || !o.id || !Array.isArray(o.rr_ms)) return null;
-  return { id: o.id, t: o.inizio || o.id, kind: o.tipo === "mattino" ? "mattino" : "libera", test: o.prova === "soglia" || o.prova === "recupero" ? o.prova : "riposo",
+  return { id: o.id, t: o.inizio || o.id, kind: o.tipo === "mattino" ? "mattino" : "libera", test: o.prova === "soglia" || o.prova === "recupero" || o.prova === "notte" ? o.prova : "riposo",
     mark: typeof o.fine_sforzo_s === "number" ? o.fine_sforzo_s : null, day: o.giorno || null, note: o.nota || "", dur: o.durata_s,
     fs: o.fs_hz || ECG_FS, s: Array.isArray(o.ecg) ? o.ecg : [], rr: o.rr_ms, beats: o.battiti || null, bad: o.scartati || null, amb: !!o.ambiguo };
 }

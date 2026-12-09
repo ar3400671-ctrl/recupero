@@ -44,6 +44,12 @@
       <div class="row"><button class="primary" id="btnSave" type="button">Ferma e salva</button><button id="btnCancel" type="button">Annulla</button></div>
     </div>
   </div>
+  <div class="card" id="nightCard">
+    <div class="row between"><h3>Notte con la fascia</h3><span class="small muted">la fascia registra da sola</span></div>
+    <p class="small muted" id="nightState"></p>
+    <div class="row" id="nightBtns"><button class="primary" id="btnNightGo" type="button">Avvia la notte</button><button id="btnNightGet" type="button">Scarica la notte</button></div>
+    <p class="small" id="nightMsg"></p>
+  </div>
 </section>
 
 <section id="vista" class="hidden">
@@ -110,6 +116,14 @@
       <p>Il riassunto dice la frequenza a fine sforzo, di quanto scende in 1 e in 2 minuti, e l'rMSSD ogni 30 secondi con la linea del tuo mattino (media dei 7 giorni della pagina Dati). Più scende in fretta la frequenza e più presto risale l'HRV, meglio stai recuperando. Nei test da sforzo un calo di 12 battiti o meno in un minuto è considerato poco. Il numero assoluto conta meno del confronto con le tue registrazioni precedenti, che il riassunto ti mostra.</p>
     </details>
     <details>
+      <summary>La notte con la fascia</summary>
+      <p>La H10 ha una memoria: può registrare da sola tutta la notte, senza il telefono vicino. Salva i picchi R, cioè l'istante di ogni battito, e quindi l'intervallo tra un battito e l'altro in millisecondi: niente tracciato ECG, che di notte non si può salvare, ma tutto quello che serve per HRV e frequenza.</p>
+      <p>La sera, con la fascia addosso e gli elettrodi bagnati, tocca «Avvia la notte»: la webapp avvia la registrazione e si scollega, il telefono può stare spento. Se la fascia si stacca a lungo può spegnersi e la registrazione finisce lì. La mattina tocca «Scarica la notte», meglio prima della misura in Dati: la webapp ferma la registrazione, prende tutti i battiti, li salva in questo elenco e svuota la fascia. La fascia tiene una registrazione sola: se c'è già quella di un'altra app, «Avvia la notte» toccato due volte la cancella.</p>
+      <p>Il risultato usa gli orari del sonno che hai scritto nella pagina Dati, nel riquadro Notte del giorno del risveglio: senza, conta tutta la registrazione. Vedi l'HRV (rMSSD) e la frequenza a tratti di 5 minuti, l'HRV media delle prime 4 ore di sonno (come fanno Polar e Oura) e di tutto il sonno, la frequenza più bassa e media.</p>
+      <p>Serve a dare un senso alle misure del mattino. Dai minuti di sonno vicini tra loro la webapp stima quanto cambia da sola una misura di 1 minuto, e la confronta con quanto cambiano le tue mattine (la loro deviazione standard). Se sono simili, la differenza tra un giorno e l'altro è soprattutto rumore della misura e conta la media dei 7 giorni; se le mattine cambiano molto di più, le differenze sono vere. Ripetuta ogni qualche mese, dice anche se l'HRV della notte segue la media delle tue mattine.</p>
+      <p>Il tempo del grafico è quello dei battiti: se la fascia perde il contatto, i minuti senza battiti mancano e dopo quel punto gli orari si spostano un po'; la webapp ti dice di quanto.</p>
+    </details>
+    <details>
       <summary>Come leggere il tracciato</summary>
       <p>Il tracciato è sulla carta standard degli elettrocardiografi: 25 mm al secondo e 10 mm per millivolt. Un quadretto piccolo è 0,04 s in orizzontale e 0,1 mV in verticale; uno grande (5 × 5 piccoli) 0,2 s e 0,5 mV, e 5 grandi fanno un secondo. Il gradino all'inizio di ogni riga è la taratura: 1 mV, alto 10 mm. La frequenza a occhio: 300 diviso i quadretti grandi tra due battiti (5 quadretti = 60 bpm). La scala non cambia mai, né in diretta né dopo: sull'iPhone è quasi a grandezza reale.</p>
       <p><strong>Nastro</strong>: tutto il tracciato su una riga sola, da scorrere col dito. <strong>Righe</strong>: a capo dove finisce lo schermo, oppure ogni N battiti; in quel caso ogni riga parte poco prima di un battito, così le righe si confrontano una sotto l'altra, e scorrono di lato tutte insieme perché alla scala fissa sono più larghe dello schermo.</p>
@@ -127,7 +141,8 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="core.js?v=5"></script>
-<script src="ecg.js?v=4"></script>
+<script src="ecg.js?v=5"></script>
+<script src="notte.js?v=1"></script>
 <script>
 (function () {
 "use strict";
@@ -150,9 +165,9 @@ function opts() {
 }
 function setOpt(k, val) { opts()[k] = val; save(); }
 
-function fmtDur(s) { s = Math.round(s || 0); var m = Math.floor(s / 60), r = s % 60; return m ? m + "′" + (r ? pad(r) + "″" : "") : r + "″"; }
+function fmtDur(s) { s = Math.round(s || 0); var m = Math.floor(s / 60), r = s % 60; return m >= 60 ? Math.floor(m / 60) + " h " + pad(m % 60) + "′" : m ? m + "′" + (r ? pad(r) + "″" : "") : r + "″"; }
 function fmtClock(s) { s = Math.floor(s); return Math.floor(s / 60) + ":" + pad(s % 60); }
-function fmtSec(s) { return s < 60 ? fmt(s, 1) + " s" : fmtClock(s); }
+function fmtSec(s) { return s < 60 ? fmt(s, 1) + " s" : s >= 3600 ? fmtDur(s) : fmtClock(s); }
 function fmtWhen(t) { var d = new Date(t); return DOW[d.getDay()] + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
 
 function chips(el, items, cur, onPick) {
@@ -341,6 +356,80 @@ function endRec(keep, msg) {
   }, function () { toast("Non riesco a salvarla: memoria del browser non disponibile"); });
 }
 
+/* ---------- La notte con la fascia ---------- */
+// La sera la webapp avvia la registrazione nella memoria della H10 e si scollega; la mattina la ferma, la scarica,
+// la salva qui e svuota la fascia. L'ora d'inizio resta nelle impostazioni (state.settings.h10night) fino allo scaricamento.
+var nightBusy = false, nightWipeUntil = 0;
+function nightInfo() { return state.settings.h10night || null; }
+function hhmm(t) { var d = new Date(t); return d.getHours() + ":" + pad(d.getMinutes()); }
+function renderNightCard() {
+  var n = nightInfo();
+  $("nightState").textContent = n
+    ? "Registrazione nella fascia avviata " + DOW_LONG[new Date(n.start).getDay()] + " " + dm(keyOf(new Date(n.start))) + " alle " + hhmm(n.start) + ". Tieni la fascia addosso; la mattina, prima della misura in Dati, tocca «Scarica la notte»."
+    : "La sera, con la fascia addosso e gli elettrodi bagnati, tocca «Avvia la notte»: la fascia salva i battiti da sola e il telefono può stare spento. La mattina, prima della misura in Dati, tocca «Scarica la notte». Come funziona: Guida.";
+  $("nightBtns").classList.toggle("hidden", !BT);
+}
+// requestDevice deve partire dentro il tocco: h10Connect è la prima cosa che si aspetta.
+async function nightRun(work) {
+  if (nightBusy) return;
+  if (!BT) { toast("Bluetooth non disponibile: apri la pagina in Bluefy"); return; }
+  var c = null, msg = $("nightMsg");
+  nightBusy = true; $("btnNightGo").disabled = $("btnNightGet").disabled = true;
+  msg.textContent = "Collegamento alla fascia…";
+  try { c = await h10Connect(); await work(c, msg); }
+  catch (e) { msg.textContent = e && e.name === "NotFoundError" ? "Nessuna fascia scelta." : "Non riuscito: " + (e && e.message ? e.message : e) + "."; }
+  finally { if (c) c.close(); nightBusy = false; $("btnNightGo").disabled = $("btnNightGet").disabled = false; renderNightCard(); }
+}
+async function nightStart(c, msg) {
+  msg.textContent = "Controllo la memoria della fascia…";
+  var st = await h10Status(c);
+  if (st.on) { msg.textContent = "La fascia sta già registrando: per ricominciare, prima «Scarica la notte»."; return; }
+  var L = await h10List(c);
+  if (L.length) {
+    // La fascia tiene una registrazione sola: quella che c'è si cancella solo con un secondo tocco.
+    if (!(nightWipeUntil > Date.now())) { nightWipeUntil = Date.now() + 20000; msg.textContent = "Nella fascia c'è già una registrazione: scaricala con «Scarica la notte», oppure tocca di nuovo «Avvia la notte» entro 20 secondi per cancellarla."; return; }
+    for (var i = 0; i < L.length; i++) await h10Remove(c, L[i].path);
+  }
+  nightWipeUntil = 0;
+  var id = "RECUPERO_" + Date.now();
+  msg.textContent = "Avvio la registrazione…";
+  await h10Start(c, id);
+  if (!(await h10Status(c)).on) throw new Error("la fascia non ha confermato l'avvio");
+  state.settings.h10night = { start: new Date().toISOString(), id: id }; save();
+  msg.textContent = "Registrazione avviata alle " + hhmm(Date.now()) + ". Puoi spegnere il telefono: tieni la fascia addosso fino al mattino.";
+}
+async function nightGet(c, msg) {
+  msg.textContent = "Controllo la memoria della fascia…";
+  var n = nightInfo(), st = await h10Status(c), stopAt = Date.now();
+  if (st.on) { msg.textContent = "Fermo la registrazione…"; await h10Stop(c); }
+  var L = await h10List(c);
+  if (!L.length) {
+    msg.textContent = n ? "Nella fascia non c'è nessuna registrazione: forse si è spenta nella notte (contatto perso a lungo o batteria scarica)." : "Nella fascia non c'è nessuna registrazione.";
+    return;
+  }
+  var e = L[0];
+  var f = await h10Fetch(c, e.path, function (b) { msg.textContent = "Scarico i battiti… " + (e.size ? Math.min(100, Math.round(b / e.size * 100)) + "%" : Math.round(b / 1024) + " KB"); });
+  if (!f.rr.length) {
+    msg.textContent = f.hr.length ? "Nella fascia c'è una registrazione del battito al secondo, non dei battiti uno per uno: per l'HRV non serve. Toccando due volte «Avvia la notte» la cancelli." : "La registrazione nella fascia è vuota.";
+    return;
+  }
+  var sum = 0;
+  f.rr.forEach(function (x) { sum += x; });
+  // L'inizio: quello salvato la sera, se la registrazione è la nostra; altrimenti lo stimo dalla fine e dalla somma dei battiti.
+  var mine = !!n && e.path.indexOf(n.id) >= 0, start = mine ? new Date(n.start).getTime() : stopAt - sum;
+  var rec = { id: new Date(start).toISOString(), kind: "libera", test: "notte", day: keyOf(new Date(stopAt)), s: [], fs: ECG_FS, rr: f.rr, bad: filterRR(f.rr).bad, beats: null,
+    dur: Math.round(mine && st.on ? (stopAt - start) / 1000 : sum / 1000), note: mine ? "" : "ora d'inizio stimata" };
+  rec.t = rec.id;
+  msg.textContent = "Salvo " + f.rr.length + " battiti…";
+  await ecgPut(rec);
+  msg.textContent = "Svuoto la fascia…";
+  try { await h10Remove(c, e.path); }
+  catch (er) { msg.textContent = "Notte salvata, ma la fascia non si è svuotata: tocca di nuovo «Scarica la notte» (non crea doppioni)."; renderList(); openView(rec.id, true); return; }
+  delete state.settings.h10night; save();
+  msg.textContent = "Notte salvata: " + f.rr.length + " battiti, " + fmtDur(rec.dur) + ". La fascia è vuota.";
+  renderList(); openView(rec.id, true);
+}
+
 /* ---------- Elenco ---------- */
 var openId = null;
 function renderList() {
@@ -353,9 +442,10 @@ function renderList() {
       var b = document.createElement("button"), top = document.createElement("span"), when = document.createElement("b"), tag = document.createElement("span"), sub = document.createElement("span");
       b.type = "button"; b.className = "recrow" + (m.id === openId ? " sel" : "");
       when.textContent = fmtWhen(m.t);
-      tag.className = "tag"; tag.textContent = m.kind === "mattino" ? "mattino" : m.test === "soglia" ? "soglia" : m.test === "recupero" ? "recupero" : "libera";
+      tag.className = "tag"; tag.textContent = m.kind === "mattino" ? "mattino" : m.test === "soglia" ? "soglia" : m.test === "recupero" ? "recupero" : m.test === "notte" ? "notte" : "libera";
       var res = m.res || {}, extra = m.test === "soglia" ? (res.vt1 != null ? "soglia aerobica " + fmt(res.vt1, 0) + " bpm" : "soglia non trovata")
-        : m.test === "recupero" ? (res.hrr60 != null ? "−" + fmt(res.hrr60, 0) + " bpm in 1′" : null) : null;
+        : m.test === "recupero" ? (res.hrr60 != null ? "−" + fmt(res.hrr60, 0) + " bpm in 1′" : null)
+        : m.test === "notte" ? (res.hrv4 != null ? "HRV prime 4 ore " + fmt(res.hrv4, 0) + " ms" : "HRV non calcolata") : null;
       top.appendChild(when); top.appendChild(tag);
       sub.className = "small muted";
       sub.textContent = [fmtDur(m.dur), extra, m.hr && !extra ? "FC " + fmt(m.hr, 0) : null, m.rmssd && (!m.test || m.test === "riposo") ? "rMSSD " + fmt(m.rmssd, 0) + " ms" : null,
@@ -381,7 +471,7 @@ function openView(id, scroll) {
     $("vTape").scrollLeft = 0; $("vRows").scrollLeft = 0;
     V = { rec: rec, P: rec.s.length ? ecgPrep(rec) : null, st: hrvStats(rec.rr), col: ecgCols(), win: null };
     $("vista").classList.remove("hidden");
-    $("vTitle").textContent = fmtWhen(rec.t) + (rec.kind === "mattino" ? " · mattino" : rec.test === "soglia" ? " · soglia aerobica" : rec.test === "recupero" ? " · recupero" : "");
+    $("vTitle").textContent = fmtWhen(rec.t) + (rec.kind === "mattino" ? " · mattino" : rec.test === "soglia" ? " · soglia aerobica" : rec.test === "recupero" ? " · recupero" : rec.test === "notte" ? " · notte" : "");
     $("vNote").value = rec.note || "";
     disarm($("vDel"));
     renderStats(); renderAnalysis(); renderTrace();
@@ -526,7 +616,7 @@ function renderAnalysis() {
   V.an = null;
   box.classList.toggle("hidden", test === "riposo");
   $("vAnC2").classList.add("hidden"); $("vAnL2").classList.add("hidden");
-  if (test === "soglia") renderThreshold(); else if (test === "recupero") renderRecovery();
+  if (test === "soglia") renderThreshold(); else if (test === "recupero") renderRecovery(); else if (test === "notte") renderNightAn();
 }
 
 function renderThreshold() {
@@ -609,6 +699,69 @@ function renderRecovery() {
     if (!V || V.rec !== rec) return;
     var prev = L.filter(function (m) { return m.test === "recupero" && m.id !== rec.id && m.res && m.res.hrr60 != null; }).slice(0, 5);
     if (prev.length) $("vAnP").textContent += " Le tue ultime: " + prev.map(function (m) { return dm(keyOf(new Date(m.t))) + " −" + fmt(m.res.hrr60, 0); }).join(", ") + " bpm in 1′.";
+  }, function () {});
+}
+
+// L'ora di un punto della notte (secondi dall'inizio).
+function nightClock(n, s) { return hhmm(n.t0 + s * 1000); }
+// Le ore piene, ogni 2, sull'asse del tempo.
+function nightTicks(n) { var d = new Date(n.t0), first = (60 - d.getMinutes()) * 60 - d.getSeconds(), a = []; for (var x = first; x <= n.rrS; x += 3600) if (new Date(n.t0 + x * 1000).getHours() % 2 === 0) a.push(x); return a; }
+function renderNightAn() {
+  var rec = V.rec, n = h10Night(rec), k = rec.day, d = k ? day(k) : {}, m7v = k ? valuesBetween(k, -6, 0, getLn) : [], m7 = m7v.length >= 3 ? Math.exp(mean(m7v)) : null;
+  V.an = { kind: "notte", n: n };
+  $("vAnT").textContent = "La notte";
+  stat($("vAnS"), [
+    [n.hrv4 != null ? fmt(n.hrv4, 0) + " ms" : "–", "HRV, prime 4 ore di sonno"],
+    [n.hrvAll != null ? fmt(n.hrvAll, 0) + " ms" : "–", "HRV, tutto il sonno"],
+    [n.noise != null ? "±" + fmt(n.noise * 100, 0) + "%" : "–", "quanto cambia 1 minuto"],
+    [n.hrMin != null ? fmt(n.hrMin, 0) + " bpm" : "–", "FC più bassa (5′)"],
+    [n.hrMean != null ? fmt(n.hrMean, 0) + " bpm" : "–", "FC media nel sonno"],
+    [n.lost >= 60 ? fmtDur(n.lost) : "0′", "senza battiti"]
+  ]);
+  var w5 = n.w5, okw = w5.filter(function (w) { return w.ok; });
+  if (!okw.length) {
+    $("vAnC1").classList.add("hidden"); $("vAnL1").classList.add("hidden");
+    $("vAnP").textContent = "Nessun tratto di 5 minuti con abbastanza battiti buoni: la fascia era asciutta o staccata?";
+    return;
+  }
+  $("vAnC1").classList.remove("hidden"); $("vAnL1").classList.remove("hidden"); $("vAnC2").classList.remove("hidden"); $("vAnL2").classList.remove("hidden");
+  var vl = n.garmin ? [{ x: n.a, t: "addormentato" }, { x: n.b, t: "sveglio" }] : [], xt = nightTicks(n), xf = function (v) { return nightClock(n, v); };
+  var ys = okw.map(function (w) { return w.rmssd; }).concat(m7 ? [m7] : []), ymax = Math.ceil(Math.max.apply(null, ys) * 1.15 / 10) * 10;
+  V.an.plot = plot($("vAnC1"), { H: 170, x: [0, n.rrS], y: [0, ymax], yt: ticks(0, ymax, ymax > 120 ? 40 : 20), xt: xt, xf: xf, vl: vl,
+    hl: m7 ? [{ y: m7, t: "i tuoi 7 mattini " + fmt(m7, 0) + " ms" }] : [],
+    s: [{ p: w5.map(function (w) { return [w.t, w.ok ? w.rmssd : null]; }), line: true, dot: 2.5 },
+        { p: w5.filter(function (w) { return !w.ok && w.rmssd != null; }).map(function (w) { return [w.t, Math.min(w.rmssd, ymax)]; }), dot: 3, hollow: true, color: V.col.red }] });
+  $("vAnL1").innerHTML = "<span><i class='lg-dotk'></i>rMSSD di 5′ (ms)</span>" + (m7 ? "<span><i class='lg-dash'></i>media dei tuoi 7 mattini</span>" : "") + "<span><i class='lg-ring'></i>troppi scartati</span>" + (n.garmin ? "<span>linee: il sonno secondo Garmin</span>" : "");
+  var hr = okw.map(function (w) { return w.hr; }), hlo = Math.floor((Math.min.apply(null, hr) - 3) / 5) * 5, hhi = Math.ceil((Math.max.apply(null, hr) + 3) / 5) * 5;
+  plot($("vAnC2"), { H: 130, x: [0, n.rrS], y: [hlo, hhi], yt: ticks(hlo, hhi, hhi - hlo > 30 ? 10 : 5), xt: xt, xf: xf, vl: vl,
+    s: [{ p: w5.map(function (w) { return [w.t, w.ok ? w.hr : null]; }), line: true }] });
+  $("vAnL2").innerHTML = "<span><i style='background:var(--ink)'></i>FC media di 5′ (bpm)</span>";
+  // Il confronto con le mattine: la misura di quel giorno tra i minuti della notte, il rumore di 1 minuto contro la DS delle mattine.
+  var p = [];
+  if (!n.garmin) p.push("Nella pagina Dati, il " + dm(k) + ", mancano gli orari del sonno di Garmin: conto tutta la registrazione, anche il tempo da sveglio. Scrivili e riapri la notte.");
+  if (n.ended) p.push("La fascia ha smesso di registrare " + fmtDur(rec.dur - n.rrS) + " prima dello scaricamento: forse è stata tolta o si è spenta. La notte finisce all'ultimo battito.");
+  if (n.lost >= 120) p.push("Per circa " + fmtDur(n.lost) + " la fascia non ha registrato battiti (contatto perso): dopo quel punto gli orari del grafico sono un po' spostati.");
+  if (n.hrv4 != null && m7) p.push("HRV delle prime 4 ore di sonno " + fmt(n.hrv4, 0) + " ms, media dei tuoi 7 mattini " + fmt(m7, 0) + " ms: notte rispetto al mattino " + (n.hrv4 >= m7 ? "+" : "−") + fmt(Math.abs(n.hrv4 / m7 - 1) * 100, 0) + "%.");
+  if (d.hrv && n.ln1.length >= 30) {
+    var below = n.ln1.filter(function (v) { return v < d.hrv.ln; }).length / n.ln1.length;
+    p.push("La misura di quella mattina, " + fmt(d.hrv.rmssd, 0) + " ms in 1 minuto, è più alta di " + fmt(below * 100, 0) + " minuti di sonno su 100 di quella notte.");
+  }
+  if (n.noise != null) {
+    var prev = valuesBetween(k, -60, -1, getLn), t = "Una misura di 1 minuto, nelle stesse condizioni, cambia di circa ±" + fmt(n.noise * 100, 0) + "% da sola: è la deviazione standard del ln rMSSD tra minuti vicini del sonno.";
+    if (prev.length >= 7) {
+      var ms = sd(prev), r = ms / n.noise;
+      t += " Le tue mattine cambiano di ±" + fmt(ms * 100, 0) + "% (deviazione standard di " + prev.length + " misure nei 60 giorni prima). " +
+        (r < 1.3 ? "Quasi tutta la differenza tra una mattina e l'altra è il rumore della misura: decidi sulla media dei 7 giorni, non sul giorno singolo."
+          : r < 2 ? "Una parte della differenza tra le mattine è rumore della misura e una parte è vera: un giorno da solo conta poco, contano due o tre giorni di fila e la media dei 7."
+          : "Le tue mattine cambiano molto più del rumore della misura: le differenze tra un giorno e l'altro sono in gran parte vere.");
+    } else t += " Per il confronto con le tue mattine servono almeno 7 misure nei 60 giorni prima (ora " + prev.length + ").";
+    p.push(t);
+  }
+  $("vAnP").textContent = p.join(" ");
+  ecgList().then(function (L) {
+    if (!V || V.rec !== rec) return;
+    var prevN = L.filter(function (m) { return m.test === "notte" && m.id !== rec.id && m.res && m.res.hrv4 != null; }).slice(0, 6);
+    if (prevN.length) $("vAnP").textContent += " Le tue notti prima: " + prevN.map(function (m) { return dm(keyOf(new Date(m.t))) + " " + fmt(m.res.hrv4, 0) + " ms" + (m.res.m7 ? " (mattini " + fmt(m.res.m7, 0) + ")" : ""); }).join(", ") + ".";
   }, function () {});
 }
 
@@ -726,6 +879,8 @@ $("btnRec").addEventListener("click", startRec);
 $("btnMark").addEventListener("click", markEnd);
 $("btnSave").addEventListener("click", function () { endRec(true); });
 $("btnCancel").addEventListener("click", function () { endRec(false, "Registrazione annullata"); });
+$("btnNightGo").addEventListener("click", function () { nightRun(nightStart); });
+$("btnNightGet").addEventListener("click", function () { nightRun(nightGet); });
 $("vClose").addEventListener("click", closeView);
 
 $("vTape").addEventListener("click", function (e) {
@@ -749,6 +904,12 @@ $("vTacho").addEventListener("click", function (e) {
 $("vAnC1").addEventListener("click", function (e) {
   if (!V || !V.an || !V.an.plot) return;
   var Pl = V.an.plot, x = e.clientX - this.getBoundingClientRect().left, best = null, bd = Infinity;
+  if (V.an.kind === "notte") {
+    var n = V.an.n;
+    n.w5.forEach(function (w) { var d = Math.abs(Pl.X(w.t) - x); if (d < bd) { bd = d; best = w; } });
+    if (best) toast(nightClock(n, best.t) + ": " + (best.ok ? "rMSSD " + fmt(best.rmssd, 0) + " ms, FC " + fmt(best.hr, 0) + " bpm" : "troppi battiti scartati") + " (5′)");
+    return;
+  }
   if (V.an.kind === "soglia") {
     V.an.ws.forEach(function (w) { if (w.a1 == null) return; var d = Math.abs(Pl.X(w.hr) - x); if (d < bd) { bd = d; best = w; } });
     if (!best) return;
@@ -834,12 +995,13 @@ window.addEventListener("beforeunload", function (e) { if (R) { e.preventDefault
 initNav();
 lastW = document.documentElement.clientWidth;
 renderTest();
+renderNightCard();
 if (!BT) { $("btnRec").classList.add("hidden"); $("durRow").classList.add("hidden"); $("noBt").classList.remove("hidden"); }
 renderList();
 var q = null;
 try { q = new URLSearchParams(location.search).get("r"); } catch (e) {}
 if (q) openView(q, true);
-onRefresh = function () { if (!R) renderList(); };
+onRefresh = function () { if (!R) renderList(); if (!nightBusy) renderNightCard(); };
 if (DEMO) window.__prova = { openView: function (id) { return openView(id); }, view: function () { return V; } };
 })();
 </script>
